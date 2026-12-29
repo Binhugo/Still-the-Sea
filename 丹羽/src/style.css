@@ -12,9 +12,10 @@ header{display:flex;flex-flow:row-reverse;align-items:flex-end;position:fixed;le
 .booktitle{font:1em/1 STXingkai,'华文行楷',KaiTi,serif;writing-mode:vertical-rl;letter-spacing:.11em}
 header b{display:block;writing-mode:vertical-rl;font:normal .29em/1.16 KaiTi,serif;border:1px solid #f4f3e8b5;outline:1px solid #f4f3e86b;outline-offset:2px;padding:.27em .1em .19em;margin:0 .14em .67em 0;letter-spacing:.09em}
 nav{display:flex;align-items:center;gap:clamp(4px,1.3vw,26px);position:fixed;right:var(--pad);top:5.4%;z-index:2}
-#sound[aria-pressed="true"] .quiet,#sound[aria-pressed="false"] .playing{display:none}
+:is(#sound,#music)[aria-pressed="true"] .quiet,#sound[aria-pressed="false"] .playing{display:none}
+nav :is(#music,#sound)[aria-pressed=true]{color:#ffefd2;border-color:#f4dfb6ad}
 nav button{font-size:clamp(15px,1.37vw,21px);border-bottom:1px solid #dae7ed63}
-.title #pause,.paused #pause,.flying.locked nav,.flying header,.paused header{display:none}
+.title #pause,.paused #pause,.flying.locked nav>:not(#skyDial),.flying header,.paused header{display:none}
 #pauseTitle{position:fixed;left:var(--pad);top:5%;font:clamp(36px,4vw,60px)/1 STXingkai,STKaiti,KaiTi,serif}
 body:not(.paused) #pauseTitle{display:none}
 #center{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;bottom:9%;text-align:center}
@@ -43,7 +44,7 @@ body:not(.paused) #pauseTitle{display:none}
 #aim:after{content:'';width:2px;height:2px;background:white;border-radius:50%}
 #line,#beacon{position:fixed;text-align:center;transform:translate(-50%,-50%);text-shadow:var(--shadow)}
 #line{left:50%;top:9%;width:86%;font-size:17px;letter-spacing:.12em;opacity:0;transition:opacity .42s}
-.flying #line.show{opacity:1}#beacon{font-size:15px}
+.flying #line.show{opacity:1}.paused #line{display:none}#beacon{font-size:15px}
 #beacon i{display:block;width:11px;height:11px;border:1px solid #fffae1;background:#ede9d538;transform:rotate(45deg);box-shadow:0 0 5px #557384}
 #beacon.edge i{background:none;transform:rotate(calc(45deg + var(--angle)));border-width:2px 2px 0 0}
 #range{white-space:nowrap;position:absolute;bottom:19px;left:50%;transform:translateX(-50%)}
@@ -99,10 +100,6 @@ body:not(.paused) #pauseTitle{display:none}
  nav{right:12px}
  #range{font-size:13px}
 }
-
-#season{display:flex;margin:10px 0 9px;justify-content:space-evenly;border:1px solid var(--hair)}
-#season button{flex:1;font-size:16px}
-#season [aria-pressed="true"]{background:#e5edef24;color:#fff9d6;box-shadow:inset 0 -2px #e8e7d3a6}
 
 #chart{width:min(800px,93vw);padding:20px 25px 23px;background:#112936ed;border:1px solid #c4d5e060;box-shadow:0 18px 60px #03162855;max-height:94vh;overflow:auto;touch-action:pan-y}
 #chart .panelTop{margin-bottom:16px;gap:12px}
@@ -176,7 +173,7 @@ body:not(.paused) #pauseTitle{display:none}
  #options .panelEnd{border-top:1px solid var(--hair);padding-top:10px}
  #options #bindings{grid-row:2/7;grid-column:2;margin:0;border-block:0;border-left:1px solid var(--hair);padding:6px 0 6px 19px;gap:7px 19px;font-size:15px;align-content:space-between}
  #options #lesson{margin:4px 0;font-size:15px}
- #quality,#season{margin:4px 0}
+ #quality,#skyOptions{margin:4px 0}
  #options .tune{margin:4px 0;font-size:15px;grid-template-columns:96px auto 46px;gap:4px}
  #options .tune output{font-size:14px}
 }
@@ -196,8 +193,8 @@ body:not(.paused) #pauseTitle{display:none}
  #options{width:97vw;display:grid;grid-template-columns:1fr 1.28fr;gap:4px 14px;padding:10px 14px}
  #options .panelTop,#options .panelEnd{grid-column:1/-1;margin:0}
  #options #bindings{grid-row:2/7;grid-column:2;margin:0;gap:5px 10px;font-size:13px;padding:5px 0}
- #quality,#season{margin:4px 0}
- #quality button,#season button{font-size:14px;padding:5px 2px}
+ #quality,#skyOptions{margin:4px 0}
+ #quality button,#skyOptions{font-size:14px;padding:5px 2px}
  #options .tune{margin:4px 0;grid-template-columns:85px auto 40px;gap:2px;font-size:13px}
  #options .tune output{font-size:12px}
  #options .tune input{min-width:0}
@@ -236,4 +233,49 @@ body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #h
  #bindings{font-size:15px;gap:6px 20px}
 }
 @media(max-width:490px){#options #bindings{row-gap:3px;margin-block:6px;padding-block:6px}#options #lesson{margin-block:5px}#options{padding-block:10px}}
-#season [data-sky]{padding-inline:2px;white-space:nowrap;font-size:clamp(12px,2.2vw,15px)}#season #dawn{flex-grow:1.38}
+/* A small sky readout doubles as the picker. During pointer lock
+   it remains visible as a shortcut cue, clear of the flight reticle. */
+nav #skyDial{gap:7px;white-space:nowrap;color:#ffefd2;flex:none}
+#skyDial b{font-weight:normal}
+#skyPeriod{font-size:.9em;letter-spacing:.07em;color:var(--paper)}
+#skyPeriod:not(:empty)::before{content:'·';padding-right:6px}
+#skyDial .skyMoon,#skyDial .skySnow,#skyDial:not([data-icon=day]) .skyDay,#skyDial kbd{display:none}
+#skyDial[data-icon=moon] .skyMoon,#skyDial[data-icon=snow] .skySnow{display:block}
+#skyDial[data-icon=moon],#skyDial[data-icon=snow]{color:#e2efff}
+#skyDial .skyCaret,#skyOptions .skyCaret{width:10px;height:6px;stroke-width:1.1}
+:is(#skyOptions,#skyDial)[aria-expanded=true] .skyCaret{transform:rotate(180deg)}
+#skyDial[aria-expanded=true]{background:#21374669}
+.flying.locked nav{left:auto;right:var(--pad);pointer-events:none}
+.flying.locked #skyDial{font-size:15px;border:none;opacity:.88;padding-right:0}
+.flying.locked #skyDial .skyCaret,.observing.locked #skyDial{display:none}
+.flying.locked #skyDial kbd{display:block;border:1px solid #f1f0e688;padding:1px 4px;font:12px/1.1 Georgia,serif;letter-spacing:0}
+#skyOptions{display:flex;justify-content:flex-start;width:100%;font-size:15px;gap:12px;margin:8px 0;padding:7px 6px;border-block:1px solid var(--hair);color:var(--tint)}
+#skyCurrent{margin-left:auto;color:#fff2d9}
+#season{position:fixed;z-index:8;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;width:min(338px,100vw - 20px);font-size:16px;background:#102837fc;border:1px solid #b8cfd67d;box-shadow:0 10px 32px #03162852}
+#season [data-sky]{min-height:40px;padding:5px 2px;font-size:clamp(13px,3.4vw,16px);white-space:nowrap;letter-spacing:.06em}
+#season [data-sky="4"]{grid-column:1/-1;justify-content:flex-start;padding:6px 11px;margin-bottom:4px;border-bottom:1px solid var(--hair)}
+#season small{font-size:.86em;letter-spacing:.05em;color:var(--tint);margin-left:4px}
+#season [aria-pressed=true]{background:#e5edef24;color:#fff1cb;box-shadow:inset 0 -2px #e8d6aaa6}
+#season [data-sky="4"][aria-pressed=true]::after{content:'';width:9px;height:5px;transform:rotate(-45deg);border-bottom:1.5px solid;border-left:1.5px solid;margin-left:auto}
+#season button:focus-visible{outline-offset:-2px}
+@media(max-width:950px){
+ .flying:not(.locked) nav button:not(#view) span,.paused nav button:not(#view) span{display:none}
+}
+@media(max-width:690px){
+ nav button:not(#view) span{display:none}
+ body.flying:not(.locked) nav,body.paused nav{gap:2px}
+}
+@media(max-width:560px){
+ body.flying:not(.locked) #skyPeriod,body.paused #skyPeriod{display:none}
+ body.flying:not(.locked) #skyDial .skyCaret,body.paused #skyDial .skyCaret{display:none}
+ nav #skyDial{gap:4px}
+}
+@media(max-width:470px){
+ body:not(.locked) nav{left:10px;right:10px;gap:0;justify-content:space-between}
+ body:not(.locked) nav button{padding:6px 3px;min-width:0;letter-spacing:0;white-space:nowrap;font-size:13px}
+ body:not(.locked) nav button svg{width:18px;height:18px}
+}
+@media(max-width:360px){
+ body.flying:not(.locked) nav,body.paused nav{gap:0;left:6px;right:6px}
+ body.flying:not(.locked) nav button,body.paused nav button{padding-inline:2px}
+}

@@ -9,6 +9,8 @@ function daylight(phase){
  const gale=ease01((u-.20)/.041)*bell(u-.263,.056)
  return {u,e,moon,rose,rain,gale}
 }
+// Always start in motion at the saved hour. Fixed skies last for this session.
+changeSky(4,true)
 function rainVeil(){
  const n=1750,geo=new T.BufferGeometry(),xyz=[],dv=[],rnd=seeded(2932)
  for(let i=0;i<n;i++){

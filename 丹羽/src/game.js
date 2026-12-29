@@ -7,6 +7,7 @@ const isTouch=()=>matchMedia('(pointer:coarse)').matches
 msg.textContent=isTouch()?'滑动屏幕控制飞行':'点击后锁定鼠标　·　Esc 释放'
 let hintUntil=0
 function pageMode(mode){
+ closeSky()
  document.body.classList.remove('title','paused','flying','hide')
  document.body.classList.add(mode)
  $('aim').hidden=mode!=='flying'
@@ -18,6 +19,7 @@ function play(){
  wakeAir();homeLook();look=null;lastPointer=null
  hintUntil=t+(flying?1.5:7)
  flying=true;paused=false
+ startMusic()
  pageMode('flying')
  $('pause').textContent='暂停'
  lock()
@@ -107,9 +109,10 @@ onkeydown=e=>{
  if(e.code==='KeyM'&&flying)openMap()
  if(e.code==='KeyK')takePhoto()
  if(e.code==='KeyN')toggleSound()
- if(e.code==='KeyJ')changeSky(skyMode===4?0:4)
+ if(e.code==='KeyU')toggleMusic()
+ if(e.code==='KeyJ')changeSky(skyMode===4?fixedSky:4)
  if(e.code==='KeyL')speedTime()
- if(e.code==='KeyB')changeSky((skyMode+1)%($('dawn').disabled?3:4))
+ if(e.code==='KeyB')changeSky(skyMode===4?0:(skyMode+1)%($('dawn').disabled?3:4))
  if(e.code==='KeyV')view()
  if(e.code==='KeyR'){
   const held=lens.held

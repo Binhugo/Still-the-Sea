@@ -1,25 +1,91 @@
 // The sky surrounds the camera. Flakes are placed in world space, so looking
 // around never rotates snowfall, and flying faster creates real parallax.
 const weatherNames=['寒昼','飞雪','月夜','初明','流转']
-let skyMode=0
+let skyMode=4,fixedSky=0,skyAnchor=null,skyStamp=''
 const sunriseGlow=new T.Color(0xffc992),sunriseMist=new T.Color(0xc4a7a2)
-const weatherKey='danyu.sky.1'
 const colorNoon=new T.Color(0xf4faff),colorMoon=new T.Color(0xa2cbff)
 const colorDayFog=new T.Color(0x879eab),colorNightFog=new T.Color(0x2a455c),colorSnowFog=new T.Color(0xaabcc7)
 const skyButtons=[...document.querySelectorAll('[data-sky]')]
+const skyDial=$('skyDial'),skyOptions=$('skyOptions'),season=$('season')
+function refreshDial(hour){
+ const cycle=skyMode===4
+ const time=hour.u*24
+ const stage=time<1?'晨曦':time<4?'清晨':time<8?'正午':time<11?'午后':time<13?'暮色':time<16?'入夜':time<22?'深夜':'黎明'
+ const period=cycle?stage:''
+ const icon=skyMode===1?'snow':(skyMode===2||cycle&&hour.moon>.5)?'moon':'day'
+ const stamp=skyMode+icon+period
+ if(skyStamp===stamp)return
+ skyStamp=stamp
+ skyDial.dataset.icon=icon
+ $('skyModeText').textContent=weatherNames[skyMode]
+ $('skyPeriod').textContent=period
+ $('skyCurrent').textContent=weatherNames[skyMode]+(cycle?' · '+period:'')
+ skyDial.setAttribute('aria-label','天色，'+$('skyCurrent').textContent)
+}
 function changeSky(id,initial=false){
  skyMode=weatherNames[id]&&!(+id===3&&$('dawn').disabled)?Number(id):0
+ if(skyMode!==4){fixedSky=skyMode;jumpLight=0}
  for(const b of skyButtons)b.setAttribute('aria-pressed',Number(b.dataset.sky)===skyMode)
+ const hour=daylight(almanac)
+ refreshDial(hour)
  if(initial){
-  uniforms.dawn.value=+(skyMode===3)
-  uniforms.air.value.set(+(skyMode===2),+(skyMode===1))
- }else{
-  try{localStorage.setItem(weatherKey,String(skyMode))}catch{}
-  if(flying&&!paused)showLine(weatherNames[skyMode],1.8)
- }
+  const cycle=skyMode===4
+  uniforms.dawn.value=cycle?hour.rose:+(skyMode===3)
+  if(cycle)uniforms.sun.value.set(.82*cos(hour.u*2*PI),.063+.68*Math.abs(hour.e),-1).normalize()
+  uniforms.air.value.set(cycle?hour.moon:+(skyMode===2),+(skyMode===1))
+  uniforms.climate.value.set(cycle?hour.rain:0,cycle?hour.gale:0,cycle&&hour.u>.3&&hour.u<.65?hour.rose:0)
+ }else if(flying&&!paused)showLine(weatherNames[skyMode],1.8)
 }
-for(const b of skyButtons)b.onclick=()=>changeSky(+b.dataset.sky)
-try{changeSky(+localStorage.getItem(weatherKey),true)}catch{changeSky(0,true)}
+function closeSky(refocus=false){
+ if(!skyAnchor)return
+ season.hidden=true
+ skyAnchor.setAttribute('aria-expanded','false')
+ if(refocus)skyAnchor.focus({preventScroll:true})
+ skyAnchor=null
+}
+function positionSky(){
+ if(!skyAnchor)return
+ const anchor=skyAnchor.getBoundingClientRect(),w=season.offsetWidth,h=season.offsetHeight
+ const x=anchor.left+(anchor.width-w)/2
+ season.style.left=max(10,min(innerWidth-w-10,x))+'px'
+ season.style.top=max(8,min(innerHeight-h-8,anchor.bottom+h+16>innerHeight?anchor.top-h-8:anchor.bottom+8))+'px'
+}
+for(const b of skyButtons)b.onclick=()=>{changeSky(+b.dataset.sky);closeSky(true)}
+for(const b of [skyDial,skyOptions])b.onclick=()=>{
+ if(skyAnchor===b){closeSky();return}
+ closeSky()
+ skyAnchor=b
+ b.setAttribute('aria-expanded','true')
+ season.hidden=false
+ positionSky()
+ skyButtons.find(v=>v.getAttribute('aria-pressed')==='true').focus({preventScroll:true})
+}
+window.addEventListener('resize',positionSky)
+window.addEventListener('blur',()=>closeSky())
+document.addEventListener('pointerdown',e=>{
+ if(!skyAnchor||season.contains(e.target)||skyAnchor.contains(e.target))return
+ closeSky()
+ if(e.target===canvas&&e.button===0)e.stopPropagation()
+},true)
+document.addEventListener('keydown',e=>{
+ if(!skyAnchor){
+  if(e.target===skyDial&&!locked&&(e.code==='Enter'||(!flying||paused)&&e.code==='Space'))e.stopPropagation()
+  return
+ }
+ if(e.code.startsWith('Arrow')){
+  const order=skyButtons.filter(b=>!b.disabled)
+  const delta=e.code==='ArrowLeft'||e.code==='ArrowUp'?-1:1
+  order[(order.indexOf(e.target)+delta+order.length)%order.length].focus()
+  e.preventDefault();e.stopPropagation()
+ }else if(e.code==='Escape'){
+  closeSky(true)
+  e.preventDefault();e.stopPropagation()
+ }else if((e.code==='Enter'||e.code==='Space')&&season.contains(e.target))e.stopPropagation()
+ else if(e.code!=='Tab')closeSky()
+},true)
+document.addEventListener('focusin',e=>{
+ if(skyAnchor&&!season.contains(e.target)&&!skyAnchor.contains(e.target))closeSky()
+})
 function fallingPaper(){
  const n=2850,geo=new T.BufferGeometry(),corners=[],drift=[],centers=[],rnd=seeded(987)
  for(let i=0;i<n;i++){
@@ -59,6 +125,7 @@ function fallingPaper(){
 const snowflakes=fallingPaper()
 function weather(dt){
  const hour=climateStep(dt),c=uniforms.climate.value
+ if(skyMode===4)refreshDial(hour)
  const air=uniforms.air.value
  const dawn=uniforms.dawn.value+=((skyMode===4?hour.rose:skyMode===3?1:0)-uniforms.dawn.value)*(1-exp(-2.1*dt))
 

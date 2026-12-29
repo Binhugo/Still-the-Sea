@@ -1,5 +1,5 @@
 // Continuous air, surf and paper rustle. All sources are noise filtered by
-// the current motion, with no external files, pitches or music.
+// the current motion, independent of the recorded music.
 let acoustics=null,liveSound=false
 function makeAir(ctx,destination){
  const mix=ctx.createGain(),limit=ctx.createDynamicsCompressor()
@@ -63,6 +63,7 @@ function makeAir(ctx,destination){
  return {ctx,motion,splash,level}
 }
 function hush(){
+ stopMusic()
  if(acoustics)acoustics.level(0)
 }
 function wakeAir(){
@@ -73,7 +74,7 @@ function wakeAir(){
 function toggleSound(){
  if(!acoustics){
   try{
-   const ctx=new AudioContext()
+   const ctx=gameAudio()
    acoustics=makeAir(ctx,ctx.destination)
   }catch{
    $('sound').disabled=true
@@ -87,6 +88,6 @@ function toggleSound(){
  if(liveSound){
   wakeAir()
   if(paused)acoustics.motion(t,speed,pos.y,bank,0,beat,az,uniforms.air.value.y)
- }else hush()
+ }else acoustics.level(0)
 }
 $('sound').onclick=toggleSound
