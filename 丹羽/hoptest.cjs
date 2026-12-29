@@ -20,20 +20,31 @@ const url=require('url').pathToFileURL(path.resolve('../海未平.html')).href
  pos.set(6,14,1);arrangeReefs(2);landOrFly();step(336);frame(last+15)
 })
 assert(await p.evaluate(()=>settled()&&Math.abs(pos.x-6)<.05))
-const hops=await p.evaluate(()=>{
- const a=pos.clone();keys.KeyW=true
- let y=0,lo=10,high=0
+// In the walking gait the toes on the supporting side have zero
+// horizontal velocity. Measure mesh points after the full animation pass.
+const walk=await p.evaluate(()=>{
+ const a=pos.clone(),render=r.render;r.render=()=>{}
+ keys.KeyW=true
+ const points=[-1,1].map(side=>plantPoints.find(p=>p.side===side&&p.z<-.21).vertices[0])
+ let lo=10,hi=0,slip=0,missed=0,turns=0,previous=0,hold=null
  for(let i=0;i<150;i++){
-  step(1)
+  frame(last+1000/60);feet.updateWorldMatrix(true,false)
   const lift=pos.y-groundSurface(pos.x,pos.z)
-  lo=min(lo,lift);high=max(high,lift)
-  if(lift<.38)throw Error('underground')
+  lo=min(lo,lift);hi=max(hi,lift)
+  const leg=stride.side
+  const toe=V().fromBufferAttribute(sole,points[leg===1?0:1]).applyMatrix4(feet.matrixWorld)
+  const gap=toe.y-groundSurface(toe.x,toe.z)
+  if(gap<0||gap>.009)missed++
+  if(leg===previous)slip=max(slip,metersTo(hold,toe))
+  else turns++
+  previous=leg;hold=toe
  }
- keys.KeyW=false;step(50)
- return [lo,high,stride.count,metersTo(a,pos),settled()]
+ keys.KeyW=false;step(50);r.render=render
+ return {lo,hi,slip,missed,turns,steps:stride.count,d:metersTo(a,pos),idle:settled()&&!stride.walking}
 })
-console.log('hops',hops)
-assert(hops[0]>.4&&hops[1]>.78&&hops[2]>=5&&hops[3]>=4&&hops[4])
+console.log('walk',walk)
+assert(walk.lo>=.539&&walk.hi<.56&&walk.hi>.55&&walk.steps>=12&&walk.d>4.9&&walk.idle)
+assert(walk.slip<1e-5&&walk.missed===0&&walk.turns>=12)
 await shot('栖行')
 // A quick press may finish between two animation frames. It should still move once.
 const before=await p.evaluate(()=>stride.count)
@@ -61,7 +72,7 @@ const data=await p.evaluate(()=>{step(240);saveSea();return [coast.boost,packPla
 assert(data[0]===5&&data[2]===2)
 await p.reload();await start()
 assert.deepEqual(await p.evaluate(()=>packPlaces(isles)),data[1])
-console.log('Touchdown at point, hops, nest, custom anchor, reading back OK')
+console.log('Touchdown at point, walking, nest, custom anchor, reading back OK')
  assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

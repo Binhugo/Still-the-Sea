@@ -9,19 +9,24 @@ function lotAt(reef,slot,holder){
  const [a,b,k]=item.anchor,rad=reefSize(reef.n),x=a*rad,z=b*rad
  return {x,z,y:landY(reef,reef.x+x,reef.z+z),scale:k*min(1,max(.61,rad/12))}
 }
+function blocksWalker(land,site,key){
+ const dx=land.x+site.x,dz=land.z+site.z
+ const hit=p=>(p.x-dx)**2+(p.z-dz)**2<(structures[key].r*site.scale+turnRoom+.03)**2
+ return hit(pos)||!!(stride.step&&hit(stride.step.to))
+}
 function canPlace(land,slot,key,anchor){
  if(!anchor){
   const site=plotCoords(land,slot)
-  if(Math.hypot(pos.x-land.x-site.x,pos.z-land.z-site.z)<structures[key].r*site.scale+.83)return '请避开精卫'
+  if(blocksWalker(land,site,key))return '请避开精卫'
   for(const o of land.lots||[])if(o.anchor&&o.slot!==slot&&Math.hypot(o.x-site.x,o.z-site.z)<structures[key].r*site.scale+o.r+.25)return '请与其他建筑留出距离'
   return ''
  }
  const pt=lotAt(land,slot,{anchor}),r=structures[key].r*pt.scale
  const d=Math.hypot(pt.x,pt.z)
  if(key!=='deck'&&overWater(land,pt.x,pt.z,r*.54))return '请避开山涧和湖水'
- if(d<r+1.55)return '请留出中央的落脚处'
+ if(d<r+turnRoom)return '请留出中央的落脚处'
  if(d+r>coastRadius(land,Math.atan2(pt.x,pt.z))*.87||pt.y<1.18)return '离水太近，再往岛上挪一点'
- if(Math.hypot(pos.x-land.x-pt.x,pos.z-land.z-pt.z)<r+1.05)return '请避开精卫'
+ if(blocksWalker(land,pt,key))return '请避开精卫'
  for(const other of land.lots||[])if(other.slot!==slot&&Math.hypot(other.x-pt.x,other.z-pt.z)<r+other.r+.36)return '离其他建筑太近'
  return ''
 }

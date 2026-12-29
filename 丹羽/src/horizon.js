@@ -52,7 +52,7 @@ function trackLand(dt){
  return .94*lens.settle+lens.parallax
 }
 function adjustBoom(x,z,back,desired,dt){
- let target=-Infinity,limit=0
+ let target=-Infinity,limit=-Infinity
  if(nearReefs.length||shelf.edits.length){
   const sx=(x-pos.x)/max(.001,back),sz=(z-pos.z)/max(.001,back)
   for(let j=1;j<=8;j++){
@@ -73,9 +73,14 @@ function adjustBoom(x,z,back,desired,dt){
     target=max(target,min(back*3.2,required)*influence)
    }
    for(const o of land.obstacles){
-    if(o.rock)continue
-    if(o.grove)for(const p of o.grove)test(p.u,p.v,s*p.r,o.h)
-    else test(o.x,o.z,s*o.r,o.h)
+    if(o.rock||o.h<pos.y-.4)continue
+    if(o.grove){
+     // Exclude a whole stand before testing its individual trunks.
+     const dx=land.x+o.x*s-pos.x,dz=land.z+o.z*s-pos.z
+     const reach=back+s*(o.r+3)+5
+     if(dx*dx+dz*dz>reach*reach)continue
+     for(const p of o.grove)test(p.u,p.v,s*p.r,o.h)
+    }else test(o.x,o.z,s*o.r,o.h)
    }
   }
  }
@@ -86,7 +91,7 @@ function adjustBoom(x,z,back,desired,dt){
  lens.climb+=min(cap,max(-cap,delta))
  if(lens.climb<.00001)lens.climb=0
  // Arc the boom rather than turning a six metre camera into a thirty metre one.
- const angle=min(1.458,max(initial+lens.climb,limit>0?Math.atan2(limit,back):initial))
+ const angle=min(1.458,max(initial+lens.climb,Math.atan2(limit,back)))
  const distance=Math.hypot(back,desired-pos.y)
  const horizontal=distance*cos(angle),ratio=horizontal/max(.00001,back)
  cam.position.x=pos.x+(x-pos.x)*ratio

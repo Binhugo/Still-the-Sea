@@ -58,13 +58,18 @@ function moveHere(to){
  if(!land.decor?.some(v=>v.slot===yard.slot))return false
  const source=land.decor.find(v=>v.slot===yard.slot),destination=land.decor.find(v=>v.slot===to)
  const items=land.decor.map(v=>v.slot===yard.slot?{...v,slot:to,anchor:destination?.anchor}:v.slot===to?{...v,slot:yard.slot,anchor:source?.anchor}:v)
+ for(const item of items){
+  if(item.slot!==yard.slot&&item.slot!==to)continue
+  if(blocksWalker(land,lotAt(land,item.slot,item),item.key))return false
+ }
  saveLayout(land,items)
  return true
 }
 function handlePin(i){
  const land=yard.land
  if(!land||!settled())return
- const edit=yard.moving&&moveHere(i)
+ const moving=yard.moving&&i!==yard.slot,edit=moving&&moveHere(i)
+ if(moving&&!edit){$('packNote').textContent='请为精卫留出转身的空间';return}
  yard.slot=i;yard.moving=false
  const item=land.decor?.find(v=>v.slot===i)
  if(item)packState.key=item.key

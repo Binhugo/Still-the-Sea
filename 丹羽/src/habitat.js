@@ -49,7 +49,12 @@ function overWater(reef,x,z,pad=0){
  const pool=reef.pool
  if(!pool)return false
  if(Math.hypot(pool.x-x,pool.z-z)<pool.r+pad)return true
- for(const p of reef.stream)if((p.x-x)**2+(p.z-z)**2<(p.w+pad)**2)return true
+ // Large islands can have several metres between stream cross sections.
+ for(let i=1;i<reef.stream.length;i++){
+  const a=reef.stream[i-1],b=reef.stream[i],dx=b.x-a.x,dz=b.z-a.z
+  const u=min(1,max(0,((x-a.x)*dx+(z-a.z)*dz)/max(1e-8,dx*dx+dz*dz)))
+  if((x-a.x-u*dx)**2+(z-a.z-u*dz)**2<(pad+a.w+u*(b.w-a.w))**2)return true
+ }
  return false
 }
 function landscape(land,face,shell){

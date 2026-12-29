@@ -692,15 +692,15 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   </div>
   <div id="bindings">
    <div>移动鼠标<span>改变航向</span></div><div>按住左键<span>环视</span></div>
-   <div>Shift<span>滑翔 / 乘风</span></div><div>Z<span>高空翻身</span></div>
+   <div>Shift<span>滑翔 / 快走</span></div><div>Z<span>高空翻身</span></div>
    <div>W / S<span>加速 / 减速</span></div><div>空格<span>投石 / 连投</span></div>
    <div>F<span>栖息 / 起飞</span></div><div>Q<span>绕岛 / 离开</span></div>
    <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
    <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
-   <div>E<span>行囊</span></div><div>X<span>潮石散投</span></div><div>WASD<span>地面跳行</span></div>
+   <div>E<span>行囊</span></div><div>X<span>潮石散投</span></div><div>WASD<span>岛上步行</span></div>
    <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>N<span>环境声</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
-  <div class="touchHelp">滑动转向，按住「环视」观察四周。点「筑堤」后用距离键调整落点，按住「投石」铺岸。停在陆地上时，左侧滑动跳行，右侧滑动环视。</div>
+  <div class="touchHelp">滑动转向，按住「环视」观察四周。点「筑堤」后用距离键调整落点，按住「投石」铺岸。停在陆地上时，左侧滑动行走，右侧滑动环视。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
@@ -1124,9 +1124,10 @@ for(const sign of [-1,1]){
 }
 for(const sheet of sheets.keys())crease(sheet)
 const perchShade=new T.Mesh(new T.CircleGeometry(1,17),new T.MeshBasicMaterial({color:0x102328,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide}))
-perchShade.rotation.x=-PI*.5
-perchShade.scale.set(.53,1.06,1)
-perchShade.position.set(0,-.531,.035)
+perchShade.frustumCulled=false
+const shadowPlane=perchShade.geometry.attributes.position
+const shadowRest=shadowPlane.array.slice()
+shadowPlane.setUsage(T.DynamicDrawUsage)
 rig.add(perchShade)
 feet.visible=perchShade.visible=false
 // Groups of vertices share an ankle or toe. Flex each contact separately
@@ -1136,10 +1137,9 @@ sole.setUsage(T.DynamicDrawUsage)
 const plantPoints=[]
 for(let i=0;i<sole.count;i++){
  const x=sole.getX(i),z=sole.getZ(i),y=sole.getY(i)
- if(y>-.29)continue
- let point=plantPoints.find(p=>p.x===x&&p.z===z)
- if(!point){point={x,z,vertices:[]};plantPoints.push(point)}
- point.vertices.push([i,y])
+ let point=plantPoints.find(p=>p.x===x&&p.z===z&&p.y===y)
+ if(!point){point={x,y,z,side:x>0?1:-1,vertices:[]};plantPoints.push(point)}
+ point.vertices.push(i)
 }
 sheets.clear()
 const joint=V()
@@ -1324,7 +1324,7 @@ const canvas=r.domElement
 
 let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
 const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
-function stopInput(){keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
+function stopInput(){clearViewLag();keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
 const fallback=$('fallback'),normalHint=$('hint').textContent
 let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
 let previewBlocked=false,touchInput=false,usesPromise=false
@@ -1383,8 +1383,11 @@ function turn(dx,dy){
   return
  }
  dx*=preferences.steerGain/100;dy*=preferences.steerGain/100
+ const before=tilt
  yaw-=dx*sensitivity
  tilt=max(-.97,min(.97,tilt-dy*sensitivity))
+ lens.turnNext-=dx*sensitivity
+ lens.pitchNext+=tilt-before
  rollInput+=dx
 }
 // Mouse lock provides unbounded deltas. Fallback uses local coordinates and
@@ -1550,8 +1553,41 @@ let last=performance.now()
 
 // camera
 // az and el are camera offsets. The flight vector never depends on either.
-const lens={held:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0}
+const lens={held:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0,
+ turnLag:0,pitchLag:0,panLag:0,lookLag:0,turnNext:0,pitchNext:0,panNext:0,lookNext:0}
 const wrapAngle=a=>Math.atan2(sin(a),cos(a))
+// Keep mouse steering exact. Only the displayed view softens large bursts
+// that arrive together between animation frames. Never queue old steering.
+function shownYaw(){return yaw+az-lens.turnLag-lens.panLag}
+function clearViewLag(){
+ lens.turnLag=lens.pitchLag=lens.panLag=lens.lookLag=0
+ lens.turnNext=lens.pitchNext=lens.panNext=lens.lookNext=0
+}
+function followView(dt){
+ const l=lens
+ if(paused||pending||!flying||dt<=0){clearViewLag();return}
+ const residual=(horizontal,vertical)=>{
+  const distance=Math.hypot(horizontal,vertical)
+  // Slow, precise movements display immediately. A sudden large motion is
+  // absorbed over a few frames, decelerating smoothly into the final angle.
+  const direct=6.6*dt
+  // Preserve the sign even across repeated full rotations. Bound the delay
+  // under sustained fast input so no old turn can build up behind the view.
+  return distance<=direct?0:min(3/distance,max(1-26*dt/distance,(1-direct/distance)*exp(-36*dt)))
+ }
+ if(l.turnNext||l.pitchNext||l.turnLag||l.pitchLag){
+  const a=l.turnLag+l.turnNext,p=l.pitchLag+l.pitchNext
+  const scale=residual(a,p)
+  l.turnLag=a*scale;l.pitchLag=p*scale
+  l.turnNext=l.pitchNext=0
+ }
+ if(l.panNext||l.lookNext||l.panLag||l.lookLag){
+  const a=l.panLag+l.panNext,p=l.lookLag+l.lookNext
+  const scale=residual(a,p)
+  l.panLag=a*scale;l.lookLag=p*scale
+  l.panNext=l.lookNext=0
+ }
+}
 function beginLook(){
  if(paused||pending||!flying||lens.held)return
  lens.held=true
@@ -1561,9 +1597,19 @@ function beginLook(){
 }
 function panLook(dx,dy){
  dx*=preferences.lookGain/100;dy*=preferences.lookGain/100
+ const before=el
  az=wrapAngle(az-dx*.0045)
- const pitch=first?tilt:tilt*cos(az)*(1-orbit)
- el=max(-1.34-pitch,min(1.46-pitch,el-dy*.0039))
+ if(first)el=max(-1.34-tilt,min(1.46-tilt,el-dy*.0039))
+ else{
+  // Do not store headroom below the waterline or under the bird's feet.
+  // Otherwise dragging back from a limit can consume hundreds of dead pixels.
+  const centre=.135-viewPitch(az,tilt)
+  el=max(centre-1.45,min(centre-minElevation(viewRadius()),el-dy*.0039))
+ }
+ if(!paused&&!pending){
+  lens.panNext-=dx*.0045
+  lens.lookNext+=el-before
+ }
 }
 function endLook(){
  if(!lens.held)return
@@ -1572,13 +1618,19 @@ function endLook(){
 }
 function homeLook(){
  // Normalize before interpolating to avoid a long rewind after a full orbit.
- az=wrapAngle(az)
+ az=wrapAngle(az-lens.panLag)
+ el-=lens.lookLag
+ lens.panLag=lens.lookLag=0
+ // A flick and release can both arrive between two frames. Keep the last
+ // input for the normal view filter, excluding any whole revolutions.
+ lens.panNext=wrapAngle(lens.panNext)
  const angle=Math.hypot(az,el)
  if(angle<.0001){resetLook(false);return}
  lens.home={a:az,b:el,elapsed:0,seconds:min(.63,.28+.115*angle)}
  document.body.classList.add('observing')
 }
 function resetLook(resetZoom=true){
+ clearViewLag()
  az=el=0
  lens.held=false
  lens.home=null
@@ -1597,21 +1649,26 @@ function advanceLens(dt){
  }
  lens.distance+=(zoom-lens.distance)*(1-exp(-12*dt))
 }
+const viewRadius=()=>max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*lens.settle)
+const viewPitch=(offset,pitch)=>flying?pitch*(1-orbit)*cos(offset)-Math.abs(lens.shoreAngle)*.216-lens.settle*.158:-.212
+const minElevation=radius=>Math.asin(max(-.99,min(.99,max(1.38-pos.y,coast.fold>.1?coast.fold*.65:-Infinity)/radius)))
 function updateCamera(dt){
+ followView(dt)
  advanceLens(dt)
  if(!paused&&!pending)orbit+=((keys.KeyC&&!first?1:0)-orbit)*(1-exp(-5*dt))
  const wantsCircle=coast.mode==='circle'&&!first?coast.sign*(coast.lifting?ease01((coast.elapsed/coast.duration-.1)/.67):1):0
  if(!paused&&!pending)lens.shoreAngle+=(wantsCircle-lens.shoreAngle)*(1-exp(-4.35*dt))
  const noise=settled()?stride.offset:0
  const footing=trackLand(dt)
- const angle=yaw+az+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
+ const heading=yaw-lens.turnLag,lookTilt=tilt-lens.pitchLag
+ const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
-  cam.position.set(pos.x-.91*sin(yaw)*cos(tilt),max(1.32,pos.y+.5+.91*sin(tilt)-noise*.75),pos.z-.91*cos(yaw)*cos(tilt))
-  cam.rotation.set(max(-1.52,min(1.52,tilt+el)),angle,-bank*.12,'YXZ')
+  cam.position.set(pos.x-.91*sin(heading)*cos(lookTilt),max(1.32,pos.y+.5+.91*sin(lookTilt)-noise*.75),pos.z-.91*cos(heading)*cos(lookTilt))
+  cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12,'YXZ')
  }else{
-  const radius=max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*lens.settle)
-  const pitch=flying?tilt*(1-orbit)*cos(az)-Math.abs(lens.shoreAngle)*.216-lens.settle*.158:-.212
-  const elevation=min(1.45,max(Math.asin(max(-.99,(1.38-pos.y)/radius)),.135-pitch-el))
+  const radius=viewRadius()
+  const pitch=viewPitch(az-lens.panLag,lookTilt)
+  const elevation=min(1.45,max(minElevation(radius),.135-pitch-el+lens.lookLag))
   let back=radius*cos(elevation)
   cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation)-noise*.91,pos.z+cos(angle)*back)
   back=adjustBoom(cam.position.x,cam.position.z,back,cam.position.y,dt)
@@ -2103,10 +2160,10 @@ function guidedFlight(dt){
    saveSea()
   }
  }else if(c.mode==='rest'){
-  hopMove(dt)
+  walkMove(dt)
   speed=0;tilt=0
-  if(!stride.hop)c.rested+=dt
-  if(!stride.hop&&c.rested>=3&&c.rested-dt<3){
+  if(!stride.walking)c.rested+=dt
+  if(!stride.walking&&c.rested>=3&&c.rested-dt<3){
    c.boost=hasPlace(reef,'pier')||hasPlace(reef,'nest')?5:3
    restedAt(reef)
    saveSea()
@@ -2168,12 +2225,12 @@ function coastHud(){
  const circle=c.mode==='circle'
  const f=settled()?'起飞':c.mode==='approach'?'取消':'栖息'
  const q=circle?'离开':'绕岛'
- const line=settled()?(stride.hop?'跃步':c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'):c.mode==='approach'?'收翼':c.mode==='leave'?'展翅':circle?'环飞':''
+ const line=settled()?(stride.walking?'步行':c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'):c.mode==='approach'?'收翼':c.mode==='leave'?'展翅':circle?'环飞':''
  const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
  label('landButton',f)
  label('orbitButton',q)
  label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
- const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 跳行'+(reef.n>=3?'　 E 营造':''):'')
+ const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走'+(reef.n>=3?'　 E 营造':''):'')
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }
@@ -3407,7 +3464,7 @@ function hud(){
  label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已筑 '+count+' 石')
  label('height',String(Math.round(pos.y)))
- label('velocity',String(Math.round(coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
+ label('velocity',String(Math.round(settled()?stride.velocity:coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
  $('guideBtn').hidden=!goal||!flying
@@ -5167,13 +5224,18 @@ function moveHere(to){
  if(!land.decor?.some(v=>v.slot===yard.slot))return false
  const source=land.decor.find(v=>v.slot===yard.slot),destination=land.decor.find(v=>v.slot===to)
  const items=land.decor.map(v=>v.slot===yard.slot?{...v,slot:to,anchor:destination?.anchor}:v.slot===to?{...v,slot:yard.slot,anchor:source?.anchor}:v)
+ for(const item of items){
+  if(item.slot!==yard.slot&&item.slot!==to)continue
+  if(blocksWalker(land,lotAt(land,item.slot,item),item.key))return false
+ }
  saveLayout(land,items)
  return true
 }
 function handlePin(i){
  const land=yard.land
  if(!land||!settled())return
- const edit=yard.moving&&moveHere(i)
+ const moving=yard.moving&&i!==yard.slot,edit=moving&&moveHere(i)
+ if(moving&&!edit){$('packNote').textContent='请为精卫留出转身的空间';return}
  yard.slot=i;yard.moving=false
  const item=land.decor?.find(v=>v.slot===i)
  if(item)packState.key=item.key
@@ -5388,7 +5450,8 @@ function recenterSea(){
  const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
  const shift=p=>{p.x-=x;p.z-=z}
  if(coast.site)shift(coast.site)
- if(stride.hop){shift(stride.hop.from);shift(stride.hop.to)}
+ for(const foot of stride.feet)shift(foot)
+ if(stride.step)for(const p of [stride.step.from,stride.step.to,stride.step.heel,stride.step.target])shift(p)
  shift(shelf.root.position)
  if(updraft)shift(updraft)
  shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)
@@ -5735,24 +5798,47 @@ function traceShoals(track,X,Z,scale){
 }
 
 // foot
-// A short, two-footed hop. The camera follows the body centre along the
-// ground, while knees and feathers absorb the small vertical impulse.
-const stride={hop:null,offset:0,air:0,crouch:0,facing:0,cool:0,turn:0,tip:0,count:0,press:null,planted:false}
-function safeFoot(x,z,pad=.79){
+// A step moves the pelvis between two contacts. Each foot keeps its own
+// world transform, including its heading, until that foot swings again.
+const stride={step:null,feet:[],side:1,walking:false,velocity:0,offset:0,facing:0,tip:0,count:0,press:null,planted:false}
+const turnRoom=2.1
+function safeFoot(x,z,pad=turnRoom,escape=false){
  const y=groundSurface(x,z)
  if(y<1.21)return false
  for(const r of nearReefs){
-  const s=r.mesh.scale.x,dx=x-r.x,dz=z-r.z
-  if(Math.hypot(dx,dz)>reefRadius(r)+9)continue
-  if(overWater(r,dx/s,dz/s,.1))return false
+  const s=r.mesh.scale.x,h=r.mesh.scale.y,dx=x-r.x,dz=z-r.z
+  if(dx*dx+dz*dz>(reefRadius(r)+9)**2)continue
+  if(overWater(r,dx/s,dz/s,min(.52,pad*.28)/s))return false
+  // If island growth moves a prop into the margin, allow a step out.
+  const touches=(u,v,radius)=>{
+   const ox=u*s,oz=v*s,d=(dx-ox)**2+(dz-oz)**2
+   if(d>=(radius*s+pad)**2)return false
+   return !escape||d<=(pos.x-r.x-ox)**2+(pos.z-r.z-oz)**2
+  }
   for(const o of r.obstacles){
-   if(o.rock||o.h*s<y-.1)continue
-   if(o.grove){if(o.grove.some(a=>(dx-a.u*s)**2+(dz-a.v*s)**2<(a.r*s+pad)**2))return false;continue}
-   if((dx-o.x*s)**2+(dz-o.z*s)**2<(o.r*s+pad)**2)return false
+   if(o.rock||o.h*h<y-.08)continue
+   if(o.grove){
+    for(const a of o.grove)if(touches(a.u,a.v,a.r))return false
+   }else if(touches(o.x,o.z,o.r))return false
   }
   for(const o of r.boulders||[]){
-   if(o.h*s>y+.08&&(dx-o.x*s)**2+(dz-o.z*s)**2<(.8*o.r*s+.34)**2)return false
+   if(o.h*h>y-.075&&touches(o.x,o.z,.84*o.r))return false
   }
+ }
+ return true
+}
+// Reject a ledge or the foot of a cliff before a turn could put a folded
+// wing through it. A continuous slope is fine, even on a mountain.
+function roomToTurn(x,z){
+ const y=groundSurface(x,z)
+ const dx=groundSurface(x+.45,z)-groundSurface(x-.45,z)
+ const dz=groundSurface(x,z+.45)-groundSurface(x,z-.45)
+ if(dx*dx+dz*dz>.47)return false
+ for(let i=0;i<12;i++){
+  const a=i*PI/6,c=cos(a),s=sin(a),grade=(c*dx+s*dz)/.9
+  if(groundSurface(x+c*.5,z+s*.5)<1.03)return false
+  if(groundSurface(x+c*1.12,z+s*1.12)>y+.235+grade*1.03)return false
+  if(groundSurface(x+c*2.02,z+s*2.02)>y+.43+grade*1.85)return false
  }
  return true
 }
@@ -5762,123 +5848,189 @@ function choosePerch(reef){
  if(onShoal||over){
   for(let d=0;d<=8;d+=1.05)for(let j=0;j<(d?12:1);j++){
    const x=pos.x-d*sin(yaw+j*PI/6),z=pos.z-d*cos(yaw+j*PI/6)
-   if(safeFoot(x,z,2.64))return V(x,groundSurface(x,z)+.54,z)
+   if(safeFoot(x,z,2.64)&&roomToTurn(x,z))return V(x,groundSurface(x,z)+.54,z)
+  }
+ }
+ // Older custom lots could be placed right up against the landing pad.
+ if(reef.n>=3&&(!safeFoot(reef.x,reef.z)||!roomToTurn(reef.x,reef.z))){
+  for(let d=.5;d<=8;d+=.65)for(let j=0;j<12;j++){
+   const x=reef.x-d*sin(yaw+j*PI/6),z=reef.z-d*cos(yaw+j*PI/6)
+   if(safeFoot(x,z)&&roomToTurn(x,z))return V(x,groundSurface(x,z)+.54,z)
   }
  }
  return V(reef.x,max(groundSurface(reef.x,reef.z),reefHeight(reef.n)*(reef.mesh?.scale.y||1))+.54,reef.z)
 }
+function footAnchor(x,z,a,side,lead=0){
+ return {x:x+.142*side*cos(a)-lead*sin(a),z:z-.142*side*sin(a)-lead*cos(a),a,lift:0}
+}
 function fixFeet(){
- stride.press=null;stride.hop=null;stride.air=0;stride.crouch=0;stride.offset=0;stride.facing=0;stride.cool=0
+ const f=stride
+ f.press=f.step=null;f.walking=false;f.velocity=f.offset=f.facing=0;f.side=1
+ f.feet=settled()?[-1,1].map(s=>footAnchor(pos.x,pos.z,yaw,s)):[]
 }
 function queueStep(code){
  if(!settled()||paused||pending||!/^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(code))return
  const x=code==='KeyA'||code==='ArrowLeft'?-1:code==='KeyD'||code==='ArrowRight'?1:0
  const z=code==='KeyW'||code==='ArrowUp'?1:code==='KeyS'||code==='ArrowDown'?-1:0
- stride.press={x,z,long:keys.ShiftLeft||keys.ShiftRight,until:t+.21}
+ stride.press={x,z,long:keys.ShiftLeft||keys.ShiftRight,until:t+.64}
 }
-function hopMove(dt){
+// Sample the entire path, including the space the bird sweeps when
+// turning on either foot. A glancing approach can slide along a wall.
+function walkPath(a,length){
+ for(const slide of [0,.34,-.34,.72,-.72]){
+  const dx=-sin(a+slide)*length*cos(slide),dz=-cos(a+slide)*length*cos(slide)
+  let n=0
+  for(let i=1;i<=5;i++){
+   const x=pos.x+dx*i/5,z=pos.z+dz*i/5
+   if(!safeFoot(x,z,turnRoom,true)||!roomToTurn(x,z))break
+   n=i
+  }
+  if(n===5||(!slide&&n>=2))return {x:pos.x+dx*n/5,z:pos.z+dz*n/5}
+ }
+}
+function beginStep(){
  const f=stride
  let along=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)
  let side=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)
  if(f.press&&t>f.press.until)f.press=null
  if(f.press&&!along&&!side){along=f.press.z;side=f.press.x}
- const input=Math.hypot(along,side)
- f.cool-=dt
- if(!f.hop&&input){
-  const dir=yaw+az+(first?0:.94*lens.settle+lens.parallax)-Math.atan2(side,along)
-  f.facing+=wrapAngle(dir-yaw-f.facing)*(1-exp(-dt*17))
-  if(f.cool<=0){
-   const distance=(f.press?.long||keys.ShiftLeft||keys.ShiftRight)?1.48:1.02
+ const a=yaw+f.facing,fast=keys.ShiftLeft||keys.ShiftRight||f.press?.long
+ let to={x:pos.x,z:pos.z},angle=a,duration=.14,lead=0,stopping=true
+ if(along||side){
+  const dir=cam.rotation.y-Math.atan2(side,along)
+  const turn=wrapAngle(dir-a),pivot=Math.abs(turn)>1.07
+  angle=a+clamp(turn/1.07)*1.07
+  if(pivot){
+   stopping=false;duration=.105
+  }else{
    f.press=null
-   for(const turn of [0,.31,-.31,.65,-.65]){
-    const a=dir+turn
-    const x=pos.x-sin(a)*distance,z=pos.z-cos(a)*distance
-    if(!safeFoot(x,z)||!safeFoot(.5*(pos.x+x),.5*(pos.z+z),.58))continue
-    if(Math.abs(groundSurface(x,z)-groundSurface(pos.x,pos.z))>.64)continue
-    f.hop={from:pos.clone(),to:V(x,0,z),phase:0,angle:a,duration:distance>1.3?.352:.392}
-    f.count++;coast.rested=0
-    break
+   const next=walkPath(dir,fast?.48:.39)
+   if(next){
+    stopping=false;to=next;duration=fast?.151:.187
+    lead=metersTo(pos,to)*.47;f.count++;coast.rested=0
+   }else if(t>f.tip){
+    showLine('前方难以落脚　·　F 起飞',1.3);f.tip=t+3
    }
-   if(!f.hop&&t>f.tip){showLine('岸边或前方有障碍　·　F 起飞',1.3);f.tip=t+3}
   }
  }
- f.air=0;f.crouch=0
- if(f.hop){
-  const h=f.hop
-  h.phase=min(1,h.phase+dt/h.duration)
-  const u=h.phase,v=min(1,max(0,(u-.16)/.63))
-  f.facing+=wrapAngle(h.angle-yaw-f.facing)*(1-exp(-dt*15))
-  f.air=4*v*(1-v)
-  f.crouch=(u<.16?sin(u/.16*PI):u>.79?.74*sin((u-.79)/.21*PI):0)
-  pos.x=h.from.x+(h.to.x-h.from.x)*v
-  pos.z=h.from.z+(h.to.z-h.from.z)*v
-  if(u===1){
-   f.hop=null;f.cool=.041
-   const at=findReef(pos,nearReefs)||shoalOwner(pos)
-   if(at&&at!==coast.reef){coast.reef=goal=at;coast.rested=0;saveSea()}
+ // After releasing a key, gather the trailing foot and then the lead
+ // foot under the hips. There is no extra forward motion while stopping.
+ if(stopping){
+  angle=a
+  for(let j=0;j<2;j++){
+   const foot=f.feet[(f.side+1)/2]
+   if(metersTo(foot,footAnchor(pos.x,pos.z,a,f.side))>.008||Math.abs(wrapAngle(foot.a-a))>.04)break
+   if(j===1)return
+   f.side=-f.side
   }
  }
- const floor=groundSurface(pos.x,pos.z)
- f.offset=.275*f.air-.091*f.crouch
- pos.y=floor+.54+f.offset
+ const foot=f.feet[(f.side+1)/2]
+ f.step={from:{x:pos.x,z:pos.z},to,a,turn:angle-a,phase:0,duration,
+  heel:{...foot},target:footAnchor(to.x,to.z,angle,f.side,lead),stopping}
 }
-function plantToes(a,air){
- const sx=cos(a),sz=sin(a),y=groundSurface(pos.x,pos.z)
+function walkMove(dt){
+ const f=stride
+ if(!f.feet.length)fixFeet()
+ f.offset=0
+ while(dt>1e-7){
+  if(!f.step)beginStep()
+  const h=f.step
+  if(!h)break
+  const du=min(1-h.phase,dt/h.duration)
+  dt-=du*h.duration
+  h.phase+=du
+  const u=h.phase,v=smooth(u),foot=f.feet[(f.side+1)/2]
+  pos.x=h.from.x+(h.to.x-h.from.x)*u
+  pos.z=h.from.z+(h.to.z-h.from.z)*u
+  f.facing=wrapAngle(h.a+h.turn*v-yaw)
+  foot.x=h.heel.x+(h.target.x-h.heel.x)*v
+  foot.z=h.heel.z+(h.target.z-h.heel.z)*v
+  foot.a=h.heel.a+wrapAngle(h.target.a-h.heel.a)*v
+  const arc=sin(PI*u)**2
+  foot.lift=arc*(h.stopping?.066:.118)
+  f.offset=.019*arc
+  if(u<1)break
+  f.step=null;f.side=-f.side
+  const at=findReef(pos,nearReefs)||shoalOwner(pos)
+  if(at&&at!==coast.reef){coast.reef=goal=at;coast.rested=0;saveSea()}
+ }
+ f.walking=!!f.step
+ f.velocity=f.step?metersTo(f.step.from,f.step.to)/f.step.duration:0
+ pos.y=groundSurface(pos.x,pos.z)+.54+f.offset
+}
+function plantToes(a,rest,sway){
+ const sx=cos(a),sz=sin(a),sy=feet.scale.y,rx=feet.rotation.x,cy=cos(rx),sn=sin(rx)
+ const under=(x,z)=>groundSurface(pos.x+sx*x+sz*z,pos.z+sx*z-sz*x)
  for(const p of plantPoints){
-  const front=groundSurface(pos.x+sx*p.x+sz*p.z,pos.z+sx*p.z-sz*p.x)
-  const diff=(front-y)*(1-air)/feet.scale.y
-  for(const [i,rest] of p.vertices){
-   const sy=feet.scale.y,rx=feet.rotation.x,cy=cos(rx),sn=sin(rx)
-   let local=rest+diff*(rest>-.44?.42:1)
-   // The toe swings forward on landing. Sample its rotated location too.
-   for(let pass=0;pass<2;pass++){
-    const z=p.z*cy+local*sy*sn
-    const bed=groundSurface(pos.x+sx*p.x+sz*z,pos.z+sx*z-sz*p.x)
-    const lift=(bed+.003-pos.y+p.z*sn)/(cy*sy)-local
-    if(lift<=.00005)break
-    local+=lift
-   }
-   sole.setY(i,local)
+  let {x,y,z}=p
+  const foot=rest&&stride.feet[(p.side+1)/2]
+  if(foot){
+   const dx=foot.x-pos.x,dz=foot.z-pos.z,turn=foot.a-a
+   const side=x-p.side*.142
+   const fx=sx*dx-sz*dz+side*cos(turn)+z*sin(turn)
+   const fz=sz*dx+sx*dz+z*cos(turn)-side*sin(turn)
+   const rise=under(fx,fz)+.54-pos.y+foot.lift
+   if(y<-.4){x=fx;z=fz;y+=rise}
+   else if(y<-.2){
+    // The hock bends backwards as the free leg draws up under the bird.
+    x+=.44*(fx-x)+.55*sway;z+=.44*(fz-z)+foot.lift*.46;y+=rise*.52
+   }else x+=sway
   }
+  // On takeoff the legs rotate back. Sample the actual transformed point,
+  // including the change in horizontal position due to the correction.
+  for(let pass=0;pass<(rest?1:3);pass++){
+   const bed=under(x,z*cy+y*sy*sn)
+   const lift=(bed+.004-pos.y+z*sn)/(cy*sy)-y
+   if(lift<=.00005)break
+   y+=lift
+  }
+  for(const i of p.vertices)sole.setXYZ(i,x,y,z)
  }
  sole.needsUpdate=true
  stride.planted=true
+ if(perchShade.visible){
+  for(let i=0;i<shadowPlane.count;i++){
+   const x=shadowRest[3*i]*.49,z=.05-shadowRest[3*i+1]*.88
+   shadowPlane.setXYZ(i,x,under(x,z)+.014-pos.y,z)
+  }
+  shadowPlane.needsUpdate=true
+ }
 }
 function footPose(){
- const f=stride,rest=settled()
+ const f=stride,rest=settled(),h=rest&&f.step
+ const wave=h?sin(PI*h.phase):0,sway=-f.side*.031*wave
+ body.position.x=sway
+ head.position.z=-.57
+ for(const {tail} of tails)tail.scale.z=1-.31*coast.fold
  if(rest){
   rig.rotation.y=yaw+f.facing
-  feet.scale.y=1-.25*f.air-.17*f.crouch
-  feet.rotation.x=.31*f.air
-  body.rotation.x-=.19*f.crouch+.104*f.air
-  head.rotation.x+=.14*f.crouch-.09*f.air
-  body.position.y+=.018*sin(t*3.5)
-  perchShade.position.y=-.528-f.offset
-  perchShade.material.opacity*=1-.53*f.air
+  feet.scale.y=1;feet.rotation.x=0
+  body.rotation.x-=.056*wave
+  body.rotation.z-=sway*.91
+  head.rotation.x+=.07*wave
+  head.position.z-=h?.045*sin(2*PI*h.phase):0
+  if(h)head.rotation.y*=1-.86*wave
+  for(const {tail} of tails)tail.rotation.y+=sway*1.44
  }
  const a=rig.rotation.y
  const weight=rest?1:coast.fold>.02?bell(pos.y-groundSurface(pos.x,pos.z)-.57,1.66):0
  if(!weight){
   if(f.planted){
-   for(const p of plantPoints)for(const [i,base] of p.vertices)sole.setY(i,base)
+   for(const p of plantPoints)for(const i of p.vertices)sole.setXYZ(i,p.x,p.y,p.z)
    sole.needsUpdate=true;f.planted=false
   }
   return
  }
- // The body tracks a longer section of slope than the toes. Retain that
- // pitch through the first wingbeat, then blend back into the flight pose.
  const dx=.48*sin(a),dz=.48*cos(a)
  const lean=clamp((groundSurface(pos.x+dx,pos.z+dz)-groundSurface(pos.x-dx,pos.z-dz))/.96)
  const across=clamp((groundSurface(pos.x+dz,pos.z-dx)-groundSurface(pos.x-dz,pos.z+dx))/.96)
  const pitch=Math.atan(lean),roll=Math.atan(across)
- const air=rest?f.air:1-weight
- plantToes(a,air)
- perchShade.rotation.set(-PI*.5-pitch,roll,0,'ZXY')
- const balance=weight*(1-.19*air)
- body.rotation.z+=roll*.83*balance
- body.rotation.x-=pitch*.94*balance
- head.rotation.x+=pitch*.61*balance
- head.rotation.z-=roll*.69*balance
+ plantToes(a,rest,sway)
+ body.rotation.z+=roll*.83*weight
+ body.rotation.x-=pitch*.94*weight
+ head.rotation.x+=pitch*.61*weight
+ head.rotation.z-=roll*.69*weight
+ for(const {tail} of tails)tail.rotation.x-=.097*weight
 }
 function moveTouch(e){
  if(!settled()||!look)return false
@@ -5904,19 +6056,24 @@ function lotAt(reef,slot,holder){
  const [a,b,k]=item.anchor,rad=reefSize(reef.n),x=a*rad,z=b*rad
  return {x,z,y:landY(reef,reef.x+x,reef.z+z),scale:k*min(1,max(.61,rad/12))}
 }
+function blocksWalker(land,site,key){
+ const dx=land.x+site.x,dz=land.z+site.z
+ const hit=p=>(p.x-dx)**2+(p.z-dz)**2<(structures[key].r*site.scale+turnRoom+.03)**2
+ return hit(pos)||!!(stride.step&&hit(stride.step.to))
+}
 function canPlace(land,slot,key,anchor){
  if(!anchor){
   const site=plotCoords(land,slot)
-  if(Math.hypot(pos.x-land.x-site.x,pos.z-land.z-site.z)<structures[key].r*site.scale+.83)return '请避开精卫'
+  if(blocksWalker(land,site,key))return '请避开精卫'
   for(const o of land.lots||[])if(o.anchor&&o.slot!==slot&&Math.hypot(o.x-site.x,o.z-site.z)<structures[key].r*site.scale+o.r+.25)return '请与其他建筑留出距离'
   return ''
  }
  const pt=lotAt(land,slot,{anchor}),r=structures[key].r*pt.scale
  const d=Math.hypot(pt.x,pt.z)
  if(key!=='deck'&&overWater(land,pt.x,pt.z,r*.54))return '请避开山涧和湖水'
- if(d<r+1.55)return '请留出中央的落脚处'
+ if(d<r+turnRoom)return '请留出中央的落脚处'
  if(d+r>coastRadius(land,Math.atan2(pt.x,pt.z))*.87||pt.y<1.18)return '离水太近，再往岛上挪一点'
- if(Math.hypot(pos.x-land.x-pt.x,pos.z-land.z-pt.z)<r+1.05)return '请避开精卫'
+ if(blocksWalker(land,pt,key))return '请避开精卫'
  for(const other of land.lots||[])if(other.slot!==slot&&Math.hypot(other.x-pt.x,other.z-pt.z)<r+other.r+.36)return '离其他建筑太近'
  return ''
 }
@@ -6444,7 +6601,12 @@ function overWater(reef,x,z,pad=0){
  const pool=reef.pool
  if(!pool)return false
  if(Math.hypot(pool.x-x,pool.z-z)<pool.r+pad)return true
- for(const p of reef.stream)if((p.x-x)**2+(p.z-z)**2<(p.w+pad)**2)return true
+ // Large islands can have several metres between stream cross sections.
+ for(let i=1;i<reef.stream.length;i++){
+  const a=reef.stream[i-1],b=reef.stream[i],dx=b.x-a.x,dz=b.z-a.z
+  const u=min(1,max(0,((x-a.x)*dx+(z-a.z)*dz)/max(1e-8,dx*dx+dz*dz)))
+  if((x-a.x-u*dx)**2+(z-a.z-u*dz)**2<(pad+a.w+u*(b.w-a.w))**2)return true
+ }
  return false
 }
 function landscape(land,face,shell){
@@ -6823,7 +6985,7 @@ function trackLand(dt){
  return .94*lens.settle+lens.parallax
 }
 function adjustBoom(x,z,back,desired,dt){
- let target=-Infinity,limit=0
+ let target=-Infinity,limit=-Infinity
  if(nearReefs.length||shelf.edits.length){
   const sx=(x-pos.x)/max(.001,back),sz=(z-pos.z)/max(.001,back)
   for(let j=1;j<=8;j++){
@@ -6844,9 +7006,14 @@ function adjustBoom(x,z,back,desired,dt){
     target=max(target,min(back*3.2,required)*influence)
    }
    for(const o of land.obstacles){
-    if(o.rock)continue
-    if(o.grove)for(const p of o.grove)test(p.u,p.v,s*p.r,o.h)
-    else test(o.x,o.z,s*o.r,o.h)
+    if(o.rock||o.h<pos.y-.4)continue
+    if(o.grove){
+     // Exclude a whole stand before testing its individual trunks.
+     const dx=land.x+o.x*s-pos.x,dz=land.z+o.z*s-pos.z
+     const reach=back+s*(o.r+3)+5
+     if(dx*dx+dz*dz>reach*reach)continue
+     for(const p of o.grove)test(p.u,p.v,s*p.r,o.h)
+    }else test(o.x,o.z,s*o.r,o.h)
    }
   }
  }
@@ -6857,7 +7024,7 @@ function adjustBoom(x,z,back,desired,dt){
  lens.climb+=min(cap,max(-cap,delta))
  if(lens.climb<.00001)lens.climb=0
  // Arc the boom rather than turning a six metre camera into a thirty metre one.
- const angle=min(1.458,max(initial+lens.climb,limit>0?Math.atan2(limit,back):initial))
+ const angle=min(1.458,max(initial+lens.climb,Math.atan2(limit,back)))
  const distance=Math.hypot(back,desired-pos.y)
  const horizontal=distance*cos(angle),ratio=horizontal/max(.00001,back)
  cam.position.x=pos.x+(x-pos.x)*ratio
@@ -6895,6 +7062,7 @@ function frame(now){
  weather(dt)
  if(paused||pending){
   updateCamera(dt)
+  if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
   plotGoal()
   const a=uniforms.air.value
   const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4),uniforms.climate.value.x.toFixed(4),uniforms.sun.value.y.toFixed(4)].join(',')
@@ -6952,9 +7120,12 @@ function frame(now){
  animateCompanion(dt)
  if(flying){encounterFrame(dt);animatePlaces(dt)}
  afterword()
+ updateCamera(dt)
+ // Flight and collision use the precise heading. Keep the visible plumage
+ // and the wingtip trails with the camera through a coalesced mouse burst.
+ if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
  leaveTrails()
  drawSounding()
- updateCamera(dt)
  if(flying)hud()
  r.render(scene,cam)
 }

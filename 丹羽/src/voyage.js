@@ -171,7 +171,7 @@ function hud(){
  label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已筑 '+count+' 石')
  label('height',String(Math.round(pos.y)))
- label('velocity',String(Math.round(coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
+ label('velocity',String(Math.round(settled()?stride.velocity:coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
  $('guideBtn').hidden=!goal||!flying

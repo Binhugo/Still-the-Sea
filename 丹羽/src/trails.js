@@ -83,7 +83,8 @@ function recenterSea(){
  const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
  const shift=p=>{p.x-=x;p.z-=z}
  if(coast.site)shift(coast.site)
- if(stride.hop){shift(stride.hop.from);shift(stride.hop.to)}
+ for(const foot of stride.feet)shift(foot)
+ if(stride.step)for(const p of [stride.step.from,stride.step.to,stride.step.heel,stride.step.target])shift(p)
  shift(shelf.root.position)
  if(updraft)shift(updraft)
  shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)

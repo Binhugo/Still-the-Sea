@@ -26,6 +26,7 @@ function frame(now){
  weather(dt)
  if(paused||pending){
   updateCamera(dt)
+  if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
   plotGoal()
   const a=uniforms.air.value
   const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4),uniforms.climate.value.x.toFixed(4),uniforms.sun.value.y.toFixed(4)].join(',')
@@ -83,9 +84,12 @@ function frame(now){
  animateCompanion(dt)
  if(flying){encounterFrame(dt);animatePlaces(dt)}
  afterword()
+ updateCamera(dt)
+ // Flight and collision use the precise heading. Keep the visible plumage
+ // and the wingtip trails with the camera through a coalesced mouse burst.
+ if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
  leaveTrails()
  drawSounding()
- updateCamera(dt)
  if(flying)hud()
  r.render(scene,cam)
 }

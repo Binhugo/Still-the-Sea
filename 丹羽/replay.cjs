@@ -7,7 +7,7 @@ fs.mkdirSync(output,{recursive:true})
 fs.mkdirSync('测试记录',{recursive:true})
 const shore=process.argv.includes('--shore'),showcase=shore||process.argv.includes('--sea')
 const width=showcase?1280:1024,height=showcase?720:576,fps=30,seconds=shore?16:showcase?22:10
-const file=path.join(output,shore?'海未平-越塔与跳行.mp4':showcase?'海未平-飞行与归栖.mp4':'丹羽-环视与回正.mp4')
+const file=path.join(output,shore?'海未平-越塔与步行.mp4':showcase?'海未平-飞行与归栖.mp4':'丹羽-环视与回正.mp4')
 const frames=[],keys=[]
 let desc
 const cat=(...a)=>Buffer.concat(a)
@@ -67,7 +67,7 @@ function save(){
     if(![...pos.toArray(),...cam.position.toArray(),...cam.quaternion.toArray()].every(Number.isFinite))throw Error('Invalid replay pose at '+t)
    }
    if(shore){
-   // One continuous climb, alight, hop and launch from the live simulation.
+   // One continuous climb, alight, walk and launch from the live simulation.
    Math.random=seeded(4385)
    journal.eventsOn=false
    changeSky(4,true);almanac=339
@@ -225,7 +225,7 @@ function save(){
    return {drift:yaw-angle,meters:Math.hypot(pos.x-x,pos.z-z),az,el,count}
   },{fps,width,height,seconds,showcase,shore})
   console.log(result)
-  if(shore)assert(result.touch&&result.top>13&&result.drift<.001&&result.steps===6&&result.walked>5&&result.departed)
+  if(shore)assert(result.touch&&result.top>13&&result.drift<.001&&result.steps===14&&result.walked>5&&result.departed)
   else if(showcase)assert(result.lightSeen&&result.firstShore===3&&result.home>=78&&result.settled&&result.tall===8)
   else {assert.equal(result.drift,0);assert.equal(result.az,0);assert.equal(result.el,0)}
   assert.deepEqual(errors,[]);assert(desc);assert.equal(frames.length,fps*seconds)

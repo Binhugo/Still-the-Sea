@@ -1,21 +1,44 @@
-// A short, two-footed hop. The camera follows the body centre along the
-// ground, while knees and feathers absorb the small vertical impulse.
-const stride={hop:null,offset:0,air:0,crouch:0,facing:0,cool:0,turn:0,tip:0,count:0,press:null,planted:false}
-function safeFoot(x,z,pad=.79){
+// A step moves the pelvis between two contacts. Each foot keeps its own
+// world transform, including its heading, until that foot swings again.
+const stride={step:null,feet:[],side:1,walking:false,velocity:0,offset:0,facing:0,tip:0,count:0,press:null,planted:false}
+const turnRoom=2.1
+function safeFoot(x,z,pad=turnRoom,escape=false){
  const y=groundSurface(x,z)
  if(y<1.21)return false
  for(const r of nearReefs){
-  const s=r.mesh.scale.x,dx=x-r.x,dz=z-r.z
-  if(Math.hypot(dx,dz)>reefRadius(r)+9)continue
-  if(overWater(r,dx/s,dz/s,.1))return false
+  const s=r.mesh.scale.x,h=r.mesh.scale.y,dx=x-r.x,dz=z-r.z
+  if(dx*dx+dz*dz>(reefRadius(r)+9)**2)continue
+  if(overWater(r,dx/s,dz/s,min(.52,pad*.28)/s))return false
+  // If island growth moves a prop into the margin, allow a step out.
+  const touches=(u,v,radius)=>{
+   const ox=u*s,oz=v*s,d=(dx-ox)**2+(dz-oz)**2
+   if(d>=(radius*s+pad)**2)return false
+   return !escape||d<=(pos.x-r.x-ox)**2+(pos.z-r.z-oz)**2
+  }
   for(const o of r.obstacles){
-   if(o.rock||o.h*s<y-.1)continue
-   if(o.grove){if(o.grove.some(a=>(dx-a.u*s)**2+(dz-a.v*s)**2<(a.r*s+pad)**2))return false;continue}
-   if((dx-o.x*s)**2+(dz-o.z*s)**2<(o.r*s+pad)**2)return false
+   if(o.rock||o.h*h<y-.08)continue
+   if(o.grove){
+    for(const a of o.grove)if(touches(a.u,a.v,a.r))return false
+   }else if(touches(o.x,o.z,o.r))return false
   }
   for(const o of r.boulders||[]){
-   if(o.h*s>y+.08&&(dx-o.x*s)**2+(dz-o.z*s)**2<(.8*o.r*s+.34)**2)return false
+   if(o.h*h>y-.075&&touches(o.x,o.z,.84*o.r))return false
   }
+ }
+ return true
+}
+// Reject a ledge or the foot of a cliff before a turn could put a folded
+// wing through it. A continuous slope is fine, even on a mountain.
+function roomToTurn(x,z){
+ const y=groundSurface(x,z)
+ const dx=groundSurface(x+.45,z)-groundSurface(x-.45,z)
+ const dz=groundSurface(x,z+.45)-groundSurface(x,z-.45)
+ if(dx*dx+dz*dz>.47)return false
+ for(let i=0;i<12;i++){
+  const a=i*PI/6,c=cos(a),s=sin(a),grade=(c*dx+s*dz)/.9
+  if(groundSurface(x+c*.5,z+s*.5)<1.03)return false
+  if(groundSurface(x+c*1.12,z+s*1.12)>y+.235+grade*1.03)return false
+  if(groundSurface(x+c*2.02,z+s*2.02)>y+.43+grade*1.85)return false
  }
  return true
 }
@@ -25,123 +48,189 @@ function choosePerch(reef){
  if(onShoal||over){
   for(let d=0;d<=8;d+=1.05)for(let j=0;j<(d?12:1);j++){
    const x=pos.x-d*sin(yaw+j*PI/6),z=pos.z-d*cos(yaw+j*PI/6)
-   if(safeFoot(x,z,2.64))return V(x,groundSurface(x,z)+.54,z)
+   if(safeFoot(x,z,2.64)&&roomToTurn(x,z))return V(x,groundSurface(x,z)+.54,z)
+  }
+ }
+ // Older custom lots could be placed right up against the landing pad.
+ if(reef.n>=3&&(!safeFoot(reef.x,reef.z)||!roomToTurn(reef.x,reef.z))){
+  for(let d=.5;d<=8;d+=.65)for(let j=0;j<12;j++){
+   const x=reef.x-d*sin(yaw+j*PI/6),z=reef.z-d*cos(yaw+j*PI/6)
+   if(safeFoot(x,z)&&roomToTurn(x,z))return V(x,groundSurface(x,z)+.54,z)
   }
  }
  return V(reef.x,max(groundSurface(reef.x,reef.z),reefHeight(reef.n)*(reef.mesh?.scale.y||1))+.54,reef.z)
 }
+function footAnchor(x,z,a,side,lead=0){
+ return {x:x+.142*side*cos(a)-lead*sin(a),z:z-.142*side*sin(a)-lead*cos(a),a,lift:0}
+}
 function fixFeet(){
- stride.press=null;stride.hop=null;stride.air=0;stride.crouch=0;stride.offset=0;stride.facing=0;stride.cool=0
+ const f=stride
+ f.press=f.step=null;f.walking=false;f.velocity=f.offset=f.facing=0;f.side=1
+ f.feet=settled()?[-1,1].map(s=>footAnchor(pos.x,pos.z,yaw,s)):[]
 }
 function queueStep(code){
  if(!settled()||paused||pending||!/^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(code))return
  const x=code==='KeyA'||code==='ArrowLeft'?-1:code==='KeyD'||code==='ArrowRight'?1:0
  const z=code==='KeyW'||code==='ArrowUp'?1:code==='KeyS'||code==='ArrowDown'?-1:0
- stride.press={x,z,long:keys.ShiftLeft||keys.ShiftRight,until:t+.21}
+ stride.press={x,z,long:keys.ShiftLeft||keys.ShiftRight,until:t+.64}
 }
-function hopMove(dt){
+// Sample the entire path, including the space the bird sweeps when
+// turning on either foot. A glancing approach can slide along a wall.
+function walkPath(a,length){
+ for(const slide of [0,.34,-.34,.72,-.72]){
+  const dx=-sin(a+slide)*length*cos(slide),dz=-cos(a+slide)*length*cos(slide)
+  let n=0
+  for(let i=1;i<=5;i++){
+   const x=pos.x+dx*i/5,z=pos.z+dz*i/5
+   if(!safeFoot(x,z,turnRoom,true)||!roomToTurn(x,z))break
+   n=i
+  }
+  if(n===5||(!slide&&n>=2))return {x:pos.x+dx*n/5,z:pos.z+dz*n/5}
+ }
+}
+function beginStep(){
  const f=stride
  let along=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)
  let side=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)
  if(f.press&&t>f.press.until)f.press=null
  if(f.press&&!along&&!side){along=f.press.z;side=f.press.x}
- const input=Math.hypot(along,side)
- f.cool-=dt
- if(!f.hop&&input){
-  const dir=yaw+az+(first?0:.94*lens.settle+lens.parallax)-Math.atan2(side,along)
-  f.facing+=wrapAngle(dir-yaw-f.facing)*(1-exp(-dt*17))
-  if(f.cool<=0){
-   const distance=(f.press?.long||keys.ShiftLeft||keys.ShiftRight)?1.48:1.02
+ const a=yaw+f.facing,fast=keys.ShiftLeft||keys.ShiftRight||f.press?.long
+ let to={x:pos.x,z:pos.z},angle=a,duration=.14,lead=0,stopping=true
+ if(along||side){
+  const dir=cam.rotation.y-Math.atan2(side,along)
+  const turn=wrapAngle(dir-a),pivot=Math.abs(turn)>1.07
+  angle=a+clamp(turn/1.07)*1.07
+  if(pivot){
+   stopping=false;duration=.105
+  }else{
    f.press=null
-   for(const turn of [0,.31,-.31,.65,-.65]){
-    const a=dir+turn
-    const x=pos.x-sin(a)*distance,z=pos.z-cos(a)*distance
-    if(!safeFoot(x,z)||!safeFoot(.5*(pos.x+x),.5*(pos.z+z),.58))continue
-    if(Math.abs(groundSurface(x,z)-groundSurface(pos.x,pos.z))>.64)continue
-    f.hop={from:pos.clone(),to:V(x,0,z),phase:0,angle:a,duration:distance>1.3?.352:.392}
-    f.count++;coast.rested=0
-    break
+   const next=walkPath(dir,fast?.48:.39)
+   if(next){
+    stopping=false;to=next;duration=fast?.151:.187
+    lead=metersTo(pos,to)*.47;f.count++;coast.rested=0
+   }else if(t>f.tip){
+    showLine('前方难以落脚　·　F 起飞',1.3);f.tip=t+3
    }
-   if(!f.hop&&t>f.tip){showLine('岸边或前方有障碍　·　F 起飞',1.3);f.tip=t+3}
   }
  }
- f.air=0;f.crouch=0
- if(f.hop){
-  const h=f.hop
-  h.phase=min(1,h.phase+dt/h.duration)
-  const u=h.phase,v=min(1,max(0,(u-.16)/.63))
-  f.facing+=wrapAngle(h.angle-yaw-f.facing)*(1-exp(-dt*15))
-  f.air=4*v*(1-v)
-  f.crouch=(u<.16?sin(u/.16*PI):u>.79?.74*sin((u-.79)/.21*PI):0)
-  pos.x=h.from.x+(h.to.x-h.from.x)*v
-  pos.z=h.from.z+(h.to.z-h.from.z)*v
-  if(u===1){
-   f.hop=null;f.cool=.041
-   const at=findReef(pos,nearReefs)||shoalOwner(pos)
-   if(at&&at!==coast.reef){coast.reef=goal=at;coast.rested=0;saveSea()}
+ // After releasing a key, gather the trailing foot and then the lead
+ // foot under the hips. There is no extra forward motion while stopping.
+ if(stopping){
+  angle=a
+  for(let j=0;j<2;j++){
+   const foot=f.feet[(f.side+1)/2]
+   if(metersTo(foot,footAnchor(pos.x,pos.z,a,f.side))>.008||Math.abs(wrapAngle(foot.a-a))>.04)break
+   if(j===1)return
+   f.side=-f.side
   }
  }
- const floor=groundSurface(pos.x,pos.z)
- f.offset=.275*f.air-.091*f.crouch
- pos.y=floor+.54+f.offset
+ const foot=f.feet[(f.side+1)/2]
+ f.step={from:{x:pos.x,z:pos.z},to,a,turn:angle-a,phase:0,duration,
+  heel:{...foot},target:footAnchor(to.x,to.z,angle,f.side,lead),stopping}
 }
-function plantToes(a,air){
- const sx=cos(a),sz=sin(a),y=groundSurface(pos.x,pos.z)
+function walkMove(dt){
+ const f=stride
+ if(!f.feet.length)fixFeet()
+ f.offset=0
+ while(dt>1e-7){
+  if(!f.step)beginStep()
+  const h=f.step
+  if(!h)break
+  const du=min(1-h.phase,dt/h.duration)
+  dt-=du*h.duration
+  h.phase+=du
+  const u=h.phase,v=smooth(u),foot=f.feet[(f.side+1)/2]
+  pos.x=h.from.x+(h.to.x-h.from.x)*u
+  pos.z=h.from.z+(h.to.z-h.from.z)*u
+  f.facing=wrapAngle(h.a+h.turn*v-yaw)
+  foot.x=h.heel.x+(h.target.x-h.heel.x)*v
+  foot.z=h.heel.z+(h.target.z-h.heel.z)*v
+  foot.a=h.heel.a+wrapAngle(h.target.a-h.heel.a)*v
+  const arc=sin(PI*u)**2
+  foot.lift=arc*(h.stopping?.066:.118)
+  f.offset=.019*arc
+  if(u<1)break
+  f.step=null;f.side=-f.side
+  const at=findReef(pos,nearReefs)||shoalOwner(pos)
+  if(at&&at!==coast.reef){coast.reef=goal=at;coast.rested=0;saveSea()}
+ }
+ f.walking=!!f.step
+ f.velocity=f.step?metersTo(f.step.from,f.step.to)/f.step.duration:0
+ pos.y=groundSurface(pos.x,pos.z)+.54+f.offset
+}
+function plantToes(a,rest,sway){
+ const sx=cos(a),sz=sin(a),sy=feet.scale.y,rx=feet.rotation.x,cy=cos(rx),sn=sin(rx)
+ const under=(x,z)=>groundSurface(pos.x+sx*x+sz*z,pos.z+sx*z-sz*x)
  for(const p of plantPoints){
-  const front=groundSurface(pos.x+sx*p.x+sz*p.z,pos.z+sx*p.z-sz*p.x)
-  const diff=(front-y)*(1-air)/feet.scale.y
-  for(const [i,rest] of p.vertices){
-   const sy=feet.scale.y,rx=feet.rotation.x,cy=cos(rx),sn=sin(rx)
-   let local=rest+diff*(rest>-.44?.42:1)
-   // The toe swings forward on landing. Sample its rotated location too.
-   for(let pass=0;pass<2;pass++){
-    const z=p.z*cy+local*sy*sn
-    const bed=groundSurface(pos.x+sx*p.x+sz*z,pos.z+sx*z-sz*p.x)
-    const lift=(bed+.003-pos.y+p.z*sn)/(cy*sy)-local
-    if(lift<=.00005)break
-    local+=lift
-   }
-   sole.setY(i,local)
+  let {x,y,z}=p
+  const foot=rest&&stride.feet[(p.side+1)/2]
+  if(foot){
+   const dx=foot.x-pos.x,dz=foot.z-pos.z,turn=foot.a-a
+   const side=x-p.side*.142
+   const fx=sx*dx-sz*dz+side*cos(turn)+z*sin(turn)
+   const fz=sz*dx+sx*dz+z*cos(turn)-side*sin(turn)
+   const rise=under(fx,fz)+.54-pos.y+foot.lift
+   if(y<-.4){x=fx;z=fz;y+=rise}
+   else if(y<-.2){
+    // The hock bends backwards as the free leg draws up under the bird.
+    x+=.44*(fx-x)+.55*sway;z+=.44*(fz-z)+foot.lift*.46;y+=rise*.52
+   }else x+=sway
   }
+  // On takeoff the legs rotate back. Sample the actual transformed point,
+  // including the change in horizontal position due to the correction.
+  for(let pass=0;pass<(rest?1:3);pass++){
+   const bed=under(x,z*cy+y*sy*sn)
+   const lift=(bed+.004-pos.y+z*sn)/(cy*sy)-y
+   if(lift<=.00005)break
+   y+=lift
+  }
+  for(const i of p.vertices)sole.setXYZ(i,x,y,z)
  }
  sole.needsUpdate=true
  stride.planted=true
+ if(perchShade.visible){
+  for(let i=0;i<shadowPlane.count;i++){
+   const x=shadowRest[3*i]*.49,z=.05-shadowRest[3*i+1]*.88
+   shadowPlane.setXYZ(i,x,under(x,z)+.014-pos.y,z)
+  }
+  shadowPlane.needsUpdate=true
+ }
 }
 function footPose(){
- const f=stride,rest=settled()
+ const f=stride,rest=settled(),h=rest&&f.step
+ const wave=h?sin(PI*h.phase):0,sway=-f.side*.031*wave
+ body.position.x=sway
+ head.position.z=-.57
+ for(const {tail} of tails)tail.scale.z=1-.31*coast.fold
  if(rest){
   rig.rotation.y=yaw+f.facing
-  feet.scale.y=1-.25*f.air-.17*f.crouch
-  feet.rotation.x=.31*f.air
-  body.rotation.x-=.19*f.crouch+.104*f.air
-  head.rotation.x+=.14*f.crouch-.09*f.air
-  body.position.y+=.018*sin(t*3.5)
-  perchShade.position.y=-.528-f.offset
-  perchShade.material.opacity*=1-.53*f.air
+  feet.scale.y=1;feet.rotation.x=0
+  body.rotation.x-=.056*wave
+  body.rotation.z-=sway*.91
+  head.rotation.x+=.07*wave
+  head.position.z-=h?.045*sin(2*PI*h.phase):0
+  if(h)head.rotation.y*=1-.86*wave
+  for(const {tail} of tails)tail.rotation.y+=sway*1.44
  }
  const a=rig.rotation.y
  const weight=rest?1:coast.fold>.02?bell(pos.y-groundSurface(pos.x,pos.z)-.57,1.66):0
  if(!weight){
   if(f.planted){
-   for(const p of plantPoints)for(const [i,base] of p.vertices)sole.setY(i,base)
+   for(const p of plantPoints)for(const i of p.vertices)sole.setXYZ(i,p.x,p.y,p.z)
    sole.needsUpdate=true;f.planted=false
   }
   return
  }
- // The body tracks a longer section of slope than the toes. Retain that
- // pitch through the first wingbeat, then blend back into the flight pose.
  const dx=.48*sin(a),dz=.48*cos(a)
  const lean=clamp((groundSurface(pos.x+dx,pos.z+dz)-groundSurface(pos.x-dx,pos.z-dz))/.96)
  const across=clamp((groundSurface(pos.x+dz,pos.z-dx)-groundSurface(pos.x-dz,pos.z+dx))/.96)
  const pitch=Math.atan(lean),roll=Math.atan(across)
- const air=rest?f.air:1-weight
- plantToes(a,air)
- perchShade.rotation.set(-PI*.5-pitch,roll,0,'ZXY')
- const balance=weight*(1-.19*air)
- body.rotation.z+=roll*.83*balance
- body.rotation.x-=pitch*.94*balance
- head.rotation.x+=pitch*.61*balance
- head.rotation.z-=roll*.69*balance
+ plantToes(a,rest,sway)
+ body.rotation.z+=roll*.83*weight
+ body.rotation.x-=pitch*.94*weight
+ head.rotation.x+=pitch*.61*weight
+ head.rotation.z-=roll*.69*weight
+ for(const {tail} of tails)tail.rotation.x-=.097*weight
 }
 function moveTouch(e){
  if(!settled()||!look)return false

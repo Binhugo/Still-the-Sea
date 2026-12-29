@@ -59,9 +59,10 @@ for(const sign of [-1,1]){
 }
 for(const sheet of sheets.keys())crease(sheet)
 const perchShade=new T.Mesh(new T.CircleGeometry(1,17),new T.MeshBasicMaterial({color:0x102328,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide}))
-perchShade.rotation.x=-PI*.5
-perchShade.scale.set(.53,1.06,1)
-perchShade.position.set(0,-.531,.035)
+perchShade.frustumCulled=false
+const shadowPlane=perchShade.geometry.attributes.position
+const shadowRest=shadowPlane.array.slice()
+shadowPlane.setUsage(T.DynamicDrawUsage)
 rig.add(perchShade)
 feet.visible=perchShade.visible=false
 // Groups of vertices share an ankle or toe. Flex each contact separately
@@ -71,10 +72,9 @@ sole.setUsage(T.DynamicDrawUsage)
 const plantPoints=[]
 for(let i=0;i<sole.count;i++){
  const x=sole.getX(i),z=sole.getZ(i),y=sole.getY(i)
- if(y>-.29)continue
- let point=plantPoints.find(p=>p.x===x&&p.z===z)
- if(!point){point={x,z,vertices:[]};plantPoints.push(point)}
- point.vertices.push([i,y])
+ let point=plantPoints.find(p=>p.x===x&&p.z===z&&p.y===y)
+ if(!point){point={x,y,z,side:x>0?1:-1,vertices:[]};plantPoints.push(point)}
+ point.vertices.push(i)
 }
 sheets.clear()
 const joint=V()
