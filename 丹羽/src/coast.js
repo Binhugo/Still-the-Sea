@@ -43,6 +43,7 @@ function landOrFly(selected=null){
  if(!reef)return showLine(isles.length?'靠近岛岸后再栖息　·　G 寻礁':'先投一石，给自己一处落脚的地方',2.6)
  assignCoast('approach',reef)
  coast.duration=min(3.85,max(1.08,.62+Math.hypot(metersTo(pos,reef),pos.y-perchY(reef))/21))
+ approachProfile(coast)
  coast.startSpeed=speed
  cargo.held=false
  keys.Space=false
@@ -53,7 +54,7 @@ function landOrFly(selected=null){
 function riseFromLand(){
  const reef=coast.reef
  assignCoast('leave',reef)
- coast.takeoffYaw=null
+ coast.takeoffYaw=null;coast.depart=0
  coast.duration=1.18
  coast.rested=0
  keys.Space=false;cargo.held=false
@@ -66,8 +67,9 @@ function circleIsland(selected=null){
  if(!reef&&requestApproach('circle'))return
  if(!reef)return showLine('靠近岛岸后可环飞',2.2)
  const start=settled()
+ coast.lifting=start
  assignCoast('circle',reef)
- coast.duration=start?1.65:1.35
+ coast.duration=start?min(4.8,1.45+reefRadius(reef)/38):1.35
  coast.radius=metersTo(pos,reef)
  coast.bearing=coast.radius<1?yaw+PI:Math.atan2(pos.x-reef.x,pos.z-reef.z)
  const across=sin(coast.bearing-yaw)
@@ -85,14 +87,20 @@ function guidedFlight(dt){
  let targetBank=0
  if(c.mode==='circle'){
   const target=circleRadius(reef)
-  if(u<1)c.radius=metersTo(c.entry,reef)*(1-ease)+target*ease
+  const arc=c.lifting?ease01((u-.27)/.73):ease
+  if(u<1)c.radius=metersTo(c.entry,reef)*(1-arc)+target*arc
   else c.radius+=(target-c.radius)*(1-exp(-2.4*dt))
   const rate=c.sign*min(1.18,speed/max(9,c.radius))
   c.bearing=wrapAngle(c.bearing+dt*rate*(.4+.6*ease))
   const cx=reef.x+sin(c.bearing)*c.radius,cz=reef.z+cos(c.bearing)*c.radius
   pos.x=cx;pos.z=cz
-  pos.y=max(c.entry.y*(1-ease)+c.targetHeight*ease+.44*sin(t*1.12)*ease,
-    (1.55+clearance(cx,cz))*min(1,.25+2*u))
+  const gate=c.lifting?ease01(u/.42):1
+  const desired=max(c.targetHeight+.44*sin(t*1.12),overflight(cx,cz)+1.55)
+  if(c.elapsed<=dt)c.pathHeight=desired
+  c.pathHeight+=(desired-c.pathHeight)*(1-exp(-dt*(desired>c.pathHeight?11:3)))
+  const requested=c.pathHeight
+  const launch=c.entry.y+(requested-c.entry.y)*(c.lifting?gate:ease)
+  pos.y=max(launch,gate*(1.55+clearance(cx,cz)))
   const tangent=c.bearing-c.sign*PI*.5
   yaw+=wrapAngle(tangent-yaw)*(1-exp(-(3.3+6*ease)*dt))
   tilt=c.startTilt*(1-ease)
@@ -102,12 +110,8 @@ function guidedFlight(dt){
   const dx=reef.x-c.entry.x,dz=reef.z-c.entry.z
   const target=Math.hypot(dx,dz)>.6?Math.atan2(-dx,-dz):c.startYaw
   yaw=c.startYaw+wrapAngle(target-c.startYaw)*smooth(min(1,u*2.5))
-  pos.x=c.entry.x+dx*brake
-  pos.z=c.entry.z+dz*brake
   const floor=perchY(reef)
-  const flight=c.entry.y*(1-ease)+floor*ease+sin(PI*u)*1.15
-  const blend=smooth(min(1,max(0,(u-.53)/.47)))
-  pos.y=max(flight,(clearance(pos.x,pos.z)+1.45)*(1-blend)+floor*blend)
+  approachPoint(c,u)
   speed=c.startSpeed*(1-u)
   tilt=c.startTilt*(1-ease)-.19*sin(PI*2*u)
   if(u>=1){
@@ -127,10 +131,11 @@ function guidedFlight(dt){
   }
  }else if(c.mode==='leave'){
   if(c.takeoffYaw!=null)yaw=c.startYaw+wrapAngle(c.takeoffYaw-c.startYaw)*smooth(min(1,1.85*u))
-  const d=max(9,c.cruise*.72)*u*u
+  const d=max(9,c.cruise*.72)*ease01((u-.35)/.9)
   pos.x=c.entry.x-sin(yaw)*d;pos.z=c.entry.z-cos(yaw)*d
-  const climb=c.entry.y+(max(c.entry.y+3.2,reefHeight(reef.n)+5)-c.entry.y)*ease
-  pos.y=max(climb,(1.55+clearance(pos.x,pos.z))*smooth(min(1,u*3)))
+  if(u<.2||!c.depart)c.depart=max(c.entry.y+3.2,overflight(pos.x,pos.z)+1.55)
+  pos.y=c.entry.y+(c.depart-c.entry.y)*ease01(u/.65)
+  pos.y=max(pos.y,(1.55+overflight(pos.x,pos.z))*ease01(u/.65))
   speed=c.cruise*smooth(u)
   tilt=.32*sin(PI*u)
   if(u>=1)freeCoast()

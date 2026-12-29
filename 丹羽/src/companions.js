@@ -64,7 +64,7 @@ function animateCompanion(dt){
   const d=max(9.4,min(16,reefSize(coast.reef.n)*.82))
   target.set(pos.x+d*sin(angle),pos.y+1.65+.28*sin(2*angle),pos.z+d*cos(angle))
  }
- target.y=max(target.y,clearance(target.x,target.z)+.86)
+ target.y=max(target.y,clearance(target.x,target.z)+.86,overflight(target.x,target.z)-.64)
  const coords=flock.position
  if(!follow.ready||target.distanceToSquared(coords)>2500){
   coords.copy(target);follow.heading=yaw;follow.ready=true

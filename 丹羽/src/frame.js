@@ -43,9 +43,10 @@ function frame(now){
  uniforms.glide.value.set(sin(yaw),cos(yaw),max(0,1-(pos.y-1.55)/2.9),min(1,speed/21))
  if(flying)sampleWake()
  // Lift the outer feathers above the crests during the skim.
- const skim=max(0,min(1,(4-pos.y)/2.4))
+ const skim=max(0,min(1,(4-pos.y+groundSurface(pos.x,pos.z))/2.4))
  let boost=keys.KeyW&&!groundMode()
  let urge=max(boost?1:0,min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
+ urge*=1-.974*aero.glide
  effort+=(urge-effort)*(1-exp(-5*dt))
  sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
  wingLoad+=(effort-wingLoad)*(1-exp(-9*dt));beat+=dt*(5.65+wingLoad*2.84)
@@ -72,6 +73,7 @@ function frame(now){
  }
 
  restPose()
+ flightPose(dt)
  moveTrims(heroSuit,t,tailBank,coast.fold)
  animateCompanion(dt)
  if(flying){encounterFrame(dt);animatePlaces(dt)}

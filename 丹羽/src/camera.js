@@ -61,8 +61,7 @@ function updateCamera(dt){
   const elevation=min(1.45,max(Math.asin(max(-.99,(1.38-pos.y)/radius)),.135-pitch-el))
   const back=radius*cos(elevation)
   cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation),pos.z+cos(angle)*back)
-  const y=clearance(cam.position.x,cam.position.z)
-  cam.position.y=max(cam.position.y,1.38+y,1.33+groundSurface(cam.position.x,cam.position.z))
+  cam.position.y=viewClearance(cam.position.x,cam.position.z,back,cam.position.y,dt)
   if(coast.fold>.1)cam.position.y=max(cam.position.y,pos.y+coast.fold*.65)
   cam.rotation.set(.135-Math.atan2(cam.position.y-pos.y,back),angle,-bank*.075,'YXZ')
  }

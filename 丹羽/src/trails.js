@@ -43,6 +43,11 @@ function leaveTrails(){
   const active=strength>.02&&!first&&flying
   if(!active&&!stamps.length)continue
   const tip=w.tip.localToWorld(wingPoint.fromArray(w.feathers[0].end))
+  if(!boundToCoast()&&flying&&speed>14&&pos.y<2.65&&t-item.lastTime>.014){
+   const surface=swell(tip.x,tip.z)
+   if(surface>tip.y-1.4&&groundSurface(tip.x,tip.z)<.1)
+    sprayBit(tip.x,surface+.12,tip.z,w.s*cos(yaw)*1.9,1.45,-w.s*sin(yaw)*1.9,.037,.4)
+  }
   if(stamps.length&&stamps[0].point.distanceToSquared(tip)>24)stamps.length=0
   while(stamps.length&&t-stamps[stamps.length-1].time>.42)stamps.pop()
   if(active){
@@ -74,6 +79,7 @@ function recenterSea(){
  if(Math.abs(pos.x)<1900&&Math.abs(pos.z)<1900)return
  const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
  const shift=p=>{p.x-=x;p.z-=z}
+ if(updraft)shift(updraft)
  shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)
  for(const b of bits)shift(b)
  for(const f of falls)shift(f.o.position)

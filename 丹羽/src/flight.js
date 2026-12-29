@@ -1,6 +1,7 @@
 const clamp=x=>min(1,max(-1,x)),pos=rig.position
 let terrainLift=0
 function fly(dt){
+ const oldLift=terrainLift,free=!boundToCoast()
  if(boundToCoast()){
   if(coast.mode==='circle')adjustSpeed(dt)
   guidedFlight(dt)
@@ -8,11 +9,7 @@ function fly(dt){
  recenterSea()
  traceFlight()
  arrangeReefs(dt)
- if(!boundToCoast()){
-  const floor=1.55+clearance(pos.x,pos.z)
-  terrainLift=max(0,floor-pos.y)
-  pos.y+=terrainLift
- }
+ if(free&&!boundToCoast())avoidLand(dt,pos.y,oldLift)
  updatePerch(dt)
  refill(dt)
  advanceStones(dt)
@@ -48,9 +45,10 @@ function flyFree(dt){
  tailBank+=(bank-tailBank)*(1-exp(-8*dt))
  posePitch+=(tilt-posePitch)*(1-exp(-13*dt))
  rollInput=0
- const travel=speed*dt
+ const climb=glideAir(dt)
+ const travel=(speed+2.1*aero.wind)*dt
  pos.x-=sin(yaw)*cos(tilt)*travel;pos.z-=cos(yaw)*cos(tilt)*travel
- pos.y=min(64,max(1.55,pos.y+sin(tilt)*travel))
+ pos.y=min(64,max(1.55,pos.y+sin(tilt)*travel+climb))
  if((pos.y===1.55&&tilt<0)||(pos.y===64&&tilt>0))tilt=0
  tripDistance+=travel
 }
