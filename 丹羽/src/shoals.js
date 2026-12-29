@@ -1,0 +1,166 @@
+// Hand-placed causeways. The old islands remain named destinations, even after a join.
+// All tiles sample the same vertex field, including the seam on a chunk boundary.
+const shelf={mode:false,range:17,root:new T.Group(),edits:[],heights:new Map(),chunks:new Map(),dirty:new Set(),spacing:1.5}
+scene.add(shelf.root)
+const sounding=new T.Group()
+scene.add(sounding);sounding.visible=false
+for(let k=0;k<4;k++){
+ const arc=new T.Mesh(new T.RingGeometry(1.27,1.37,18,1,k*PI*.5,.39*PI),
+ new T.MeshBasicMaterial({color:0xf7f4db,side:T.DoubleSide,transparent:true,opacity:.87,depthWrite:false,depthTest:false}))
+ arc.rotation.x=-PI*.5;arc.renderOrder=7;sounding.add(arc)
+}
+const pip=new T.Mesh(new T.OctahedronGeometry(.25),new T.MeshBasicMaterial({color:0xffe3ae,depthTest:false}))
+pip.position.y=.36;pip.renderOrder=8;sounding.add(pip)
+function toggleShaping(){
+ if(!flying||paused||pending)return
+ if(groundMode())return showLine('起飞后可按 T 定点投石')
+ if(coast.mode==='circle')freeCoast()
+ shelf.mode=!shelf.mode
+ if(shelf.mode){shelf.cruise=speed;guide=false}
+ else if(shelf.cruise)speed=shelf.cruise
+ showLine(shelf.mode?'筑堤　·　滚轮调整落点，按住空格铺岸':'自由投石',3.3)
+}
+function aimShoal(){
+ const dist=max(4,shelf.range+sin(tilt)*9)
+ const x=pos.x-sin(yaw)*dist,z=pos.z-cos(yaw)*dist
+ return V(x,max(.15,groundSurface(x,z),swell(x,z)),z)
+}
+function drawSounding(){
+ sounding.visible=shelf.mode&&!boundToCoast()&&flying&&!lens.held
+ if(!sounding.visible)return
+ const p=aimShoal();sounding.position.copy(p)
+ sounding.position.y+=.1
+ sounding.rotation.y=t*.45
+ sounding.scale.setScalar(.88+.093*sin(t*3)+Math.abs(pos.y-p.y)*.015)
+}
+function layShot(origin,amount){
+ const mark=aimShoal(),o=rock(scene,.207+.033*Math.sqrt(amount),0xe8cf9b)
+ const dist=metersTo(origin,mark)
+ let left=max(.47,dist/28,Math.sqrt(max(0,origin.y-mark.y)/7)+.07)
+ // The guide marks the final point. Clear an intervening roof with a higher arc.
+ for(let i=1;i<18;i++){
+  const u=i/18,p=origin.clone().lerp(mark,u)
+  const h=clearance(p.x,p.z)
+  if(h>p.y)left=max(left,Math.sqrt((h+.22-p.y)/(7*u*(1-u))))
+ }
+ o.position.copy(origin)
+ const v=mark.sub(origin).divideScalar(left);v.y+=7*left
+ falls.push({o,v,left,reef:null,amount,source:'player',skips:0,manual:true})
+}
+function readShelves(v){
+ const rows=v.shoals||[]
+ if(!Array.isArray(rows)||rows.length>21000)throw Error('shoal count')
+ const sums=new Map()
+ for(const row of rows){
+  if(!Array.isArray(row)||row.length!==4||!row.every(Number.isFinite))throw Error('shoal')
+  const [i,x,z,n]=row
+  if(!Number.isInteger(i)||!v.reefs[i]||Math.abs(x)>1e9||Math.abs(z)>1e9||!Number.isInteger(n)||n<1)throw Error('sounding')
+  sums.set(i,(sums.get(i)||0)+n)
+  if(sums.get(i)>v.reefs[i][2])throw Error('mass')
+ }
+ const datum=v.datum||[0,0]
+ if(!Array.isArray(datum)||datum.length!==2||datum.some(x=>!Number.isFinite(x)||Math.abs(x)>2e9))throw Error('datum')
+ return {shoals:rows,datum}
+}
+function packShoals(){
+ return {shoals:shelf.edits.map(p=>[p.id,p.x,p.z,p.n]),datum:[shelf.root.position.x,shelf.root.position.z]}
+}
+function loadShoals(v){
+ shelf.root.position.set(v.datum[0],0,v.datum[1])
+ for(const [id,x,z,n] of v.shoals){
+  const p={x,z,n,id}
+  shelf.edits.push(p);stampShoal(p)
+ }
+}
+function nearShoal(p,dist){
+ if(!shelf.edits.length)return null
+ let nearest=null
+ const x=p.x-shelf.root.position.x,z=p.z-shelf.root.position.z
+ for(const a of shelf.edits){
+  const gap=(x-a.x)**2+(z-a.z)**2
+  if(gap<dist*dist){nearest=a;dist=Math.sqrt(gap)}
+ }
+ return nearest
+}
+function shoalOwner(point,dist=14){
+ const dot=nearShoal(point,dist)
+ return dot?isles[dot.id]:null
+}
+function pave(point,n){
+ const owner=findReef(point)||shoalOwner(point,20)
+ if(!owner)return impact(point,null,n)
+ const id=isles.indexOf(owner)
+ let dot=nearShoal(point,1.25)
+ if(dot&&dot.id===id)dot.n+=n
+ else if(shelf.edits.length<21000){
+  dot={x:Math.round((point.x-shelf.root.position.x)*100)/100,z:Math.round((point.z-shelf.root.position.z)*100)/100,n,id}
+  shelf.edits.push(dot)
+ }else return impact(point,owner,n)
+ stampShoal(dot);shelf.nextScan=0
+ return impact(point,owner,n)
+}
+function stampShoal(p){
+ const d=shelf.spacing,rad=5.28+min(3.4,Math.log2(p.n)*.81)
+ const h=1.78+min(1.6,Math.log2(p.n)*.38)
+ for(let i=Math.floor((p.x-rad)/d);i<=Math.ceil((p.x+rad)/d);i++){
+  for(let j=Math.floor((p.z-rad)/d);j<=Math.ceil((p.z+rad)/d);j++){
+   const r=Math.hypot(i*d-p.x,j*d-p.z)/rad
+   if(r>=1)continue
+   const key=i+','+j
+   const height=h-(h+1.5)*ease01((r-.53)/.47)
+   if((shelf.heights.get(key)??-1.5)>=height)continue
+   shelf.heights.set(key,height)
+   for(const u of [i-1,i])for(const v of [j-1,j])shelf.dirty.add(Math.floor(u/16)+','+Math.floor(v/16))
+  }
+ }
+}
+function shelfAt(i,j){return shelf.heights.get(i+','+j)??-1.5}
+function shoalFloor(x,z){
+ if(!shelf.edits.length)return -1.5
+ const X=(x-shelf.root.position.x)/shelf.spacing,Z=(z-shelf.root.position.z)/shelf.spacing
+ const i=Math.floor(X),j=Math.floor(Z),a=X-i,b=Z-j
+ return a+b<1?shelfAt(i,j)*(1-a-b)+shelfAt(i+1,j)*a+shelfAt(i,j+1)*b:
+  shelfAt(i+1,j+1)*(a+b-1)+shelfAt(i+1,j)*(1-b)+shelfAt(i,j+1)*(1-a)
+}
+function drawShoalTile(key){
+ const [u,v]=key.split(',').map(Number)
+ const positions=[],colors=[],d=shelf.spacing
+ function tri(a,b,c){
+  if(max(a[1],b[1],c[1])<-1.22)return
+  const y=min(a[1],b[1],c[1])
+  const rgb=new T.Color(y>.9?0x839586:y>-.6?0x798187:0x455765)
+  rgb.multiplyScalar(1+.13*sin(a[0]*5.19+b[2]*8.54))
+  for(const p of [a,b,c]){positions.push(...p);colors.push(rgb.r,rgb.g,rgb.b)}
+ }
+ for(let i=u*16;i<(u+1)*16;i++)for(let j=v*16;j<(v+1)*16;j++){
+  const a=[d*i,shelfAt(i,j),d*j],b=[d*(i+1),shelfAt(i+1,j),j*d]
+  const c=[d*i,shelfAt(i,j+1),d*(j+1)],e=[b[0],shelfAt(i+1,j+1),c[2]]
+  tri(a,c,b);tri(c,e,b)
+ }
+ const old=shelf.chunks.get(key)
+ if(old){shelf.root.remove(old);old.geometry.dispose();shelf.chunks.delete(key)}
+ if(!positions.length)return
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+ const mesh=new T.Mesh(geo,reefStock);shelf.root.add(mesh);shelf.chunks.set(key,mesh)
+}
+function streamShoals(){
+ if(!shelf.edits.length)return
+ if(t<shelf.nextScan)return
+ shelf.nextScan=t+.66
+ const x=pos.x-shelf.root.position.x,z=pos.z-shelf.root.position.z
+ const nearby=k=>{const [u,v]=k.split(',').map(Number);return Math.abs(x-24*u-12)<275&&Math.abs(z-24*v-12)<275}
+ for(const key of shelf.dirty)if(nearby(key)){
+  drawShoalTile(key);shelf.dirty.delete(key)
+ }
+ for(const [key,m] of shelf.chunks)if(!nearby(key)){
+  shelf.root.remove(m);m.geometry.dispose();shelf.chunks.delete(key);shelf.dirty.add(key)
+ }
+}
+function traceShoals(track,X,Z,scale){
+ if(!shelf.edits.length)return
+ const origin=shelf.root.position
+ const path=shelf.edits.map(p=>'M'+X(p.x+origin.x).toFixed(1)+' '+Z(p.z+origin.z).toFixed(1)+'h.1').join('')
+ track.push('<path d="'+path+'" stroke="#92b4a2" stroke-linecap="round" stroke-width="'+max(1.8,7.6*scale)+'" opacity=".86"/>')
+}

@@ -26,7 +26,7 @@ function readVoyage(raw){
   if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
   const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
   const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
-  return {version:2,book,visits,...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
+  return {version:2,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -48,7 +48,7 @@ function saveIslands(){
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:2,links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:2,...packShoals(),links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -76,6 +76,7 @@ function restoreSea(){
  for(const [x,z,n,seed] of saved.reefs){
   isles.push({x,z,n,seed,time:-10,name:saved.names[isles.length]||'',decor:(saved.places[isles.length]||[]).map(decodeLot),rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
  }
+ loadShoals(saved)
  keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
  goal=isles[saved.last]||isles[isles.length-1]
  guide=false
@@ -164,7 +165,7 @@ function hud(){
   const node=$(id)
   if(node.textContent!==value)node.textContent=value
  }
- const carried=supplyMeter()?'可打水漂':capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
+ const carried=shelf.mode?'筑堤 '+Math.round(shelf.range)+' m　'+carryCount()+' 石':supplyMeter()?'可打水漂':capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
  label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已筑 '+count+' 石')
  label('height',String(Math.round(pos.y)))

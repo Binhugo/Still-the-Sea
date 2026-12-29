@@ -10,7 +10,7 @@ function distanceText(d){
 }
 function fitChart(all){
  chartJourney()
- const points=all?[...isles,...logPath]:[chartView.chosen]
+ const points=all?[...isles,...logPath,...shelf.edits.map(p=>({x:p.x+shelf.root.position.x,z:p.z+shelf.root.position.z}))]:[chartView.chosen]
  let x0=pos.x,x1=pos.x,z0=pos.z,z1=pos.z
  for(const v of points){
   if(!v)continue
@@ -42,6 +42,7 @@ function drawChart(){
  <rect width="${w}" height="${h}" fill="url(#seaGrid)"/>
  <circle r="${span*2}" cx="${x}" cy="${z}" fill="none" stroke="#b3d1de" stroke-opacity=".21"/>
  <polyline points="${path} ${x},${z}" stroke="#d7e9ef" stroke-linecap="round" stroke-width="1.5" stroke-opacity=".67" stroke-dasharray="3 6" fill="none"/>`]
+ traceShoals(track,X,Z,scale)
  if(chosen){
   const cx=X(chosen.x),cz=Z(chosen.z)
   track.push(`<path d="M${x} ${z}L${cx} ${cz}" stroke="#ffebba" stroke-opacity=".55" stroke-dasharray="6 5"/>

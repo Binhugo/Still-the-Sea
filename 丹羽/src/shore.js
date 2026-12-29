@@ -247,6 +247,7 @@ function impact(point,preferred=null,amount=1,source='player'){
  return reef
 }
 function arrangeReefs(dt){
+ streamShoals()
  nearReefs.length=0
  nearestReef=null
  let distance=Infinity
@@ -261,12 +262,12 @@ function arrangeReefs(dt){
  }
 }
 function groundSurface(x,z){
- let floor=0
+ let floor=max(0,shoalFloor(x,z))
  for(const reef of nearReefs)floor=max(floor,landY(reef,x,z))
  return floor
 }
 function clearance(x,z){
- let floor=0
+ let floor=max(0,shoalFloor(x,z))
  for(const reef of nearReefs){
   if(!reef.mesh)continue
   const s=reef.mesh.scale.x,dx=x-reef.x,dz=z-reef.z

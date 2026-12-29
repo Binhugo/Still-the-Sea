@@ -88,6 +88,7 @@ onkeydown=e=>{
   if(!flying||paused||pending)keys.Space=false
   drop()
  }
+ if(e.code==='KeyT')toggleShaping()
  if(e.code==='KeyZ')startRoll()
  if(e.code==='KeyX')useTide()
  if(e.code==='KeyE')openPack()

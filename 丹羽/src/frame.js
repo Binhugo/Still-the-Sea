@@ -78,6 +78,7 @@ function frame(now){
  animateCompanion(dt)
  if(flying){encounterFrame(dt);animatePlaces(dt)}
  leaveTrails()
+ drawSounding()
  updateCamera(dt)
  if(flying)hud()
  r.render(scene,cam)

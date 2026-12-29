@@ -148,7 +148,8 @@ function tossFrom(origin,amount,preferred=null,source='player',offset=0){
 }
 function releaseStone(amount=1){
  const point=pebble.getWorldPosition(V())
- tossFrom(point,amount)
+ if(shelf.mode&&!boundToCoast())layShot(point,amount)
+ else tossFrom(point,amount)
 }
 function advanceStones(dt){
  for(let i=falls.length-1;i>=0;i--){
@@ -169,7 +170,7 @@ function advanceStones(dt){
     f.skipped=(f.skipped||0)+1
     continue
    }
-   const land=impact(p,reef,f.amount,source)
+   const land=f.manual?pave(p,f.amount):impact(p,reef,f.amount,source)
    scene.remove(o);o.geometry.dispose();o.material.dispose()
    falls.splice(i,1)
    finishThrow(f,land)

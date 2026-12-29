@@ -96,6 +96,7 @@ document.addEventListener('mousedown',e=>{
 })
 document.addEventListener('mouseup',e=>{if(e.button===0)endLook()})
 canvas.onwheel=e=>{
+ if(shelf.mode&&!paused){e.preventDefault();shelf.range=max(5,min(57,shelf.range-e.deltaY*(e.deltaMode?.8:.024)));return}
  if(first)return
  e.preventDefault()
  zoom=min(2.4,max(.63,zoom*Math.exp(e.deltaY*(e.deltaMode ? .035 : .001))))

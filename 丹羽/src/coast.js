@@ -15,6 +15,8 @@ function localReef(){
 }
 function shorelineSupply(){
  if(coast.reef)return coast.reef
+ const bed=shoalOwner(pos,17)
+ if(bed)return bed
  const target=localReef()
  return target&&metersTo(pos,target)<=reachOf(target)+3?target:null
 }
@@ -25,6 +27,7 @@ function freeCoast(){
  homeLook()
 }
 function assignCoast(mode,reef){
+ if(shelf.mode){shelf.mode=false;speed=shelf.cruise||16}
  if(!boundToCoast())coast.cruise=speed
  coast.mode=mode;coast.reef=reef;coast.elapsed=0
  coast.entry.copy(pos)

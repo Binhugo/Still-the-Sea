@@ -15,6 +15,7 @@ function fly(dt){
  advanceStones(dt)
 }
 function adjustSpeed(dt){
+ if(shelf.mode){const request=keys.KeyS?1.5:keys.KeyW?12:3.55;speed+=(request-speed)*(1-exp(-dt*3.8));return}
  speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
 }
 function flyFree(dt){
