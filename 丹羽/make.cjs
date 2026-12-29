@@ -1,7 +1,7 @@
 // The editable source is src/ + bird.js. Build locally, without network access.
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm')
 function read(name){return fs.readFileSync(path.join(__dirname,name),'utf8').replace(/^\uFEFF/,'')}
-const sections=['world','model','game','input','flight','pose','camera','shore','coast','lanterns','places','dye','journal','skip','water','companions','atlas','voyage','logbook','weather','air','chart','archive','pack','papersea','encounters','relay','studio','plumage','yard','trails','soar','shoals','foot','garden','climate','wonders','frame']
+const sections=['world','model','game','input','flight','pose','camera','shore','coast','lanterns','places','dye','journal','skip','water','companions','atlas','voyage','logbook','weather','air','chart','archive','pack','papersea','encounters','relay','studio','plumage','yard','trails','soar','shoals','foot','garden','climate','wonders','craft','frame']
 const code=sections.map(name=>'// '+name+'\n'+read('src/'+name+'.js')).join('\n').replace('// @bird',()=>read('bird.js'))
 new vm.Script(code,{filename:'海未平.js'})
 const tag='<script src="../three.min.js"></script>'

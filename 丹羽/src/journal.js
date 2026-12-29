@@ -6,7 +6,11 @@ const toolshed={
  hammer:{name:'磐石锤',cost:[12,32,76],unit:'石',power:[2,3,5],
   blurb:'将碎石捣合成沉甸甸的一颗。每一投都能拓开更多岸线，补石稍慢。'},
  jade:{name:'汲潮玉',cost:[14,36,80],unit:'秒',power:[2.2,1.55,1.05],
-  blurb:'雾气在玉上凝为石粒。远离陆地，在云层下也能慢慢补石。'}
+  blurb:'雾气在玉上凝为石粒。远离陆地，在云层下也能慢慢补石。'},
+ splitter:{name:'分水石',cost:[56],part:'松枝',take:3,fee:10,blurb:'碎石向两翼分开。一投三枚，在筑堤时可把小路铺得更宽。'},
+ foundation:{name:'定海石',cost:[68],part:'青鳞',take:2,fee:12,blurb:'在远离旧岛的海面立下一块基石。新岛第一投按八石起算。'},
+ bell:{name:'引石铃',cost:[74],part:'星砂',take:2,fee:15,blurb:'投中时唤同行的鸟向同一座岛添六石。四秒后可再响一次。'},
+ vaneWing:{name:'乘风羽',cost:[59],part:'风羽',take:2,fee:12,blurb:'按住 Shift 借风前行，滑翔时加快航速，乘上升气流爬得更快。'}
 }
 const friends={
  gull:{name:'白翎鸥',cost:16,blurb:'跟随你的航迹盘旋。你每投中三次，它便循着落点，衔来三石。'},
@@ -14,7 +18,7 @@ const friends={
 }
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
- const book={...memoryOfSea(data),
+ const book={...memoryOfSea(data),stay:collectWork(data),
   stamps:Object.fromEntries(['first','rest','build','event','chain','pine'].map(k=>[k,data?.stamps?.[k]===true])),
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
@@ -89,6 +93,7 @@ function earnImpact(reef,was,amount,source){
   for(const mark of [3,8,20,50,100,200,500])if(was<mark&&reef.n>=mark)payment+=mark<10?3:mark<50?5:10
   gainShells(payment)
   if(journal.friend)assistPlayer(reef)
+  signalFlock(reef)
  }else if(source==='mill'){
   journal.mills+=amount
  }else if(source==='friend'){
@@ -121,6 +126,7 @@ function chooseFriend(key){
   if(!journal.bonds[key]&&!spend(friends[key].cost))return false
   journal.bonds[key]=true
  }
+ if(journal.stay?.kind===key)journal.stay=null
  journal.friend=key
  refreshFriend()
  markJournal()

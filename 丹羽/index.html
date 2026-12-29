@@ -2426,6 +2426,7 @@ function installPlaces(reef,mesh,display){
  }
 }
 function animatePlaces(dt){
+ keepWatch(dt)
  for(const reef of nearReefs){
   for(const lot of reef.lots||[]){
    for(const o of lot.joints){
@@ -2507,7 +2508,11 @@ const toolshed={
  hammer:{name:'磐石锤',cost:[12,32,76],unit:'石',power:[2,3,5],
   blurb:'将碎石捣合成沉甸甸的一颗。每一投都能拓开更多岸线，补石稍慢。'},
  jade:{name:'汲潮玉',cost:[14,36,80],unit:'秒',power:[2.2,1.55,1.05],
-  blurb:'雾气在玉上凝为石粒。远离陆地，在云层下也能慢慢补石。'}
+  blurb:'雾气在玉上凝为石粒。远离陆地，在云层下也能慢慢补石。'},
+ splitter:{name:'分水石',cost:[56],part:'松枝',take:3,fee:10,blurb:'碎石向两翼分开。一投三枚，在筑堤时可把小路铺得更宽。'},
+ foundation:{name:'定海石',cost:[68],part:'青鳞',take:2,fee:12,blurb:'在远离旧岛的海面立下一块基石。新岛第一投按八石起算。'},
+ bell:{name:'引石铃',cost:[74],part:'星砂',take:2,fee:15,blurb:'投中时唤同行的鸟向同一座岛添六石。四秒后可再响一次。'},
+ vaneWing:{name:'乘风羽',cost:[59],part:'风羽',take:2,fee:12,blurb:'按住 Shift 借风前行，滑翔时加快航速，乘上升气流爬得更快。'}
 }
 const friends={
  gull:{name:'白翎鸥',cost:16,blurb:'跟随你的航迹盘旋。你每投中三次，它便循着落点，衔来三石。'},
@@ -2515,7 +2520,7 @@ const friends={
 }
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
- const book={...memoryOfSea(data),
+ const book={...memoryOfSea(data),stay:collectWork(data),
   stamps:Object.fromEntries(['first','rest','build','event','chain','pine'].map(k=>[k,data?.stamps?.[k]===true])),
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
@@ -2590,6 +2595,7 @@ function earnImpact(reef,was,amount,source){
   for(const mark of [3,8,20,50,100,200,500])if(was<mark&&reef.n>=mark)payment+=mark<10?3:mark<50?5:10
   gainShells(payment)
   if(journal.friend)assistPlayer(reef)
+  signalFlock(reef)
  }else if(source==='mill'){
   journal.mills+=amount
  }else if(source==='friend'){
@@ -2622,6 +2628,7 @@ function chooseFriend(key){
   if(!journal.bonds[key]&&!spend(friends[key].cost))return false
   journal.bonds[key]=true
  }
+ if(journal.stay?.kind===key)journal.stay=null
  journal.friend=key
  refreshFriend()
  markJournal()
@@ -2874,12 +2881,17 @@ function tossFrom(origin,amount,preferred=null,source='player',offset=0){
  const {seconds,reef}=shotPlan(o.position,v,preferred,offset)
  const skips=source==='player'&&!reef&&skimCharge===1&&skimming()?2:0
  if(skips)skimCharge=0
- falls.push({o,v,left:seconds,reef,amount,source,skips})
+ if(!reef&&offset){v.x+=cos(yaw)*offset*14;v.z-=sin(yaw)*offset*14}
+ falls.push({o,v,left:seconds,reef,amount,source,skips,base:source==='player'&&!!level('foundation')})
 }
 function releaseStone(amount=1){
  const point=pebble.getWorldPosition(V())
  if(shelf.mode&&!boundToCoast())layShot(point,amount)
  else tossFrom(point,amount)
+ if(level('splitter'))for(const k of [-1,1]){
+  if(shelf.mode&&!boundToCoast())layShot(point,1,k*4.4,'shard')
+  else tossFrom(point,1,null,'shard',k*.48)
+ }
 }
 function advanceStones(dt){
  for(let i=falls.length-1;i>=0;i--){
@@ -2900,7 +2912,8 @@ function advanceStones(dt){
     f.skipped=(f.skipped||0)+1
     continue
    }
-   const land=f.manual?pave(p,f.amount):impact(p,reef,f.amount,source)
+   if(f.base&&!reef&&!findReef(p)&&!shoalOwner(p,20))f.amount+=7
+   const land=f.manual?pave(p,f.amount,source):impact(p,reef,f.amount,source)
    scene.remove(o);o.geometry.dispose();o.material.dispose()
    falls.splice(i,1)
    finishThrow(f,land)
@@ -3084,7 +3097,8 @@ function readVoyage(raw){
   }
   if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
   const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
-  const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
+  if(book.stay&&book.stay.id>=v.reefs.length)book.stay=null
+ const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
   return {version:2,timeOfDay:Number.isFinite(v.timeOfDay)&&v.timeOfDay>=0&&v.timeOfDay<720?v.timeOfDay:96,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
@@ -3847,6 +3861,7 @@ function fillPack(){
  $('art').innerHTML='<i></i>'+paperMark(key)+'<svg class="tideLines" viewBox="0 0 320 26" preserveAspectRatio="none"><path d="M0 7L57 11L101 9L166 12L226 8L320 14M0 21L42 19L144 22L209 18L320 23"/></svg>'
  $('itemName').textContent=data.name
  $('itemText').textContent=data.blurb
+ if(isTools&&data.part)return artisan(key,data)
  if(isTools){
   const n=journal.levels[key],equipped=journal.tool===key
   $('rank').textContent=lineRank[n]
@@ -3863,6 +3878,7 @@ function fillPack(){
   $('benefit').textContent=key==='gull'?'每三投　额外 3 石':'每两投　补充 1 石和 1 贝'
   tradeButton(active?'独自飞行':owned?'唤来同行':'结伴同行',owned?0:data.cost,()=>chooseFriend(active?null:key))
   $('packNote').textContent='同一时间可有一位伙伴随行。已结伴的鸟可随时唤回。'
+  workButtons(key)
  }
 }
 function selectTab(tab){
@@ -5334,7 +5350,8 @@ function glideAir(dt){
  if(!keys.KeyW&&!keys.KeyS){
   speed=min(36,max(5,speed+dt*(max(0,-sin(tilt)-.12)*15-(.43+max(0,tilt)*3.8)*aero.glide)))
  }
- const climb=aero.thermal*7.8-.43*aero.glide
+ const climb=aero.thermal*(level('vaneWing')?11.6:7.8)-.43*aero.glide
+ if(level('vaneWing'))aero.wind+=3.2*aero.glide
  return climb*dt
 }
 function startRoll(){
@@ -5395,8 +5412,11 @@ function drawSounding(){
  sounding.rotation.y=t*.45
  sounding.scale.setScalar(.88+.093*sin(t*3)+Math.abs(pos.y-p.y)*.015)
 }
-function layShot(origin,amount){
- const mark=aimShoal(),o=rock(scene,.207+.033*Math.sqrt(amount),0xe8cf9b)
+function layShot(origin,amount,bias=0,source='player'){
+ const mark=aimShoal()
+ mark.x+=cos(yaw)*bias;mark.z-=sin(yaw)*bias
+ if(bias)mark.y=max(.15,groundSurface(mark.x,mark.z),swell(mark.x,mark.z))
+ const o=rock(scene,.207+.033*Math.sqrt(amount),0xe8cf9b)
  const dist=metersTo(origin,mark)
  let left=max(.47,dist/28,Math.sqrt(max(0,origin.y-mark.y)/7)+.07)
  // The guide marks the final point. Clear an intervening roof with a higher arc.
@@ -5407,7 +5427,7 @@ function layShot(origin,amount){
  }
  o.position.copy(origin)
  const v=mark.sub(origin).divideScalar(left);v.y+=7*left
- falls.push({o,v,left,reef:null,amount,source:'player',skips:0,manual:true})
+ falls.push({o,v,left,reef:null,amount,source,skips:0,manual:true,base:source==='player'&&!!level('foundation')})
 }
 function readShelves(v){
  const rows=v.shoals||[]
@@ -5448,18 +5468,18 @@ function shoalOwner(point,dist=14){
  const dot=nearShoal(point,dist)
  return dot?isles[dot.id]:null
 }
-function pave(point,n){
+function pave(point,n,source='player'){
  const owner=findReef(point)||shoalOwner(point,20)
- if(!owner)return impact(point,null,n)
+ if(!owner)return impact(point,null,n,source)
  const id=isles.indexOf(owner)
  let dot=nearShoal(point,1.25)
  if(dot&&dot.id===id)dot.n+=n
  else if(shelf.edits.length<21000){
   dot={x:Math.round((point.x-shelf.root.position.x)*100)/100,z:Math.round((point.z-shelf.root.position.z)*100)/100,n,id}
   shelf.edits.push(dot)
- }else return impact(point,owner,n)
+ }else return impact(point,owner,n,source)
  stampShoal(dot);shelf.nextScan=0
- return impact(point,owner,n)
+ return impact(point,owner,n,source)
 }
 function stampShoal(p){
  const d=shelf.spacing,rad=5.28+min(3.4,Math.log2(p.n)*.81)
@@ -6029,6 +6049,106 @@ for(const [index,id] of discoveryIDs.entries()){
  const icons=['whale','vane','sail','wind','tide','hammer','gull','jade']
  const base=patterns[icons[index]]||patterns.sail
  patterns[id]=base.map(([c,p],i)=>[i%4===1?'#c8ab76':c,p])
+}
+
+// craft
+// Craft a permanent tool with drift materials, or buy one with shells.
+Object.assign(patterns,{
+ splitter:[['#517483','7,86 49,47 37,101'],['#a2c3c5','57,38 61,92 80,104'],['#d9b96f','77,43 92,88 121,81'],['#ecead6','42,42 65,12 91,37 61,58'],['#a88355','65,12 91,37 61,58']],
+ foundation:[['#4f686e','8,86 50,64 109,72 122,91 50,110'],['#748684','21,53 72,30 101,52 108,86 56,96 26,72'],['#eee1c1','21,53 63,68 101,52 72,30'],['#e1ab69','60,11 69,5 71,77 56,84']],
+ bell:[['#91aca8','43,22 74,22 93,69 32,69'],['#485e68','74,22 89,28 101,68 93,69'],['#f0cf8f','24,68 108,68 99,78 19,78'],['#9c5338','66,77 75,90 55,105 51,90'],['#dcc393','48,22 57,8 70,8 78,22']],
+ vaneWing:[['#495975','15,99 70,37 119,11 85,68 45,76'],['#eaf2e6','76,16 105,18 20,97 30,53'],['#88a3aa','67,23 56,43 38,50 31,42'],['#ebc895','16,104 107,18 28,104']]
+})
+function makeTool(id){
+ const s=toolshed[id],q=s?.part
+ if(!q||journal.levels[id]||journal.cargo[q]<s.take||journal.shells<s.fee)return false
+ journal.cargo[q]-=s.take;journal.shells-=s.fee
+ journal.levels[id]=1
+ return equipGear(id)
+}
+function artisan(key,item){
+ const q=item.part,own=journal.levels[key],active=key===journal.tool
+ $('rank').textContent=own?(active?'随身':'已制'):'可制'
+ $('benefit').textContent=q+' '+journal.cargo[q]+' / '+item.take+'　·　另需 '+item.fee+' 贝'
+ if(own)smallButton(active?'卸下':'携带',()=>{equipGear(active?null:key);drawPack()},$('applyRow'),'wear')
+ else{
+  const b=smallButton('制成并携带',()=>{if(makeTool(key))drawPack()},$('applyRow'),'wear')
+  b.disabled=journal.cargo[q]<item.take||journal.shells<item.fee
+  tradeButton('直接换取',item.cost[0],()=>buyGear(key))
+ }
+ $('packNote').textContent='行囊　'+Object.entries(journal.cargo).map(([name,n])=>name+' '+n).join('　')
+}
+function collectWork(data){
+ const s=data?.stay
+ if(!s||!['gull','swift'].includes(s.kind)||!data?.bonds?.[s.kind]||s.kind===data?.friend||!Number.isSafeInteger(s.id)||s.id<0)return null
+ return {kind:s.kind,id:s.id,age:Number.isFinite(s.age)?min(23999,max(0,s.age)):0}
+}
+function assignWork(key){
+ if(journal.stay?.kind===key){journal.stay=null;markJournal();return true}
+ if(!settled()||!journal.bonds[key]||journal.stay)return false
+ if(key===journal.friend){journal.friend=null;refreshFriend()}
+ journal.stay={kind:key,id:isles.indexOf(coast.reef),age:0}
+ markJournal();return true
+}
+function workButtons(key){
+ const s=journal.stay
+ if(!journal.bonds[key])return
+ const on=s?.kind===key
+ const task=key==='gull'?'每 14 秒向这座岛添三石':'每 24 秒拾回一份制作用料'
+ if(on){
+  const who=isles[s.id]
+  $('rank').textContent='留守'+(who?'　'+siteName(who):'')
+  $('benefit').textContent=task
+  $('packNote').textContent='可随时唤回。远行期间照常工作，暂停时歇息。'
+ }else if(settled()&&!s)$('packNote').textContent='可请它留下，'+task+'。'
+ else if(s)$('packNote').textContent='已有一位伙伴在岛上。可召回后再安排。'
+ else $('packNote').textContent='降落后可以请它留守，'+task+'。'
+ if(on||settled()&&!s)smallButton(on?'结束留守':'留守本岛',()=>{assignWork(key);drawPack()},$('applyRow'),'wear')
+}
+const worker=group(scene),harvesters={}
+function keepWatch(dt){
+ worker.visible=false
+ const s=journal.stay
+ if(!s||!flying||!isles[s.id])return
+ const target=isles[s.id],gull=s.kind==='gull',period=gull?14000:24000
+ s.age+=dt*1000
+ if(target.mesh&&metersTo(pos,target)<216){
+  const model=harvesters[s.kind]||(harvesters[s.kind]=littleBird(s.kind))
+  if(model.bird.parent!==worker)worker.add(model.bird)
+  for(const m of Object.values(harvesters))m.bird.visible=m===model
+  worker.visible=true
+  const a=.36*t,d=min(25,reefSize(target.n)*.76+5)
+  const x=target.x+d*sin(a),z=target.z+d*cos(a)
+  worker.position.set(x,max(10+sin(t*.9),overflight(x,z)+1.76),z)
+  worker.rotation.set(-.13*sin(t),a-PI*.5,.28,'YXZ')
+  for(const {w,hand,side} of model.leftRight){
+   w.rotation.z=side*(.17+.41*sin(t*7))
+   hand.rotation.z=side*(-.18+.25*sin(t*7-1.04))
+  }
+ }
+ if(s.age<period)return
+ s.age-=period
+ if(gull){
+  if(worker.visible)tossFrom(worker.position.clone(),3,target,'friend',.04)
+  else{
+   target.n+=3;count+=3;journal.assists+=3
+   if(target.mesh)rebuildLand(target,target.n-3)
+   else shapeCoast(target)
+   markJournal()
+  }
+ }else{
+  const item=['青鳞','松枝','风羽','星砂'][Math.floor(Math.random()*4)]
+  journal.cargo[item]=min(99999,journal.cargo[item]+1);markJournal()
+  if(!encounter&&!mail&&!wonder)showLine('乌尾燕捎回了'+item,2)
+ }
+}
+let bellDue=0
+function signalFlock(land){
+ if(!level('bell')||!journal.friend||t<bellDue)return
+ bellDue=t+4
+ const from=follow.ready?flock.position.clone():pos.clone()
+ for(let i=-1;i<=1;i++)tossFrom(from.clone(),2,land,'friend',i*.19)
+ follow.lastDrop=t
 }
 
 // frame

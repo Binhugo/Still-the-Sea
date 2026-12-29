@@ -104,7 +104,8 @@ function glideAir(dt){
  if(!keys.KeyW&&!keys.KeyS){
   speed=min(36,max(5,speed+dt*(max(0,-sin(tilt)-.12)*15-(.43+max(0,tilt)*3.8)*aero.glide)))
  }
- const climb=aero.thermal*7.8-.43*aero.glide
+ const climb=aero.thermal*(level('vaneWing')?11.6:7.8)-.43*aero.glide
+ if(level('vaneWing'))aero.wind+=3.2*aero.glide
  return climb*dt
 }
 function startRoll(){

@@ -133,6 +133,7 @@ function fillPack(){
  $('art').innerHTML='<i></i>'+paperMark(key)+'<svg class="tideLines" viewBox="0 0 320 26" preserveAspectRatio="none"><path d="M0 7L57 11L101 9L166 12L226 8L320 14M0 21L42 19L144 22L209 18L320 23"/></svg>'
  $('itemName').textContent=data.name
  $('itemText').textContent=data.blurb
+ if(isTools&&data.part)return artisan(key,data)
  if(isTools){
   const n=journal.levels[key],equipped=journal.tool===key
   $('rank').textContent=lineRank[n]
@@ -149,6 +150,7 @@ function fillPack(){
   $('benefit').textContent=key==='gull'?'每三投　额外 3 石':'每两投　补充 1 石和 1 贝'
   tradeButton(active?'独自飞行':owned?'唤来同行':'结伴同行',owned?0:data.cost,()=>chooseFriend(active?null:key))
   $('packNote').textContent='同一时间可有一位伙伴随行。已结伴的鸟可随时唤回。'
+  workButtons(key)
  }
 }
 function selectTab(tab){

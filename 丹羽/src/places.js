@@ -246,6 +246,7 @@ function installPlaces(reef,mesh,display){
  }
 }
 function animatePlaces(dt){
+ keepWatch(dt)
  for(const reef of nearReefs){
   for(const lot of reef.lots||[]){
    for(const o of lot.joints){

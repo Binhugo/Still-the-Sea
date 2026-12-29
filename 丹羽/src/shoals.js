@@ -33,8 +33,11 @@ function drawSounding(){
  sounding.rotation.y=t*.45
  sounding.scale.setScalar(.88+.093*sin(t*3)+Math.abs(pos.y-p.y)*.015)
 }
-function layShot(origin,amount){
- const mark=aimShoal(),o=rock(scene,.207+.033*Math.sqrt(amount),0xe8cf9b)
+function layShot(origin,amount,bias=0,source='player'){
+ const mark=aimShoal()
+ mark.x+=cos(yaw)*bias;mark.z-=sin(yaw)*bias
+ if(bias)mark.y=max(.15,groundSurface(mark.x,mark.z),swell(mark.x,mark.z))
+ const o=rock(scene,.207+.033*Math.sqrt(amount),0xe8cf9b)
  const dist=metersTo(origin,mark)
  let left=max(.47,dist/28,Math.sqrt(max(0,origin.y-mark.y)/7)+.07)
  // The guide marks the final point. Clear an intervening roof with a higher arc.
@@ -45,7 +48,7 @@ function layShot(origin,amount){
  }
  o.position.copy(origin)
  const v=mark.sub(origin).divideScalar(left);v.y+=7*left
- falls.push({o,v,left,reef:null,amount,source:'player',skips:0,manual:true})
+ falls.push({o,v,left,reef:null,amount,source,skips:0,manual:true,base:source==='player'&&!!level('foundation')})
 }
 function readShelves(v){
  const rows=v.shoals||[]
@@ -86,18 +89,18 @@ function shoalOwner(point,dist=14){
  const dot=nearShoal(point,dist)
  return dot?isles[dot.id]:null
 }
-function pave(point,n){
+function pave(point,n,source='player'){
  const owner=findReef(point)||shoalOwner(point,20)
- if(!owner)return impact(point,null,n)
+ if(!owner)return impact(point,null,n,source)
  const id=isles.indexOf(owner)
  let dot=nearShoal(point,1.25)
  if(dot&&dot.id===id)dot.n+=n
  else if(shelf.edits.length<21000){
   dot={x:Math.round((point.x-shelf.root.position.x)*100)/100,z:Math.round((point.z-shelf.root.position.z)*100)/100,n,id}
   shelf.edits.push(dot)
- }else return impact(point,owner,n)
+ }else return impact(point,owner,n,source)
  stampShoal(dot);shelf.nextScan=0
- return impact(point,owner,n)
+ return impact(point,owner,n,source)
 }
 function stampShoal(p){
  const d=shelf.spacing,rad=5.28+min(3.4,Math.log2(p.n)*.81)

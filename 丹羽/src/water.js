@@ -146,12 +146,17 @@ function tossFrom(origin,amount,preferred=null,source='player',offset=0){
  const {seconds,reef}=shotPlan(o.position,v,preferred,offset)
  const skips=source==='player'&&!reef&&skimCharge===1&&skimming()?2:0
  if(skips)skimCharge=0
- falls.push({o,v,left:seconds,reef,amount,source,skips})
+ if(!reef&&offset){v.x+=cos(yaw)*offset*14;v.z-=sin(yaw)*offset*14}
+ falls.push({o,v,left:seconds,reef,amount,source,skips,base:source==='player'&&!!level('foundation')})
 }
 function releaseStone(amount=1){
  const point=pebble.getWorldPosition(V())
  if(shelf.mode&&!boundToCoast())layShot(point,amount)
  else tossFrom(point,amount)
+ if(level('splitter'))for(const k of [-1,1]){
+  if(shelf.mode&&!boundToCoast())layShot(point,1,k*4.4,'shard')
+  else tossFrom(point,1,null,'shard',k*.48)
+ }
 }
 function advanceStones(dt){
  for(let i=falls.length-1;i>=0;i--){
@@ -172,7 +177,8 @@ function advanceStones(dt){
     f.skipped=(f.skipped||0)+1
     continue
    }
-   const land=f.manual?pave(p,f.amount):impact(p,reef,f.amount,source)
+   if(f.base&&!reef&&!findReef(p)&&!shoalOwner(p,20))f.amount+=7
+   const land=f.manual?pave(p,f.amount,source):impact(p,reef,f.amount,source)
    scene.remove(o);o.geometry.dispose();o.material.dispose()
    falls.splice(i,1)
    finishThrow(f,land)
