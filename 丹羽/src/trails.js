@@ -1,0 +1,96 @@
+// World-space wakes keep the path of the last second, even when looking back.
+const wake=uniforms.wash.value
+let lastWake=-1
+function sampleWake(){
+ if(t-lastWake>.115||Math.hypot(wake[0].x-pos.x,wake[0].y-pos.z)>6){
+  for(let i=wake.length-1;i>1;i--)wake[i].copy(wake[i-1])
+  wake[1].copy(wake[0])
+  lastWake=t
+ }
+ wake[0].set(pos.x,pos.z,t,max(0,min(1,(4.1-pos.y)*.39))*min(1,speed/20))
+ uniforms.glide.value.z=wake.some(p=>p.w>.01&&p.z>t-1.02)?1:0
+}
+const plumes=[],plumeBody=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,side:T.DoubleSide,uniforms,
+ vertexShader:`
+  attribute float weight;varying float alpha;
+  void main(){alpha=weight;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}
+ `,
+ fragmentShader:`
+  varying float alpha;
+  void main(){gl_FragColor=vec4(.827,.90,.933,alpha);}
+ `
+})
+for(const w of wings){
+ const geo=new T.BufferGeometry(),steps=30,idx=[]
+ const points=new T.BufferAttribute(new Float32Array(steps*6),3).setUsage(T.DynamicDrawUsage)
+ const alpha=new T.BufferAttribute(new Float32Array(steps*2),1).setUsage(T.DynamicDrawUsage)
+ for(let i=0;i<steps-1;i++){
+  const j=i*2;idx.push(j,j+1,j+2,j+1,j+2,j+3)
+ }
+ geo.setAttribute('position',points);geo.setAttribute('weight',alpha);geo.setIndex(idx)
+ const ribbon=new T.Mesh(geo,plumeBody)
+ ribbon.frustumCulled=false;ribbon.visible=false;scene.add(ribbon)
+ plumes.push({w,ribbon,points,alpha,steps,stamps:[],lastTime:-1})
+}
+const wingPoint=V()
+function leaveTrails(){
+ const strength=min(1,max(0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))
+ for(const item of plumes){
+  const {w,ribbon,points,alpha,steps,stamps}=item
+  const active=strength>.02&&!first&&flying
+  if(!active&&!stamps.length)continue
+  const tip=w.tip.localToWorld(wingPoint.fromArray(w.feathers[0].end))
+  if(stamps.length&&stamps[0].point.distanceToSquared(tip)>24)stamps.length=0
+  while(stamps.length&&t-stamps[stamps.length-1].time>.42)stamps.pop()
+  if(active){
+   if(t-item.lastTime>.014||!stamps.length){
+    stamps.unshift({point:tip.clone(),time:t,amount:strength})
+    item.lastTime=t
+   }else stamps[0].point.copy(tip)
+  }
+  if(stamps.length>steps)stamps.length=steps
+  ribbon.visible=!first&&stamps.length>=2
+  if(!ribbon.visible)continue
+  let i=0
+  for(const sample of stamps){
+   const {x,y,z}=sample.point,age=(t-sample.time)/.42
+   const size=.016+.031*age
+   points.setXYZ(i*2,x-size*cos(yaw),y+.013,z+size*sin(yaw))
+   points.setXYZ(i*2+1,x+size*cos(yaw),y-.013,z-size*sin(yaw))
+   const weight=.38*sample.amount*(1-age)**1.55
+   alpha.setX(i*2,weight);alpha.setX(i*2+1,weight)
+   i++
+  }
+  points.needsUpdate=alpha.needsUpdate=true
+  ribbon.geometry.setDrawRange(0,(i-1)*6)
+ }
+}
+// Shift all local geometry by complete wave tiles. Phase offsets preserve
+// both wave height and snow locations; maps and distances remain relative.
+function recenterSea(){
+ if(Math.abs(pos.x)<1900&&Math.abs(pos.z)<1900)return
+ const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
+ const shift=p=>{p.x-=x;p.z-=z}
+ shift(pos);shift(cam.position)
+ for(const b of bits)shift(b)
+ for(const f of falls)shift(f.o.position)
+ for(const v of logPath)shift(v)
+ for(const reef of isles){
+  shift(reef)
+  if(reef.mesh)shift(reef.mesh.position)
+ }
+ for(const r of wake){r.x-=x;r.y-=z}
+ const u=uniforms.ripple.value;u.x-=x;u.y-=z
+ for(const track of plumes)for(const s of track.stamps)shift(s.point)
+ const phase=uniforms.swellShift.value
+ phase.x=wrapAngle(phase.x+.126*x+.28*z)
+ phase.y=wrapAngle(phase.y+.45*x-.186*z)
+ phase.z=wrapAngle(phase.z+.18*x+.67*z)
+ phase.w=wrapAngle(phase.w-.87*x+.57*z)
+ const offset=uniforms.seaOffset.value
+ offset.x=(offset.x+x)%39
+ offset.y=(offset.y+z)%39
+ offset.z=(offset.z+1.31*x-.3*z)%512
+ offset.w=(offset.w+6.66*z)%512
+}

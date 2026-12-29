@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>精卫填海 · 丹羽</title>
+<style>/* @styles */</style></head>
+<body class="title">
+<div class="shade"></div>
+<header><div class="booktitle">精卫填海</div><b>丹羽</b></header>
+<nav aria-label="飞行选项">
+ <button id="sound" aria-label="环境声" title="开启环境声 (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="quiet" d="m16 9 6 6m-6 0 6-6"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+ <button id="view"><span>第一视角</span></button>
+ <button id="guideBtn" hidden>寻礁</button>
+ <button id="mapBtn" aria-label="海图" title="海图 (M)"><svg viewBox="0 0 24 24"><path d="M2 6 9 3 15 6 22 3V18L15 21 9 18 2 21ZM9 3V18M15 6V21"/></svg><span>海图</span></button>
+ <button id="photo" title="保存无界面截图 (K)" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>留影</span></button>
+ <button id="settings"  aria-label="操作与设置"><svg viewBox="0 0 24 24"><path d="M4 6H10M14 6H20M4 12H6M10 12H20M4 18H14M18 18H20"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span>操作</span></button>
+ <button id="pause">暂停</button>
+</nav>
+<div id="line" role="status"></div>
+<div id="beacon" hidden><i></i><span id="range"></span></div>
+<div id="aim" hidden></div>
+<footer id="state">
+ <div id="stoneHUD"><svg viewBox="0 0 40 40"><path id="gem" d="M4 23L13 9 27 7 36 22 25 33 10 31Z"/><path d="M4 23L17 20 27 7 26 21 36 22M17 20L10 31M17 20L26 21 25 33"/></svg><div><span id="carry">衔石</span><small id="total">已投 0 石</small></div></div>
+ <div id="meters"><div><small>高度</small><span id="height">8</span> m</div><i></i><div><small>速度</small><span id="velocity">16</span> m/s</div></div>
+</footer>
+<div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
+<div id="touch"><button id="drop">投石</button><button id="peek">环视</button></div>
+<div id="center">
+ <div id="actions"><button id="start">展翅</button><button id="fallback" hidden>自由飞行</button></div>
+ <div id="msg"></div>
+</div>
+<div id="pauseTitle">风 歇</div><div id="shutter" role="status"></div>
+<div id="veil" hidden>
+ <section id="options" role="dialog" aria-modal="true" aria-label="操作与设置">
+  <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
+  <p id="lesson">投石后，在 2.7 米以下贴海飞行，再衔一石。在同一片海域反复投石，三石成滩，五石生芽，八石成松。</p>
+  <div id="season" aria-label="选择天色">
+   <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button>
+  </div>
+  <div id="quality" aria-label="画质">
+   <span>画质</span>
+   <button data-quality="auto">自动</button><button data-quality="detail">清晰</button><button data-quality="smooth">流畅</button>
+  </div>
+  <div id="bindings">
+   <div>移动鼠标<span>改变航向</span></div><div>按住左键<span>环视</span></div>
+   <div>W / S<span>加速 / 减速</span></div><div>空格<span>投石</span></div>
+   <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
+   <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
+   <div>M<span>海图</span></div><div>↑ / ↓<span>升降</span></div><div>N<span>环境声</span></div><div>A / D<span>左右转向</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
+  </div>
+  <div class="touchHelp">滑动屏幕转向，按住「环视」同时滑动可自由观察，松开自动回正。暂停后可拖动取景。</div>
+  <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
+  <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
+  <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
+ </section>
+ <section id="chart" role="dialog" aria-modal="true" aria-label="东海图" hidden>
+  <div class="panelTop"><h2>东海图</h2><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
+  <div id="oceanMap">
+   <svg id="track" aria-label="精卫的位置、近期航迹与岛礁分布"></svg>
+   <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
+   <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="whole">全图</button></div>
+  </div>
+  <div id="destination"><div id="site"><strong id="siteTitle"></strong><div id="siteText"></div></div>
+  <div id="waypoints"><button id="previous" title="上一处" aria-label="上一处">‹</button><button id="next" title="下一处" aria-label="下一处">›</button><button id="mark">设为航标</button></div></div>
+  <div id="archive">
+   <span id="archiveState" role="status"></span>
+   <div id="archiveTools"><button id="exportSea">导出进度</button><button id="importSea">读取备份</button><button id="undoSea" hidden>上份进度</button></div>
+   <div id="checkSea" hidden><button id="cancelSea">取消</button><button id="applySea">确认读取</button></div>
+   <input type="file" accept=".json,application/json" hidden id="fileSea">
+  </div>
+ </section>
+</div>

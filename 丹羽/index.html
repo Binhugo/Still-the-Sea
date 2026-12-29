@@ -1,0 +1,2010 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>精卫填海 · 丹羽</title>
+<style>*{box-sizing:border-box;user-select:none;touch-action:none}
+:root{--paper:#f4f3e8;--tint:#d2e2e8;--hair:#dae7ed54;--pad:clamp(18px,4vw,92px);--shadow:0 2px 6px #031b2cc2,0 1px 16px #15293363}
+body{margin:0;overflow:hidden;color:var(--paper);background:#192933;font:17px/1.4 STKaiti,KaiTi,'Kaiti SC',STFangsong,serif;text-shadow:var(--shadow);letter-spacing:.06em}
+canvas{position:fixed;inset:0;z-index:-1}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+[hidden],body.hide>*:not(canvas){display:none!important}
+.shade,header,#hint,#line,#beacon,#aim,#state,#pauseTitle,#msg{pointer-events:none}
+.shade{position:fixed;inset:0;background:linear-gradient(180deg,#00112a2b,transparent 20%,transparent 76%,#05162555),radial-gradient(ellipse at center,transparent 54%,#0c1c3020);transition:opacity .4s}
+.flying .shade{opacity:.42}
+button{display:inline-flex;justify-content:center;align-items:center;gap:7px;border:0;border-radius:2px;margin:0;background:none;font:inherit;color:inherit;letter-spacing:.1em;text-shadow:inherit;cursor:pointer;padding:8px}
+button:hover{color:white;background:#ccdeee19}button:focus-visible{outline:1px solid var(--paper);outline-offset:4px}
+header{display:flex;flex-flow:row-reverse;align-items:flex-end;position:fixed;left:calc(var(--pad) + 1.7vw);top:10%;font-size:clamp(42px,min(5.5vw,9.2vh),92px);filter:drop-shadow(0 2px 7px #08203455)}
+.booktitle{font:1em/1 STXingkai,'华文行楷',KaiTi,serif;writing-mode:vertical-rl;letter-spacing:.11em}
+header b{display:block;writing-mode:vertical-rl;font:normal .29em/1.16 KaiTi,serif;border:1px solid #f4f3e8b5;outline:1px solid #f4f3e86b;outline-offset:2px;padding:.27em .1em .19em;margin:0 .14em .67em 0;letter-spacing:.09em}
+nav{display:flex;align-items:center;gap:clamp(4px,1.3vw,26px);position:fixed;right:var(--pad);top:5.4%;z-index:2}
+#sound[aria-pressed="true"] .quiet,#sound[aria-pressed="false"] .playing{display:none}
+nav button{font-size:clamp(15px,1.37vw,21px);border-bottom:1px solid #dae7ed63}
+.title #pause,.paused #pause,.flying.locked nav,.flying header,.paused header{display:none}
+#pauseTitle{position:fixed;left:var(--pad);top:5%;font:clamp(36px,4vw,60px)/1 STXingkai,STKaiti,KaiTi,serif}
+body:not(.paused) #pauseTitle{display:none}
+#center{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;bottom:9%;text-align:center}
+#actions{align-items:center;display:flex;justify-content:center;gap:16px}
+#actions:before,#actions:after{content:'';width:min(7vw,105px);height:1px;background:linear-gradient(90deg,transparent,#eef5f0b8)}
+#actions:after{transform:rotate(180deg)}
+#actions button{position:relative;min-width:148px;color:#faf7e8;font-size:clamp(21px,1.75vw,31px);line-height:1.55;letter-spacing:.28em;padding:7px 1.1em 7px 1.38em;border:1px solid #e2eee5ae;background:#102c4257;box-shadow:inset 0 0 0 3px #d5e4e618;transition:background .22s,box-shadow .22s}
+#actions button:before,#actions button:after{content:'';position:absolute;width:6px;height:6px;transform:rotate(45deg);background:#e4ebe9;left:-4px}
+#actions button:after{left:auto;right:-4px}
+#actions button:hover{background:#224968b3;box-shadow:inset 0 0 0 3px #d5e4e63b,0 0 24px #d8ebff30}
+#actions #fallback{letter-spacing:.12em}
+#msg{margin-top:16px;font-size:clamp(14px,1.14vw,20px);opacity:.92}
+#hint{position:fixed;bottom:3.4%;font:14px STKaiti,KaiTi,serif;letter-spacing:.08em;left:50%;transform:translateX(-50%);white-space:nowrap;color:var(--tint);transition:opacity .8s}
+#hint.faded,.observing #hint,.observing #state,.observing #aim{opacity:0}
+#state{position:fixed;display:flex;left:var(--pad);right:var(--pad);bottom:5%;justify-content:space-between;align-items:center;transition:opacity .24s}
+#stoneHUD,#meters{display:flex;align-items:center;gap:12px}
+#stoneHUD svg{width:36px;height:36px;filter:drop-shadow(0 1px 2px #112837)}
+#gem{fill:#eaeadd40;stroke-width:1.5}#stoneHUD.empty svg{opacity:.56}#stoneHUD.empty #gem{fill:none}
+#state small{display:block;font-size:14px;letter-spacing:.09em;color:#d7e6ef}
+#meters{font:14px Georgia,serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#meters small{font:13px STKaiti,KaiTi,serif}#meters span{font-size:23px}
+#meters i{width:1px;height:29px;transform:rotate(19deg);margin:0 9px;background:#cddde4aa}
+#meters div{min-width:63px}
+#touch,.touchHelp,.title #state,.paused #hint,.flying #center{display:none}
+#aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:12px;height:12px;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 2px #162e41;display:grid;place-items:center;transition:opacity .15s}
+#aim:after{content:'';width:2px;height:2px;background:white;border-radius:50%}
+#line,#beacon{position:fixed;text-align:center;transform:translate(-50%,-50%);text-shadow:var(--shadow)}
+#line{left:50%;top:9%;width:86%;font-size:17px;letter-spacing:.12em;opacity:0;transition:opacity .42s}
+.flying #line.show{opacity:1}#beacon{font-size:15px}
+#beacon i{display:block;width:11px;height:11px;border:1px solid #fffae1;background:#ede9d538;transform:rotate(45deg);box-shadow:0 0 5px #557384}
+#beacon.edge i{background:none;transform:rotate(calc(45deg + var(--angle)));border-width:2px 2px 0 0}
+#range{white-space:nowrap;position:absolute;bottom:19px;left:50%;transform:translateX(-50%)}
+#veil{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#07162673;backdrop-filter:blur(4px)}
+#options{width:min(92vw,490px);max-height:94vh;overflow:auto;touch-action:pan-y;padding:24px 30px;background:#102837ed;border:1px solid #b8cfd678;box-shadow:0 18px 60px #03162844}
+#options *{touch-action:pan-y}
+#options input{accent-color:#dddccd;touch-action:none;width:100%}
+.panelTop,.panelEnd,#bindings div{display:flex;justify-content:space-between;align-items:center}
+.panelTop h2{margin:0;font:normal 29px STKaiti,KaiTi,serif;letter-spacing:.16em}
+#close{font:26px/1 sans-serif;padding:5px 9px}
+#lesson,.touchHelp{color:var(--tint);font-size:16px;line-height:1.68}
+#bindings{display:grid;grid-template-columns:1fr 1fr;gap:9px 32px;border-block:1px solid var(--hair);padding:17px 0;margin-bottom:22px;font-size:16px}
+#bindings span{color:var(--tint)}
+.tune{display:grid;grid-template-columns:116px auto 53px;gap:10px;align-items:center;font-size:16px;margin:14px 0}
+.tune output{text-align:right;font:15px Georgia,serif}
+.panelEnd{margin-top:20px}
+.panelEnd button{font-size:16px;padding:6px 14px}
+#done{border:1px solid var(--hair);padding-inline:24px}
+@media(max-width:1000px){.flying #hint{bottom:1.1%;font-size:13px}#state{bottom:6%}}
+@media(max-width:740px),(pointer:coarse){
+ #hint,#bindings{display:none}
+ .touchHelp{display:block}
+ #center{bottom:10%;max-width:90vw}
+ #state{font-size:15px;bottom:4%}#stoneHUD{gap:6px}
+ #meters span{font-size:18px}#meters div{min-width:52px}#meters{gap:6px;font-size:12px}
+ #stoneHUD svg{width:27px;height:27px}
+ #options{padding:18px}nav{top:3%;gap:3px}nav button{font-size:14px;padding:6px;letter-spacing:.03em}
+ #pauseTitle{display:none}
+ #line{top:14%;font-size:15px;width:90%}
+ header{top:12%}
+ #actions button{min-width:96px;font-size:18px;letter-spacing:.11em;padding:6px 14px}
+ #actions:before,#actions:after{display:none}
+ .paused #state{display:none}
+}
+@media(pointer:coarse){
+ .flying #touch{position:fixed;right:var(--pad);bottom:14%;display:flex;gap:12px}
+ #touch button{font-size:15px;background:#0c304855;border:1px solid var(--hair);border-radius:50%;width:55px;height:55px}
+ .observing #peek{background:#f3efdb4a}
+}
+@media(max-height:550px){
+ #center{bottom:5%}#msg{margin-top:6px;font-size:13px}
+ #hint,#state{display:none}#actions button{padding:4px 15px;font-size:17px}
+ header{font-size:9vh}#line{top:17%}
+}
+
+.title #photo{display:none}
+#beacon.in-range i{background:#f4ffdc;border-color:white;box-shadow:0 0 12px #d3fad5}
+#beacon.in-range #range{color:#f1ffe5;letter-spacing:.15em}
+#shutter{position:fixed;right:var(--pad);top:16%;opacity:0;pointer-events:none;transition:opacity .45s;font-size:15px}
+#shutter.show{opacity:1}
+@media(max-width:550px){
+ nav button:not(#view) span{display:none}
+ nav{right:12px}
+ #range{font-size:13px}
+}
+
+#season{display:flex;margin:10px 0 9px;justify-content:space-evenly;border:1px solid var(--hair)}
+#season button{flex:1;font-size:16px}
+#season [aria-pressed="true"]{background:#e5edef24;color:#fff9d6;box-shadow:inset 0 -2px #e8e7d3a6}
+
+#chart{width:min(800px,93vw);padding:20px 25px 23px;background:#112936ed;border:1px solid #c4d5e060;box-shadow:0 18px 60px #03162855;max-height:94vh;overflow:auto;touch-action:pan-y}
+#chart .panelTop{margin-bottom:16px;gap:12px}
+#foldMap{font:26px sans-serif;line-height:1}
+#summary{font-size:15px;color:#cadce4;flex:1;text-align:right;letter-spacing:.08em}
+.title #mapBtn{display:none}
+#oceanMap{position:relative;border:1px solid var(--hair);background:radial-gradient(ellipse at center,#51778a57,transparent),#0b2334}
+#track{display:block;width:100%;height:clamp(180px,48vh,480px);stroke:none;cursor:grab}
+#track:active{cursor:grabbing}
+#track text{font:14px STKaiti,KaiTi,serif;fill:#d4e5ea;text-shadow:0 1px 3px #001423aa}
+.legend,#mapTools{position:absolute;bottom:12px;right:15px;font-size:14px}
+.legend{pointer-events:none;color:#bad3de;left:14px;right:auto;bottom:16px}
+.legend span{color:#ff8771}
+#mapTools{display:flex;border:1px solid #d3e9f352}
+#mapTools button{padding:4px 10px;min-width:31px;background:#0c1e3099}
+#mapTools button:hover,#waypoints button:hover{background:#60869d70}
+#destination,#waypoints{display:flex;gap:9px;align-items:center;justify-content:space-between}
+#destination{padding-top:18px}
+#siteTitle{font-weight:normal;font-size:20px}
+#siteText{font-size:15px;color:#b8d3df;margin-top:4px}
+#waypoints button{border:1px solid var(--hair);padding:6px 13px;white-space:nowrap}
+#waypoints #previous,#waypoints #next{font:24px/1 Georgia,serif}
+#waypoints #mark{background:#badbe624}
+@media(max-width:640px){
+ #chart{padding:12px}
+ #destination{align-items:stretch;flex-direction:column}
+ #waypoints{justify-content:flex-end}
+ #summary,#siteText{font-size:13px}
+ #chart .panelTop h2{font-size:24px}
+ .legend{font-size:12px;left:8px}
+ #mapTools{right:7px}#mapTools button{padding:5px}
+ nav{gap:0}nav button{padding:7px 5px}
+}
+@media(max-height:500px){
+ #chart{padding:6px 14px}
+ #chart .panelTop{margin-bottom:2px}
+ #destination{padding-top:6px}
+}
+#archive{border-top:1px solid var(--hair);margin-top:15px;padding-top:9px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px}
+#archiveState{color:var(--tint);line-height:1.55}
+#archiveTools,#checkSea{display:flex;flex:none}
+#archive button{padding:6px 8px;letter-spacing:.05em}
+#applySea{color:#fff3c2;border:1px solid var(--hair)}
+@media(max-width:640px){
+ #archive{align-items:stretch;flex-direction:column;font-size:13px;margin-top:10px}
+ #archiveTools,#checkSea{justify-content:flex-end}
+ #archive button{padding:8px 7px}
+ #track{height:clamp(154px,43vh,420px)}
+}
+@media(max-height:500px){
+ #archive{margin-top:5px;padding-top:3px}
+ #track{height:clamp(130px,41vh,220px)}
+}
+
+#quality{display:flex;align-items:center;gap:6px;margin:0 0 11px;font-size:15px}
+#quality span{flex:1;color:var(--tint);letter-spacing:.12em}
+#quality button{flex:1;padding:5px}
+#quality [aria-pressed="true"]{border-bottom:1px solid #f0e8c1dc;color:#f7f2d8;background:#e5edef19}
+@media(max-height:780px) and (min-width:741px){
+ #options{padding:16px 25px}
+ #lesson{margin:10px 0;line-height:1.48}
+ #bindings{padding:13px 0;gap:7px 30px;margin-bottom:15px}
+ .tune{margin:11px 0}
+ .panelEnd{margin-top:13px}
+}
+
+.observing #hint{transition-duration:.15s}
+@media(min-width:741px) and (max-height:720px) and (pointer:fine){
+ #options{display:grid;grid-template-columns:minmax(252px,1fr) minmax(300px,1.24fr);width:min(820px,94vw);gap:6px 23px;padding:15px 22px}
+ #options .panelTop,#options .panelEnd{grid-column:1/-1;margin:0}
+ #options .panelEnd{border-top:1px solid var(--hair);padding-top:10px}
+ #options #bindings{grid-row:2/7;grid-column:2;margin:0;border-block:0;border-left:1px solid var(--hair);padding:6px 0 6px 19px;gap:7px 19px;font-size:15px;align-content:space-between}
+ #options #lesson{margin:4px 0;font-size:15px}
+ #quality,#season{margin:4px 0}
+ #options .tune{margin:4px 0;font-size:15px;grid-template-columns:96px auto 46px;gap:4px}
+ #options .tune output{font-size:14px}
+}
+@media(max-width:740px) and (pointer:fine){
+ #bindings{display:grid;font-size:14px;gap:6px 15px;padding:12px 0;margin-bottom:10px}
+ .touchHelp{display:none}
+ #options .tune{grid-template-columns:97px auto 47px;font-size:14px}
+}
+
+@media(max-width:740px) and (pointer:fine){
+ #options{padding:12px 18px}
+ #options #lesson{font-size:14px;line-height:1.47;margin:6px 0}
+ #options #bindings{gap:5px 13px}
+ #options .panelEnd,#options .tune{margin-top:8px;margin-bottom:5px}
+}
+@media(min-width:540px) and (max-width:740px) and (max-height:610px) and (pointer:fine){
+ #options{width:97vw;display:grid;grid-template-columns:1fr 1.28fr;gap:4px 14px;padding:10px 14px}
+ #options .panelTop,#options .panelEnd{grid-column:1/-1;margin:0}
+ #options #bindings{grid-row:2/7;grid-column:2;margin:0;gap:5px 10px;font-size:13px;padding:5px 0}
+ #quality,#season{margin:4px 0}
+ #quality button,#season button{font-size:14px;padding:5px 2px}
+ #options .tune{margin:4px 0;grid-template-columns:85px auto 40px;gap:2px;font-size:13px}
+ #options .tune output{font-size:12px}
+ #options .tune input{min-width:0}
+}
+</style></head>
+<body class="title">
+<div class="shade"></div>
+<header><div class="booktitle">精卫填海</div><b>丹羽</b></header>
+<nav aria-label="飞行选项">
+ <button id="sound" aria-label="环境声" title="开启环境声 (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="quiet" d="m16 9 6 6m-6 0 6-6"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+ <button id="view"><span>第一视角</span></button>
+ <button id="guideBtn" hidden>寻礁</button>
+ <button id="mapBtn" aria-label="海图" title="海图 (M)"><svg viewBox="0 0 24 24"><path d="M2 6 9 3 15 6 22 3V18L15 21 9 18 2 21ZM9 3V18M15 6V21"/></svg><span>海图</span></button>
+ <button id="photo" title="保存无界面截图 (K)" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>留影</span></button>
+ <button id="settings"  aria-label="操作与设置"><svg viewBox="0 0 24 24"><path d="M4 6H10M14 6H20M4 12H6M10 12H20M4 18H14M18 18H20"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span>操作</span></button>
+ <button id="pause">暂停</button>
+</nav>
+<div id="line" role="status"></div>
+<div id="beacon" hidden><i></i><span id="range"></span></div>
+<div id="aim" hidden></div>
+<footer id="state">
+ <div id="stoneHUD"><svg viewBox="0 0 40 40"><path id="gem" d="M4 23L13 9 27 7 36 22 25 33 10 31Z"/><path d="M4 23L17 20 27 7 26 21 36 22M17 20L10 31M17 20L26 21 25 33"/></svg><div><span id="carry">衔石</span><small id="total">已投 0 石</small></div></div>
+ <div id="meters"><div><small>高度</small><span id="height">8</span> m</div><i></i><div><small>速度</small><span id="velocity">16</span> m/s</div></div>
+</footer>
+<div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
+<div id="touch"><button id="drop">投石</button><button id="peek">环视</button></div>
+<div id="center">
+ <div id="actions"><button id="start">展翅</button><button id="fallback" hidden>自由飞行</button></div>
+ <div id="msg"></div>
+</div>
+<div id="pauseTitle">风 歇</div><div id="shutter" role="status"></div>
+<div id="veil" hidden>
+ <section id="options" role="dialog" aria-modal="true" aria-label="操作与设置">
+  <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
+  <p id="lesson">投石后，在 2.7 米以下贴海飞行，再衔一石。在同一片海域反复投石，三石成滩，五石生芽，八石成松。</p>
+  <div id="season" aria-label="选择天色">
+   <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button>
+  </div>
+  <div id="quality" aria-label="画质">
+   <span>画质</span>
+   <button data-quality="auto">自动</button><button data-quality="detail">清晰</button><button data-quality="smooth">流畅</button>
+  </div>
+  <div id="bindings">
+   <div>移动鼠标<span>改变航向</span></div><div>按住左键<span>环视</span></div>
+   <div>W / S<span>加速 / 减速</span></div><div>空格<span>投石</span></div>
+   <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
+   <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
+   <div>M<span>海图</span></div><div>↑ / ↓<span>升降</span></div><div>N<span>环境声</span></div><div>A / D<span>左右转向</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
+  </div>
+  <div class="touchHelp">滑动屏幕转向，按住「环视」同时滑动可自由观察，松开自动回正。暂停后可拖动取景。</div>
+  <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
+  <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
+  <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
+ </section>
+ <section id="chart" role="dialog" aria-modal="true" aria-label="东海图" hidden>
+  <div class="panelTop"><h2>东海图</h2><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
+  <div id="oceanMap">
+   <svg id="track" aria-label="精卫的位置、近期航迹与岛礁分布"></svg>
+   <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
+   <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="whole">全图</button></div>
+  </div>
+  <div id="destination"><div id="site"><strong id="siteTitle"></strong><div id="siteText"></div></div>
+  <div id="waypoints"><button id="previous" title="上一处" aria-label="上一处">‹</button><button id="next" title="下一处" aria-label="下一处">›</button><button id="mark">设为航标</button></div></div>
+  <div id="archive">
+   <span id="archiveState" role="status"></span>
+   <div id="archiveTools"><button id="exportSea">导出进度</button><button id="importSea">读取备份</button><button id="undoSea" hidden>上份进度</button></div>
+   <div id="checkSea" hidden><button id="cancelSea">取消</button><button id="applySea">确认读取</button></div>
+   <input type="file" accept=".json,application/json" hidden id="fileSea">
+  </div>
+ </section>
+</div>
+
+<script src="../three.min.js"></script>
+<script>
+// world
+const $=id=>document.getElementById(id),T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.05,2800),r=makeRenderer()
+function makeRenderer(){
+ try{return new T.WebGLRenderer({antialias:true})}
+ catch(error){
+  document.querySelector('nav').hidden=true
+  $('hint').hidden=true
+  $('start').textContent='重新载入'
+  $('start').onclick=()=>location.reload()
+  $('msg').textContent='无法启动 WebGL，请在支持硬件加速的 Edge 或 Chrome 中打开'
+  throw error
+ }
+}
+document.body.append(r.domElement)
+const {sin,cos,max,min,PI,exp}=Math,V=(...a)=>new T.Vector3(...a)
+let resizeCount=0,adaptiveScale=1,quality='auto',sampleFrames=0,sampleTime=0,fastWindows=0
+const qualityKey='danyu.performance.1'
+const qualityBtns=[...document.querySelectorAll('[data-quality]')]
+function setQuality(mode,initial=false){
+ quality=['auto','detail','smooth'].includes(mode)?mode:'auto'
+ if(!initial)try{localStorage.setItem(qualityKey,quality)}catch{}
+ adaptiveScale=1;sampleFrames=sampleTime=fastWindows=0
+ for(const b of qualityBtns)b.setAttribute('aria-pressed',b.dataset.quality===quality)
+}
+for(const b of qualityBtns)b.onclick=()=>setQuality(b.dataset.quality)
+try{setQuality(localStorage.getItem(qualityKey),true)}catch{setQuality('auto',true)}
+function baseRatio(){
+ return min(devicePixelRatio||1,1.6,Math.sqrt(2260000/max(1,innerWidth*innerHeight)))
+}
+function resize(){
+ resizeCount++
+ cam.aspect=innerWidth/max(1,innerHeight)
+ cam.updateProjectionMatrix()
+ r.setPixelRatio(baseRatio())
+ r.setSize(innerWidth,innerHeight)
+}
+onresize=resize;resize()
+// Lower the internal pixel count only after sustained slow frames. Keep
+// the projection, steering gains and the CSS size of the canvas unchanged.
+function tuneResolution(dt,moving){
+ if(quality==='auto'&&moving&&dt>0){
+  sampleTime+=dt;sampleFrames++
+  if(sampleTime>=1.65){
+   const mean=sampleTime/sampleFrames
+   if(mean>.032)adaptiveScale=max(68,Math.round(adaptiveScale*100)-16)/100
+   fastWindows=mean<.019?fastWindows+1:0
+   if(fastWindows>=2){adaptiveScale=min(100,Math.round(adaptiveScale*100)+8)/100;fastWindows=0}
+   sampleTime=sampleFrames=0
+  }
+ }
+ const ratio=baseRatio()*(!moving||quality==='detail'?1:quality==='smooth'?.71:adaptiveScale)
+ if(Math.abs(r.getPixelRatio()-ratio)>.0001){r.setPixelRatio(ratio);resizeCount++}
+}
+const uniforms={
+ swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
+ wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
+ air:{value:new T.Vector2(0,0)},
+ glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
+ t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
+const common=`
+uniform vec4 glide,ripple,swellShift,seaOffset, wash[9];
+uniform vec2 air;
+#define night air.x
+#define flurry air.y
+uniform float t;
+uniform vec3 sun,bird;
+varying vec3 wp;
+float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float waterNoise(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(mod(i,512.)),hash(mod(i+vec2(1,0),512.)),f.x),mix(hash(mod(i+vec2(0,1),512.)),hash(mod(i+1.,512.)),f.x),f.y);
+}
+float fb(vec2 p){return .54*noise(p)+.27*noise(2.11*p)+.13*noise(4.41*p)+.06*noise(9.12*p);}
+vec3 horizon(vec3 d){
+ float facing=pow(max(0.,dot(d,sun)),6.);
+ vec3 gray=mix(vec3(.456,.536,.603),vec3(.816,.852,.851),facing);
+ gray=mix(gray,vec3(.719,.766,.798)+.08*facing,flurry*.78);
+ return mix(gray,mix(vec3(.125,.209,.297),vec3(.344,.438,.527),facing),night);
+}
+float wave(vec2 p){
+ return .58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w);
+}
+vec3 skyTop(){
+ return mix(mix(vec3(.072,.136,.214),vec3(.314,.373,.44),flurry),vec3(.011,.022,.075),night);
+}
+float paperNoise(vec2 p){
+ return .038*(hash(p)-.5)+.037*(noise(p*vec2(.21,.67))-.5)+.023*(noise(p*.034)-.5);
+}
+`
+function surface(geo,vert,frag){
+ let m=new T.Mesh(geo,new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:common+'void main(){'+vert+';gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}',fragmentShader:common+`
+ void main(){
+ vec3 d=normalize(wp-cameraPosition);
+ float g=max(0.,dot(sun,d));
+ vec3 col;
+ `+frag+`
+ col+=paperNoise(gl_FragCoord.xy)*(1.-.46*night);
+ gl_FragColor=vec4(col,1.);}`}))
+ m.frustumCulled=false;scene.add(m)
+}
+surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
+ float h=max(0.,d.y);
+ col=mix(horizon(d),skyTop(),1.-exp(-4.02*h));
+ vec2 dome=d.xz/(.1+h);
+ float mist=fb(dome*vec2(1.52,4.65)+vec2(.009*t,.003*t));
+ col+=(mist-.48)*.105*smoothstep(.02,.54,h);
+ if(night>.001&&d.y>.006){
+  vec2 stars=vec2(.9*d.x+.435*d.z,-.435*d.x+.9*d.z)/(d.y+1.)*132.;
+  vec2 tile=floor(stars);
+  float level=hash(tile+8.71);
+  vec2 sparkle=fract(stars)-.21-.58*vec2(hash(tile+3.71),hash(tile+131.72));
+  float radius=length(sparkle);
+  float fade=smoothstep(.025,.29,d.y);
+  float shimmer=.88+.12*sin(1.6*t+91.*level);
+  float bright=smoothstep(.84,.98,level);
+  float light=bright*exp(-radius*radius*(330.-198.*bright));
+  light+=.45*smoothstep(.989,.9998,level)*exp(-89.*radius*radius);
+  float trail=dot(d,normalize(vec3(.51,-.67,.48)));
+  float milky=exp(-32.*trail*trail)*(.28+.93*fb(stars*.112));
+  col+=night*fade*(vec3(.13,.169,.214)*milky+vec3(.87,.956,1.)*light*shimmer);
+ }
+ float halo=pow(g,31.)*.174+pow(g,118.)*.14;
+ col+=vec3(.97,.997,1.)*halo*smoothstep(.0,.11,h)*(1.-.32*night-.49*flurry);
+ float beam=d.x+.57*d.y-.38+.006*sin(t*.21);
+ float ray=smoothstep(-.23,-.20,beam)-smoothstep(.075,.147,beam);
+ col+=.048*(ray+.41*(smoothstep(.16,.17,beam)-smoothstep(.182,.21,beam)))*pow(g,4.)*smoothstep(.0,.064,h)*(1.-night);
+ vec2 q=vec2(dot(d,normalize(cross(sun,vec3(0,1,0)))),dot(d,normalize(cross(cross(sun,vec3(0,1,0)),sun))));
+ float a=atan(q.y,q.x);
+ float disk=length(q)*cos(mod(a+.19635,.3927)-.19635);
+ if(g>.95){
+  vec3 orb=mix(vec3(.966,.967,.923),vec3(.83,.901,.969),night);
+  orb-=night*.107*fb(q*62.);
+  col=mix(col,orb,(1.-smoothstep(.052,.0535,disk))*(1.-.72*flurry));
+ }
+`)
+// Each strip has a broken lower edge, a folded spine and a shaded top.
+function cloud(layer,base,width,segments){
+ let xyz=[],idx=[],seed=layer*1567+343
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ for(let i=0;i<segments;i++){
+  let a=(i+.6*rnd())*2*PI/segments
+  let y=base+width*(.19*sin(a*7+layer)+.21*cos(a*4+layer*3)+.3*rnd())
+  let thick=width*(.29+.37*rnd()+.64*cos(a*5+layer)+.22*sin(a*11-layer))
+  thick=max(.0005,thick)
+  for(let [rad,off,da] of [[1,0,0],[.92,thick*.41,.021],[1,thick,0]]){
+   xyz.push(rad*sin(a+da),rad*(y+off),-rad*cos(a+da))
+  }
+  let j=i*3,k=(j+3)%(segments*3)
+  idx.push(j,k,j+1,j+1,k,k+1,j+1,k+1,k+2,j+1,k+2,j+2)
+ }
+ let geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setIndex(idx)
+ surface(geo,`
+ float a=t*.00${layer};
+ wp=cameraPosition+${1700-layer*170}.0*vec3(position.x*cos(a)-position.z*sin(a),position.y,position.z*cos(a)+position.x*sin(a))`,`
+ vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+ float l=dot(n,normalize(vec3(.4,.85,.35)));
+ vec3 base=mix(horizon(d),skyTop()*.86,1.-exp(-4.85*d.y));
+ col=base+((.058+.033*g)*l+.105*pow(g,24.)-.014)*(1.-.47*night);
+ col+=.13*pow(g,85.)+vec3(.064,.057,.042)*pow(g,8.)*smoothstep(.23,.87,l);
+ col=mix(col,horizon(d),.46*exp(-7.*d.y));
+ `)
+}
+cloud(1,.029,.027,122);cloud(2,.072,.045,88);cloud(3,.225,.121,68);cloud(4,.35,.235,56);cloud(5,.61,.407,46);cloud(6,1.01,.55,44)
+// Snap by whole cells so the folded wave faces stay anchored as the camera moves.
+let grid=new T.PlaneGeometry(244,292,244,292)
+surface(grid,`
+ vec2 scale=vec2(2.30,1.79);
+ vec2 cell=position.xy+floor(cameraPosition.xz/scale);
+ vec2 id=mod(cell,512.);
+ vec2 p=(cell+.69*(vec2(hash(id),hash(id+73.))-.5))*scale;
+ wp=vec3(p.x,wave(p),p.y)`,`
+ vec2 p=wp.xz;
+ float dist=length(wp-cameraPosition);
+ vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));if(n.y<0.)n=-n;
+ float l=clamp(.395+.176*wp.y+.97*n.z+.59*n.x,0.,1.);
+ col=mix(vec3(.035,.088,.15),vec3(.326,.483,.557),l);
+ col=mix(col,vec3(.026,.055,.095)+vec3(.13,.196,.248)*l,night);
+ col=mix(col,vec3(.226,.294,.355)+vec3(.26,.31,.327)*l,flurry*.67);
+ float shine=max(0.,dot(reflect(d,n),sun));
+ float path=pow(max(0.,dot(normalize(d.xz+vec2(1.e-6)),normalize(sun.xz))),36.);
+ float facing=1.-clamp(dot(-d,n),0.,1.);
+ float rippleLight=waterNoise(vec2(p.x*1.31-p.y*.3,p.y*6.66+t*.86)+seaOffset.zw);
+ col=mix(col,vec3(.445,.556,.654),(.23-.16*night)*pow(facing,3.));
+ col+=mix(vec3(.5,.56,.55),vec3(.388,.546,.741),night)*(1.-.65*flurry)*(path*(.094+.16*rippleLight)+pow(shine,64.)*.41+smoothstep(.98,1.,shine)*(.42+.34*rippleLight));
+ float edge=smoothstep(.72,.79,wp.y+.091*rippleLight);
+ float breaks=smoothstep(.53,.8,wp.y+(.45*rippleLight)-.29);
+ col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);
+ col+=vec3(.281,.29,.286)*smoothstep(.936,.985,wp.y+.046*rippleLight);
+ // Wing-shaped shadow and twin paper-thin wakes, driven by actual speed.
+ vec2 delta=p-bird.xz;
+ vec2 local=vec2(dot(delta,vec2(glide.y,-glide.x)),dot(delta,glide.xy));
+ float aft=local.y;
+ float side=abs(local.x);
+ float sY=aft-.105*side*side;
+ float silhouette=exp(-sY*sY*2.5-side*side*.205)+.6*exp(-dot(local,local)*1.35);
+ col*=1.-.32*silhouette*exp(-.21*bird.y);
+ if(glide.z>0. && dot(delta,delta)<1444.){
+  float nearest=1.e6;vec4 best=wash[0];
+  for(int i=0;i<8;i++){
+   vec4 a=wash[i],b=wash[i+1];
+   if(b.z<0.||t-b.z>1.15)break;
+   vec2 ab=b.xy-a.xy;
+   float along=clamp(dot(ab,p-a.xy)/max(dot(ab,ab),.0001),0.,1.);
+   vec4 stepPos=mix(a,b,along);
+   float d2=dot(p-stepPos.xy,p-stepPos.xy);
+   if(d2<nearest){nearest=d2;best=stepPos;}
+  }
+  float age=max(0.,t-best.z);
+  float track=abs(sqrt(nearest)-.28-age*4.3+.10*wp.y);
+  float mark=1.-smoothstep(.015,.13+age*.38,track);
+  mark+=.23*(1.-smoothstep(.01,.093+age*.31,abs(track-.49-.09*wp.y)));
+  float wind=mark*best.w*smoothstep(0.,.075,age)*(1.-smoothstep(.07,.91,age));
+  col+=vec3(.22,.257,.275)*wind*(.48+rippleLight);
+ }
+ if(ripple.w>0.){
+  float q=length(p-ripple.xy);
+  float foam=1.-smoothstep(.04,.23,abs(q-ripple.z+.15*wp.y));
+  float inner=1.-smoothstep(.05,.17,abs(q-ripple.z*.67));
+  col+=vec3(.545,.574,.55)*(foam+.59*inner)*ripple.w;
+ }
+ float fog=smoothstep(16.,254.,dist)*.574+.426*(1.-exp(-.009*dist));
+ fog=mix(fog,1.-exp(-.026*dist),flurry*.96);
+ col=mix(col,horizon(d),fog);
+`)
+
+// model
+function group(parent,x=0,y=0,z=0){let o=new T.Group();parent.add(o);o.position.set(x,y,z);return o}
+const rig=group(scene),body=group(rig),wings=[],tails=[]
+// One draw per moving sheet. Shared point references keep the seam closed
+// even when the wrist both twists and sweeps backwards.
+const sheets=new Map()
+const paperStock=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,flatShading:true,roughness:1})
+function paper(parent,faces){
+ if(!sheets.has(parent))sheets.set(parent,{points:[],colors:[]})
+ const {points,colors}=sheets.get(parent)
+ for(const [color,...pts] of faces){
+  const c=new T.Color(color)
+  for(let i=1;i<pts.length-1;i++){
+   points.push(pts[0],pts[i],pts[i+1])
+   for(let j=0;j<3;j++)colors.push(c.r,c.g,c.b)
+  }
+ }
+}
+function crease(parent){
+ const {points,colors}=sheets.get(parent)
+ const geo=new T.BufferGeometry()
+ const attr=new T.BufferAttribute(new Float32Array(points.length*3),3)
+ geo.setAttribute('position',attr)
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ if(parent.userData.flexible)attr.setUsage(T.DynamicDrawUsage)
+ parent.userData.fold=()=>{
+  for(let i=0;i<points.length;i++){
+   const v=points[i]
+   attr.setXYZ(i,v[0],v[1],v[2])
+  }
+  attr.needsUpdate=true
+ }
+ parent.userData.fold()
+ geo.computeVertexNormals()
+ const surface=new T.Mesh(geo,paperStock)
+ surface.frustumCulled=false
+ parent.add(surface)
+}
+const ambient=new T.HemisphereLight(0xf5f6ff,0xb7aabc,1.86);scene.add(ambient)
+let light=new T.DirectionalLight(0xf4faff,2.3);light.position.set(5,8,-4);scene.add(light)
+const head=group(body,0,.211,-.57)
+const ink=0x122038,blue=0x253957,jade=0x44637a,snow=0xfff4d9,cream=0xe4d9bf,red=0xf32b20,wine=0x9b1321,amber=0xf6b85c
+// Transverse paper folds define the breast, mantle and crown.
+for(let s of [-1,1]){
+ const p=(x,y,z)=>[s*x,y,z]
+ function loft(parent,rows){
+  let last
+  for(let [z,y,w,h,colors] of rows){
+   let ring=[[0,1],[.68,.77],[1,.17],[.89,-.48],[.55,-.86],[0,-1]].map(([a,b])=>p(w*a,y+h*b,z))
+   if(last)for(let j=0;j<5;j++)paper(parent,[[colors[j],last[j],ring[j],ring[j+1],last[j+1]]])
+   last=ring
+  }
+ }
+ loft(body,[[-.82,.21,.03,.03],[-.54,.116,.22,.252,[blue,ink,snow,snow,cream]],[-.19,.028,.298,.31,[jade,blue,snow,snow,cream]],[.23,.001,.267,.245,[blue,ink,blue,cream,snow]],[.64,.015,.146,.134,[ink,blue,ink,cream,cream]],[.94,.025,0,0,[jade,ink,ink,blue,blue]]])
+ loft(head,[[-.82,.065,0,0],[-.443,.089,.129,.094,[snow,cream,amber,0xc78544,0x573a32]],[-.32,.1,.203,.202,[red,ink,ink,snow,cream]],[-.114,.102,.233,.258,[red,blue,ink,snow,snow]],[.062,.064,.204,.215,[wine,ink,blue,snow,cream]],[.236,-.033,.114,.119,[ink,blue,ink,cream,cream]],[.274,-.066,0,0,[ink,ink,blue,cream,cream]]])
+ // Swept crest and a narrow cheek fold.
+ paper(head,[[red,p(0,.31,-.29),p(.113,.302,-.086),p(0,.563,.439)],[wine,p(.113,.302,-.086),p(.127,.248,.025),p(0,.563,.439)],[0xff5932,p(0,.361,-.116),p(.043,.353,-.086),p(0,.563,.439)],[red,p(.13,.287,-.135),p(.183,.205,-.029),p(.21,.403,.35)],[amber,p(.208,.127,-.322),p(.241,.153,-.109),p(.206,.177,.067)]])
+ const wing=group(body,.161*s,.091,-.112),tip=group(wing,1.156*s,.151,-.477),feathers=[]
+ wing.userData.flexible=tip.userData.flexible=true
+ const A=p(0,0,-.312),B=p(0,0,.65),C=p(1.156,.151,-.477),D=p(1.156,.151,.708)
+ const E=p(.475,.184,.028),F=p(1.156,.151,.114),G=p(.74,.043,.819),H=p(.36,.032,.755)
+ const V1=p(.36,.092,-.369),V2=p(.38,.108,.378),V3=p(.10,.076,.298)
+ const J=p(.77,.126,.351),L1=p(.57,.046,.794),L2=p(.94,.057,.805)
+ paper(wing,[
+  [jade,A,V1,V3],[blue,V1,E,V3],[ink,V3,E,V2],[blue,V3,V2,B],[ink,V3,B,A],
+  [snow,V1,C,E],[cream,E,C,F],[snow,E,F,J],[0xd7c8aa,J,F,D],
+  [cream,E,J,V2],[snow,V2,J,L1],[0xb5aa97,V2,L1,H],[cream,V2,H,B],
+  [0xd9cdb6,L1,J,G],[snow,G,J,L2],[0xe0d3b8,J,L2,D]
+ ])
+ const O=p(0,0,0),K=p(0,0,.591),L=p(0,0,1.185),R=p(.83,.198,.164),M=p(.88,.144,.564),U=p(.45,.025,1.17)
+ const W=p(.56,.127,.628)
+ paper(tip,[[snow,O,R,K],[cream,K,R,W],[snow,W,R,M],[0xd6c8b0,K,W,L],[snow,L,W,U],[cream,W,M,U]])
+ wings.push({s,wing,tip,feathers,hinge:[[F,K],[D,L]]})
+ const edge=[R,p(1.19,.249,.354),p(1.11,.177,.599),p(.962,.128,.807),p(.787,.081,1.003),p(.621,.056,1.119),U]
+ const pts=[[2.143,.535,1.011],[1.995,.348,1.316],[1.71,.191,1.46],[1.34,.068,1.535],[1.032,-.016,1.49],[.753,-.038,1.375]]
+ for(let i=0;i<pts.length;i++){
+  const a=edge[i],b=edge[i+1],end=p(...pts[i])
+  const ridge=end.slice(),left=a.slice(),right=b.slice()
+  feathers.push({a,b,end,rest:end.slice(),ridge,left,right,cutL:.31,cutR:.31})
+  paper(tip,[
+   [i===1?red:i%2?cream:snow,M,a,b],
+   [i<2?jade:ink,a,b,ridge],
+   [i===2?red:blue,a,ridge,left],[i===2?red:ink,left,ridge,end],
+   [i===2?wine:ink,b,right,ridge],[i===2?wine:blue,right,end,ridge]
+  ])
+  if(i)paper(tip,[[ink,a,feathers[i-1].right,left]])
+ }
+ let tail=group(body,0,0,.549);tails.push({tail,s})
+ for(let i=0;i<3;i++){
+  let a=p(.123,.014,.006),b=p(.018,.054,.017),c=p(.371-i*.124,-.023+i*.045,.856),d=p(.124-i*.059,-.048+i*.039,.87),e=p(.57-i*.25,-.158+i*.052,2.01-i*.441)
+  let mid=p(.235-i*.085,.04+i*.031,.796)
+  let top=[blue,red,ink][i],low=[ink,wine,jade][i]
+  paper(tail,[[top,a,c,mid],[low,b,mid,d],[top,a,mid,b],[low,c,e,mid],[top,mid,e,d],[low,a,d,c]])
+
+ }
+}
+
+for(const sheet of sheets.keys())crease(sheet)
+sheets.clear()
+const joint=V()
+function flexWings(w,phase,sweep,effort,beat,t){
+ const {s,wing,tip,feathers,hinge}=w
+ for(const [root,local] of hinge)joint.fromArray(local).applyQuaternion(tip.quaternion).add(tip.position).toArray(root)
+ wing.userData.fold()
+ for(let i=0;i<feathers.length;i++){
+  const f=feathers[i]
+  const flex=effort*sin(phase-1.42-i*.115)
+  f.end[1]=f.rest[1]+(.106-i*.008)*flex+.014*sin(t*3.6+i*.38)
+  f.end[2]=f.rest[2]+.065*sin(beat-.54)*effort+.08*sweep
+  f.end[0]=f.rest[0]-s*i*.017*(sweep+.42*effort*cos(phase))
+ }
+ for(const [i,f] of feathers.entries()){
+  for(let k=0;k<3;k++){
+   f.left[k]=f.a[k]*f.cutL+f.end[k]*(1-f.cutL)
+   f.right[k]=f.b[k]*f.cutR+f.end[k]*(1-f.cutR)
+   f.ridge[k]=(f.a[k]+f.b[k])*.32+f.end[k]*.36
+  }
+  // Keep a taper instead of pinching each primary down to a needle.
+  f.left[0]+=s*.035;f.right[0]-=s*.035
+  f.left[2]-=.034;f.right[2]+=.034
+  f.ridge[1]+=.047
+ }
+ tip.userData.fold()
+}
+
+// game
+function rock(parent,size,color){let o=new T.Mesh(new T.DodecahedronGeometry(size),new T.MeshStandardMaterial({color,flatShading:true}));parent.add(o);return o}
+let pebble=rock(head,.088,0x97acba);pebble.position.set(0,.027,-.757)
+let flying=false,paused=false,first=false,keys={},yaw=0,tilt=0,bank=0,t=0,beat=0,speed=16,count=0,low=0,falls=[],isles=[],notice=0
+rig.position.y=8
+const center=$('center'),msg=$('msg'),start=$('start'),state=$('state')
+const isTouch=()=>matchMedia('(pointer:coarse)').matches
+msg.textContent=isTouch()?'滑动屏幕控制飞行':'点击后锁定鼠标　·　Esc 释放'
+let hintUntil=0
+function pageMode(mode){
+ document.body.classList.remove('title','paused','flying','hide')
+ document.body.classList.add(mode)
+ $('aim').hidden=mode!=='flying'
+ center.hidden=mode==='flying'
+}
+function play(){
+ if(graphicsLost||!$('veil').hidden)return
+ if(!flying)restoreSea()
+ wakeAir();homeLook();look=null;lastPointer=null
+ hintUntil=t+(flying?1.5:7)
+ flying=true;paused=false
+ pageMode('flying')
+ $('pause').textContent='暂停'
+ lock()
+}
+function pause(){
+ if(!flying||paused)return play()
+ paused=true;hush();saveSea();pending=false;attempt++
+ if(document.pointerLockElement===canvas)document.exitPointerLock()
+ stopInput();pageMode('paused')
+ msg.textContent=isTouch()?'滑动调整取景':'拖动环视　·　右键继续'
+ start.textContent='继续飞行';start.hidden=false;fallback.hidden=!manual
+ if(manual){start.textContent='重试锁定';fallback.textContent='继续飞行'}
+ if(previewBlocked){start.hidden=true;fallback.hidden=false;fallback.textContent='继续飞行'}
+ $('pause').textContent='继续'
+}
+function view(){
+ first=!first;body.visible=!first
+ $('view').textContent=first?'第三视角':'第一视角'
+}
+function drop(){
+ if(!flying)return play()
+ if(paused||pending)return
+ if(!pebble.visible){
+  if(!falls.length)showLine('飞至 2.7 米以下，贴海掠过再衔石',2.5)
+  return
+ }
+ pebble.visible=false;low=0;nod=1
+ releaseStone()
+}
+start.onclick=()=>{manual=false;play()}
+$('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{if(e.button===0){e.preventDefault();drop()}}
+$('drop').onclick=e=>{if(e.detail===0)drop()}
+$('guideBtn').onclick=()=>toggleGuide()
+onkeydown=e=>{
+ if(!$('veil').hidden){
+  if(e.code==='Escape'||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
+  return
+ }
+ keys[e.code]=true
+ if(e.code==='Space'||e.code==='Enter')e.preventDefault()
+ if(e.repeat)return
+ if(e.code==='Enter'&&paused)play()
+ if(e.code==='Space')drop()
+ if(e.code==='KeyG')toggleGuide()
+ if(e.code==='KeyM'&&flying)openMap()
+ if(e.code==='KeyK')takePhoto()
+ if(e.code==='KeyN')toggleSound()
+ if(e.code==='KeyB')changeSky((skyMode+1)%3)
+ if(e.code==='KeyV')view()
+ if(e.code==='KeyR'){
+  const held=lens.held
+  orbit=0
+  resetLook()
+  if(held)beginLook()
+ }
+ if(e.code==='KeyP'||(e.code==='Escape'&&flying&&!paused))pause()
+ if(e.code==='KeyH'&&flying&&!paused)document.body.classList.toggle('hide')
+ if(!flying&&/^(Key[WASD]|Arrow|Enter)/.test(e.code))play()
+}
+onkeyup=e=>keys[e.code]=false
+const preferences={steerGain:100,lookGain:100}
+const prefKey='danyu.controls.1'
+try{
+ const stored=JSON.parse(localStorage.getItem(prefKey))
+ for(const key in preferences)if(Number.isFinite(stored?.[key]))preferences[key]=min(180,max(30,stored[key]))
+}catch{}
+function configure(key,value){
+ const input=$(key)
+ preferences[key]=Number(value)
+ input.value=value
+ input.nextElementSibling.textContent=value+'%'
+}
+for(const key in preferences){
+ const input=$(key)
+ configure(key,preferences[key])
+ input.oninput=()=>configure(key,input.value)
+}
+$('defaultPrefs').onclick=()=>{setQuality('auto');for(const key in preferences)configure(key,100)}
+function openPanel(){
+ if(flying&&!paused)pause()
+ $('chart').hidden=true;$('options').hidden=false
+ $('veil').hidden=false
+ $('close').focus()
+}
+function closePanel(){
+ $('veil').hidden=true;$('chart').hidden=true
+ try{localStorage.setItem(prefKey,JSON.stringify(preferences))}catch{}
+}
+$('settings').onclick=openPanel
+$('veil').onclick=e=>{if(e.target===$('veil'))closePanel()}
+$('close').onclick=$('done').onclick=closePanel
+
+// input
+const canvas=r.domElement
+
+let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
+const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
+function stopInput(){keys={};look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
+const fallback=$('fallback'),normalHint=$('hint').textContent
+let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
+let previewBlocked=false,touchInput=false,usesPromise=false
+document.addEventListener('pointerdown',e=>{touchInput=e.pointerType==='touch'},true)
+document.addEventListener('keydown',()=>{touchInput=false},true)
+function previewNotice(){
+ start.hidden=true
+ fallback.hidden=false
+ fallback.textContent='在预览中飞行'
+ msg.textContent='预览限制了鼠标锁定，请从文件夹用 Edge 或 Chrome 打开游戏'
+}
+fallback.onclick=()=>{manual=true;play()}
+function lockFailed(error){
+ if(!pending||document.pointerLockElement===canvas)return
+ pending=false
+ if(paused)return
+ console.warn('Pointer lock unavailable',error)
+ pause()
+ const detail=String(error?.message||'')
+ previewBlocked=/allow-pointer-lock|sandboxed/i.test(detail)
+ if(previewBlocked)return previewNotice()
+ if(/immediately after|cooldown/i.test(detail))msg.textContent='刚刚解锁，请稍等两秒再点重试'
+ else if(error?.name==='NotSupportedError')msg.textContent='此窗口不支持鼠标锁定，请用独立浏览器打开'
+ else if(window!==window.top)msg.textContent='嵌入窗口未能锁定，请从文件夹用浏览器打开游戏'
+ else if(!document.hasFocus())msg.textContent='请切回游戏窗口，点击重试锁定'
+ else msg.textContent='锁定失败（'+(error?.name||'pointerlockerror')+'），请点击重试'
+ msg.title=detail
+ start.textContent='重试锁定'
+ fallback.hidden=false
+}
+function lock(){
+ fallback.hidden=true
+ $('hint').textContent=manual?'移动鼠标控向　'+normalHint:normalHint
+ if(manual||touchInput||document.pointerLockElement===canvas||pending)return
+ if(previewBlocked){pause();previewNotice();return}
+ usesPromise=false
+ pending=true
+ const id=++attempt
+ if(!canvas.requestPointerLock)return lockFailed({name:'NotSupportedError'})
+ try{
+  const result=canvas.requestPointerLock()
+  usesPromise=typeof result?.catch==='function'
+  if(usesPromise)result.catch(e=>{if(id===attempt)lockFailed(e)})
+ }catch(e){lockFailed(e)}
+}
+document.addEventListener('pointerlockchange',()=>{
+ let was=locked;locked=document.pointerLockElement===canvas;document.body.classList.toggle("locked",locked)
+ if(locked){pending=false;if(paused||manual)document.exitPointerLock()}
+ if(was&&!locked&&!paused&&!manual)pause()
+})
+document.addEventListener('pointerlockerror',e=>{if(!usesPromise)lockFailed(e)})
+const sensitivity=.00185
+function turn(dx,dy){
+ dx*=preferences.steerGain/100;dy*=preferences.steerGain/100
+ yaw-=dx*sensitivity
+ tilt=max(-.97,min(.97,tilt-dy*sensitivity))
+ rollInput+=dx
+}
+// Mouse lock provides unbounded deltas. Fallback uses local coordinates and
+// resets its origin when the pointer leaves the game or crosses a menu.
+let lastPointer=null
+function mouseDelta(dx,dy){
+ if(lens.held)panLook(dx,dy)
+ else turn(dx,dy)
+}
+document.addEventListener('mousemove',e=>{
+ if(!flying||paused||pending)return
+ if(document.pointerLockElement===canvas){
+  mouseDelta(e.movementX,e.movementY)
+ }else if(manual&&e.target===canvas&&!touchInput){
+  if(lastPointer)mouseDelta(e.clientX-lastPointer.x,e.clientY-lastPointer.y)
+  lastPointer={x:e.clientX,y:e.clientY}
+ }else lastPointer=null
+})
+onblur=()=>{hush();stopInput();if(flying&&!paused&&!pending)pause()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&flying&&!paused)pause()})
+document.addEventListener('contextmenu',e=>e.preventDefault())
+document.addEventListener('mousedown',e=>{
+ if(!$('veil').hidden)return
+ if(e.button===2){
+  e.preventDefault()
+  if(flying&&!pending)pause()
+ }else if(e.button===0&&e.target===canvas&&!touchInput&&(locked||manual)){
+  beginLook()
+  lastPointer={x:e.clientX,y:e.clientY}
+ }
+})
+document.addEventListener('mouseup',e=>{if(e.button===0)endLook()})
+canvas.onwheel=e=>{
+ if(first)return
+ e.preventDefault()
+ zoom=min(2.4,max(.63,zoom*Math.exp(e.deltaY*(e.deltaMode ? .035 : .001))))
+}
+canvas.onpointerleave=()=>{lastPointer=null}
+canvas.onpointerdown=e=>{
+ if(e.button!==0)return
+ if(!flying){play();return}
+ if(!paused&&e.pointerType==='mouse'){
+  if(manual)canvas.setPointerCapture(e.pointerId)
+  else if(!locked&&!pending)lock()
+  return
+ }
+ if(look)return
+ look={id:e.pointerId,x:e.clientX,y:e.clientY}
+ canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+ if(look?.id!==e.pointerId)return
+ const dx=e.clientX-look.x,dy=e.clientY-look.y
+ if(paused||lens.held)panLook(dx,dy)
+ else turn(dx*2.65,dy*2.65)
+ look.x=e.clientX;look.y=e.clientY
+}
+function releasePointer(e){
+ if(look?.id===e.pointerId)look=null
+ if(manual&&e.pointerType==='mouse')endLook()
+}
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=releasePointer
+
+$('peek').onpointerdown=e=>{
+ e.preventDefault()
+ $('peek').setPointerCapture(e.pointerId)
+ beginLook()
+}
+$('peek').onlostpointercapture=$('peek').onpointerup=$('peek').onpointercancel=endLook
+
+// flight
+const clamp=x=>min(1,max(-1,x)),pos=rig.position
+let terrainLift=0
+function fly(dt){
+ // The terrain only adds temporary clearance. A level pass over the pines
+ // returns to the same height instead of permanently raising the flight path.
+ pos.y=max(1.55,pos.y-terrainLift)
+ terrainLift=0
+
+ let steer=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)
+ let lift=+(keys.ArrowUp||0)-(keys.ArrowDown||0)
+ if(lens.held)steer=lift=0
+ yaw-=steer*1.18*dt
+ tilt=max(-.97,min(.97,tilt+lift*dt))
+ // Blend into level flight only inside the final fraction of a second
+ // before the ceiling or water. Avoid a one-frame pitch reset at the limit.
+ speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
+ const room=tilt<0?pos.y-1.55:64-pos.y
+ const slopeLimit=Math.sqrt(max(0,room)*2.9/speed)
+ tilt=Math.sign(tilt)*min(Math.abs(tilt),slopeLimit)
+ // Banking is cosmetic. Only fresh input can rotate the flight vector.
+ const rate=steer*1.18+rollInput*sensitivity/max(.005,dt)
+ const target=Math.tanh(rate*.87)
+ // Analytical spring response keeps the roll continuous across short mouse bursts.
+ const omega=target*bank<0||Math.abs(target)>Math.abs(bank)?14:8.5
+ const offset=bank-target, velocity=rollVelocity+omega*offset, decay=exp(-omega*dt)
+ bank=target+(offset+velocity*dt)*decay
+ rollVelocity=(rollVelocity-omega*velocity*dt)*decay
+ tailBank+=(bank-tailBank)*(1-exp(-8*dt))
+ posePitch+=(tilt-posePitch)*(1-exp(-13*dt))
+ rollInput=0
+ const travel=speed*dt
+ pos.x-=sin(yaw)*cos(tilt)*travel;pos.z-=cos(yaw)*cos(tilt)*travel
+ pos.y=min(64,max(1.55,pos.y+sin(tilt)*travel))
+ if((pos.y===1.55&&tilt<0)||(pos.y===64&&tilt>0))tilt=0
+ tripDistance+=travel
+ recenterSea()
+ traceFlight()
+ arrangeReefs(dt)
+ const floor=1.55+clearance(pos.x,pos.z)
+ terrainLift=max(0,floor-pos.y)
+ pos.y+=terrainLift
+ if(!pebble.visible&&pos.y<2.7&&falls.length===0){
+  low+=dt
+  if(low>=.65){pebble.visible=true;notice=t+1.3;low=0;nod=.65}
+ }else if(!pebble.visible)low=0
+ advanceStones(dt)
+}
+
+// pose
+for(let part of [body]){
+ part.traverse(o=>{
+ if(!o.isMesh||o===pebble)return
+ o.material.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <dithering_fragment>',`
+ vec2 fiber=gl_FragCoord.xy;
+ float grain=fract(52.982*fract(dot(fiber,vec2(.06711,.0058388))));
+ gl_FragColor.rgb += (grain-.5)*.092;
+ `)
+ }
+ })
+}
+let orbit=0;let effort=.18,sweep=0,nod=0
+let last=performance.now()
+
+// camera
+// az and el are camera offsets. The flight vector never depends on either.
+const lens={held:false,home:null,distance:1}
+const wrapAngle=a=>Math.atan2(sin(a),cos(a))
+function beginLook(){
+ if(paused||pending||!flying||lens.held)return
+ lens.held=true
+ lens.home=null
+ rollInput=0
+ document.body.classList.add('observing')
+}
+function panLook(dx,dy){
+ dx*=preferences.lookGain/100;dy*=preferences.lookGain/100
+ az=wrapAngle(az-dx*.0045)
+ const pitch=first?tilt:tilt*cos(az)*(1-orbit)
+ el=max(-1.34-pitch,min(1.46-pitch,el-dy*.0039))
+}
+function endLook(){
+ if(!lens.held)return
+ lens.held=false
+ homeLook()
+}
+function homeLook(){
+ // Normalize before interpolating to avoid a long rewind after a full orbit.
+ az=wrapAngle(az)
+ const angle=Math.hypot(az,el)
+ if(angle<.0001){resetLook(false);return}
+ lens.home={a:az,b:el,elapsed:0,seconds:min(.63,.28+.115*angle)}
+ document.body.classList.add('observing')
+}
+function resetLook(resetZoom=true){
+ az=el=0
+ lens.held=false
+ lens.home=null
+ if(resetZoom)zoom=1
+ document.body.classList.remove('observing')
+}
+function advanceLens(dt){
+ const move=lens.home
+ if(move&&!paused&&!pending){
+  move.elapsed+=dt
+  const u=min(1,move.elapsed/move.seconds)
+  // Smooth speed at both ends. Re-grabbing begins from the displayed angle.
+  const remaining=(1-u)*(1-u)*(1+2*u)
+  az=move.a*remaining;el=move.b*remaining
+  if(u===1)resetLook(false)
+ }
+ lens.distance+=(zoom-lens.distance)*(1-exp(-12*dt))
+}
+function updateCamera(dt){
+ advanceLens(dt)
+ if(!paused&&!pending)orbit+=((keys.KeyC&&!first?1:0)-orbit)*(1-exp(-5*dt))
+ const angle=yaw+az+(first?0:orbit*1.38)
+ if(first){
+  cam.position.set(pos.x-.91*sin(yaw)*cos(tilt),max(1.32,pos.y+.5+.91*sin(tilt)),pos.z-.91*cos(yaw)*cos(tilt))
+  cam.rotation.set(max(-1.52,min(1.52,tilt+el)),angle,-bank*.12,'YXZ')
+ }else{
+  const radius=max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance
+  const pitch=flying?tilt*(1-orbit)*cos(az):-.212
+  const elevation=min(1.45,max(Math.asin(max(-.99,(1.38-pos.y)/radius)),.135-pitch-el))
+  const back=radius*cos(elevation)
+  cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation),pos.z+cos(angle)*back)
+  cam.position.y=max(cam.position.y,1.38+clearance(cam.position.x,cam.position.z))
+  cam.rotation.set(.135-Math.atan2(cam.position.y-pos.y,back),angle,-bank*.075,'YXZ')
+ }
+}
+
+// Capture the 3D scene alone, leaving the HUD and menus on screen.
+let photoTimer
+function takePhoto(){
+ if(!flying||pending||graphicsLost)return
+ const display=$('shutter')
+ function report(text){
+  clearTimeout(photoTimer)
+  display.textContent=text
+  display.classList.add('show')
+  photoTimer=setTimeout(()=>display.classList.remove('show'),1800)
+ }
+ // A photo should keep the display resolution even in smooth mode.
+ const current=r.getPixelRatio()
+ const capture=min(devicePixelRatio||1,2,Math.sqrt(8294400/max(1,innerWidth*innerHeight)),r.capabilities.maxTextureSize/max(1,innerWidth,innerHeight))
+ if(capture!==current)r.setPixelRatio(capture)
+ r.render(scene,cam)
+ canvas.toBlob(blob=>{
+  if(!blob)return report('无法生成画面，请重试')
+  const url=URL.createObjectURL(blob),a=document.createElement('a')
+  a.download='丹羽-'+Date.now()+'.png'
+  a.href=url
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),10000)
+  report('已生成留影')
+ },'image/png')
+ if(capture!==current){
+  r.setPixelRatio(current)
+  r.render(scene,cam)
+ }
+}
+$('photo').onclick=takePhoto
+
+// shore
+// Each impact belongs to one patch of sea. All reefs are generated locally
+// from their initial location and stone count, so revisiting costs no save mesh.
+const growRadius=24
+const reefStock=new T.MeshStandardMaterial({flatShading:true,side:T.DoubleSide,vertexColors:true,roughness:1})
+reefStock.onBeforeCompile=paperStock.onBeforeCompile
+scene.fog=new T.Fog(0x879eab,38,245)
+const nearReefs=[]
+let nearestReef=null,goal=null,guide=false,keptDistance=0,tripDistance=0
+const metersTo=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const reefSize=n=>.86+min(13,Math.pow(n-1,.76)*1.58)
+const reefHeight=n=>1.39+min(2.75,(n-1)*.29)
+const reefName=n=>n<3?'礁石':n<5?'浅滩':n<8?'新岛':'松屿'
+function seeded(seed){
+ let x=seed|0
+ return function(){x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
+}
+function reefMesh(reef){
+ const {x,z,n}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed)
+ let points=[],colors=[]
+ function face(color,a,b,c){
+  const rgb=new T.Color(color)
+  points.push(...a,...b,...c)
+  for(let j=0;j<3;j++)colors.push(rgb.r,rgb.g,rgb.b)
+ }
+ function shell(bottom,top,tints){
+  for(let i=0;i<bottom.length;i++){
+   let j=(i+1)%bottom.length
+   let tint=()=>tints[Math.floor(rnd()*tints.length)]
+   face(tint(),bottom[i],top[i],bottom[j])
+   face(tint(),bottom[j],top[i],top[j])
+  }
+ }
+ function shelf(cx,cz,r,y,steps,bias){
+  const base=[],low=[],high=[],cap=[]
+  for(let i=0;i<steps;i++){
+   const a=(i+.28*rnd())*2*PI/steps
+   const l=(.8+.42*rnd())*r,u=sin(a)*l,v=cos(a)*l*.79
+   const mid=.34+rnd()*.31
+   base.push([cx+u*1.34,-1.44,cz+v*1.34])
+   low.push([cx+u,.2*y+rnd()*.22,cz+v])
+   high.push([cx+u*mid,(.67+rnd()*.26)*y,cz+v*mid])
+   cap.push([cx+u*.235,(.94+.05*rnd())*y,cz+v*.235])
+  }
+  const cliff=[0x283e50,0x475e6a,0x374f60,0x22394a,0x4c6875]
+  shell(base,low,cliff)
+  shell(low,high,[0x526875,0x52626c,0x344857,0x657681,0x829098])
+  shell(high,cap,bias?[0x637b76,0x597674,0x708884,0x96a093]:[0x81929a,0xabb1b0,0x647983])
+  for(let i=0;i<steps;i++)face(bias?0x8a9b84:0xabb5b6,[cx,y,cz],cap[i],cap[(i+1)%steps])
+ }
+ shelf(0,0,rad,h,n===1?6:13,n>=4)
+ for(let i=0;i<min(14,n*2);i++){
+  let a=rnd()*PI*2,l=rad*(.83+.6*rnd())
+  shelf(l*sin(a),.8*l*cos(a),(.12+rnd()*.26)*rad,h*(.19+.43*rnd()),5,false)
+ }
+ // A wind-bent tree grows in folded fans, facing the prevailing east wind.
+ function pine(x,y,z,s){
+  const at=(a,b,c)=>[x+a*s,y+b*s,z+c*s]
+  function branch(a,b,w,v){
+   let A=[],B=[]
+   for(let j=0;j<5;j++){
+    let sn=sin(j*1.257),cs=cos(j*1.257)
+    A.push([a[0]+sn*w*s,a[1],a[2]+cs*w*s])
+    B.push([b[0]+sn*v*s,b[1],b[2]+cs*v*s])
+   }
+   shell(A,B,[0x372f35,0x494142,0x61524a])
+  }
+  function tuft(u,v,w,width){
+   let rim=[],tips=[]
+   for(let j=0;j<9;j++){
+    let a=j*PI*2/9,l=(.67+.45*rnd())*width
+    rim.push(at(u+l*cos(a),v+(.04+.08*rnd())*width,w+l*.64*sin(a)))
+    tips.push(at(u+l*.33*cos(a)+.09,v+(.29+.24*rnd())*width,w+l*.32*sin(a)))
+   }
+   shell(rim,tips,[0x316566,0x2a5858,0x3d716b,0x486f65])
+   for(let j=0;j<9;j++){
+    face(j%2?0x698d76:0x527761,tips[j],tips[(j+1)%9],at(u+.12,v+width*.48,w))
+    face(j%2?0x143f44:0x204b49,rim[j],rim[(j+1)%9],at(u,v-.11,w))
+   }
+  }
+  const trunk=[at(0,-.3,0),at(.03,.59,.07),at(-.34,.96,.12),at(-.29,1.38,.1),at(-.83,1.84,.04)]
+  for(let i=0;i<4;i++)branch(trunk[i],trunk[i+1],.117-i*.022,.093-i*.022)
+  for(const [i,u,v,w,width] of [[1,.54,.93,-.34,.58],[2,-.97,1.08,.32,.78],[3,.15,1.54,.22,.51],[3,-.74,1.52,-.4,.6],[4,-.85,1.84,.05,.83]]){
+   branch(trunk[i],at(u,v+.06,w),.055,.02)
+   tuft(u,v,w,width)
+  }
+ }
+ if(n>=5)pine(0,h-.08,0,min(2.27,.51+(n-5)*.324))
+ if(n>=12)pine(rad*.37,h*.72,.49,1.1)
+ if(n>=16)pine(-rad*.36,h*.78,-1.18,.74)
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geo.computeVertexNormals()
+ const mesh=new T.Mesh(geo,reefStock)
+ mesh.position.set(x,0,z);mesh.rotation.y=reef.seed*.0001
+ scene.add(mesh)
+ return mesh
+}
+function impact(point){
+ count++
+ let reef=null,best=growRadius
+ for(const island of isles){
+  const distance=metersTo(point,island)
+  if(distance<best){reef=island;best=distance}
+ }
+ if(!reef){
+  reef={x:point.x,z:point.z,n:0,seed:(Math.floor(point.x*271)+Math.floor(point.z*83)+count*991)|0}
+  isles.push(reef)
+ }
+ reef.n++
+ reef.time=t
+ if(reef.mesh){scene.remove(reef.mesh);reef.mesh.geometry.dispose()}
+ reef.mesh=reefMesh(reef)
+ reef.mesh.scale.setScalar(reef.n===1?.02:max(.5,reefSize(reef.n-1)/reefSize(reef.n)))
+ if(!goal||!guide)goal=reef
+ splashAt(point)
+ reefChanged(reef)
+}
+function arrangeReefs(dt){
+ nearReefs.length=0
+ nearestReef=null
+ let distance=Infinity
+ for(const reef of isles){
+  const d=metersTo(pos,reef)
+  if(d<distance){nearestReef=reef;distance=d}
+  if(d>280){
+   if(reef.mesh){scene.remove(reef.mesh);reef.mesh.geometry.dispose();reef.mesh=null}
+   continue
+  }
+  if(!reef.mesh)reef.mesh=reefMesh(reef)
+  const scale=reef.mesh.scale.x
+  if(scale<1)reef.mesh.scale.setScalar(scale>.999?1:scale+(1-scale)*(1-exp(-dt*4)))
+  if(d<60)nearReefs.push(reef)
+ }
+}
+function clearance(x,z){
+ let h=0
+ for(const reef of nearReefs){
+  let r=reefSize(reef.n),l=Math.hypot(reef.x-x,reef.z-z)
+  let top=reefHeight(reef.n)+(reef.n>=5?min(5.4,1.2+(reef.n-5)*.78):0)
+  let q=min(1,max(0,(l-r*.25)/(6+r*1.2+top)))
+  h=max(h,top*(1-q*q*(3-2*q))*reef.mesh.scale.x)
+ }
+ return h
+}
+
+// water
+// The same wave field as the sea shader, sampled for stone impacts.
+function swell(x,z,clock=t){
+ const phase=uniforms.swellShift.value
+ return .58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
+  +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w)
+}
+const sprayShape=new T.OctahedronGeometry(1)
+const sprayPaper=new T.MeshBasicMaterial({color:0xd8eaf0,transparent:true,opacity:.87,depthWrite:false})
+const spray=new T.InstancedMesh(sprayShape,sprayPaper,144)
+spray.frustumCulled=false
+spray.count=0
+scene.add(spray)
+const bits=[],dropTransform=new T.Object3D()
+let rippleTime=-10
+function sprayBit(x,y,z,vx,vy,vz,size,life){
+ if(bits.length>=144)bits.shift()
+ bits.push({x,y,z,vx,vy,vz,size,life,start:t})
+}
+function splashAt(point){
+ if(liveSound){
+  const dx=point.x-pos.x,dz=point.z-pos.z,dist=Math.hypot(dx,dz,pos.y)
+  acoustics.splash(dist,(dx*cos(yaw+az)-dz*sin(yaw+az))/max(1,dist))
+ }
+ rippleTime=t
+ uniforms.ripple.value.set(point.x,point.z,0,1)
+ for(let i=0;i<44;i++){
+  const angle=2*PI*i/44,r=1+Math.random()*4
+  sprayBit(point.x,max(.13,point.y),point.z,sin(angle)*r,3+Math.random()*6,cos(angle)*r,.04+.08*Math.random(),.56+Math.random()*.65)
+ }
+}
+function waterEffects(dt){
+ const u=uniforms.ripple.value,age=t-rippleTime
+ u.z=Math.sqrt(max(0,age))*6.25
+ u.w=max(0,1-age*.45)
+ if(pos.y<2.8&&speed>7&&Math.random()<dt*(2.8-pos.y)*max(20,speed*2)){
+  for(const s of [-1,1]){
+   const spread=(.82+Math.random()*.73)*s
+   const x=pos.x+spread*cos(yaw)+sin(yaw),z=pos.z-spread*sin(yaw)+cos(yaw)
+   sprayBit(x,swell(x,z)+.24,z,spread*cos(yaw),1.3+Math.random()*2,-spread*sin(yaw),.018+.02*Math.random(),.45)
+  }
+ }
+ let idx=0
+ for(let i=bits.length-1;i>=0;i--){
+  const b=bits[i],a=t-b.start
+  if(a>b.life){bits.splice(i,1);continue}
+  const scale=b.size*(1-a/b.life)
+  dropTransform.position.set(b.x+b.vx*a,b.y+b.vy*a-7*a*a,b.z+b.vz*a)
+  dropTransform.scale.set(scale,scale*(1.25+max(0,b.vy-14*a)*.49),scale)
+  dropTransform.rotation.set(b.vz*.17,a*6,-b.vx*.17)
+  dropTransform.updateMatrix()
+  spray.setMatrixAt(idx++,dropTransform.matrix)
+ }
+ spray.count=idx
+ spray.visible=idx>0
+ if(idx)spray.instanceMatrix.needsUpdate=true
+}
+// Compute one ballistic arc for both the range cue and the actual stone.
+// Search only while the arc is low enough to touch a crest. The contact
+// time is independent of the rendering rate, including during a fast dive.
+const launchVelocity=V()
+function castStone(origin,v){
+ const forward=speed*cos(tilt)+13
+ v.set(-sin(yaw)*forward,.75+speed*sin(tilt)*.54,-cos(yaw)*forward)
+ const eta=h=>(v.y+Math.sqrt(max(0,v.y*v.y+28*(origin.y-h))))/14
+ const end=eta(0)
+ const above=s=>origin.y+s*(v.y-7*s)>max(0,swell(origin.x+v.x*s,origin.z+v.z*s,t+s))
+ let lo=origin.y<1.16?0:max(0,eta(1.16))
+ if(!above(lo))return lo
+ while(lo<end){
+  let hi=min(end,lo+.01)
+  if(!above(hi)){
+   for(let j=0;j<9;j++){
+    const mid=(lo+hi)/2
+    if(above(mid))lo=mid
+    else hi=mid
+   }
+   return hi
+  }
+  lo=hi
+ }
+ return end
+}
+function releaseStone(){
+ const o=rock(scene,.218,0xaba698)
+ pebble.getWorldPosition(o.position)
+ const v=V(),left=castStone(o.position,v)
+ falls.push({o,v,left})
+}
+function advanceStones(dt){
+ for(let i=falls.length-1;i>=0;i--){
+  const {o,v,left}=falls[i]
+  const p=o.position,step=min(left,dt)
+  p.addScaledVector(v,step)
+  p.y-=7*step*step
+  v.y-=14*step
+  o.rotation.x+=step*6
+  falls[i].left-=step
+  if(left<=dt){
+   impact(p)
+   scene.remove(o);o.geometry.dispose();o.material.dispose()
+   falls.splice(i,1)
+  }
+ }
+ waterEffects(dt)
+}
+
+// voyage
+// Local free-flight progress. Never overwrite a save just for viewing the title.
+const saveKey='danyu.reef.1'
+let saved=null,maySave=true
+function readVoyage(raw){
+ if(!raw||raw.length>2000000)return null
+ try{
+  const v=JSON.parse(raw)
+  if(v?.version!==1||!Array.isArray(v.reefs)||!v.reefs.length||v.reefs.length>12000)return null
+  if(!Number.isSafeInteger(v.last)||v.last<0||v.last>=v.reefs.length)return null
+  if(!Number.isSafeInteger(v.distance)||v.distance<0)return null
+  const cells=new Map()
+  for(const row of v.reefs){
+   if(!Array.isArray(row)||row.length!==4||!row.every(Number.isFinite))return null
+   const [x,z,n,seed]=row
+   if(Math.abs(x)>1e9||Math.abs(z)>1e9||n<1||n>1e8||!Number.isInteger(n)||seed!==(seed|0))return null
+   // Reject physically impossible clusters before creating any meshes.
+   const key=Math.floor(x/16)+','+Math.floor(z/16)
+   if(cells.has(key))return null
+   cells.set(key,true)
+  }
+  return {version:1,reefs:v.reefs,last:v.last,distance:v.distance}
+ }catch{return null}
+}
+let lastWritten=null
+function loadSea(){
+ try{
+  lastWritten=localStorage.getItem(saveKey)
+  return readVoyage(lastWritten)
+ }catch{return null}
+}
+function voyageText(){
+ return JSON.stringify({
+  version:1,reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+ })
+}
+function saveSea(){
+ if(!maySave||!isles.length)return
+ try{
+  if(localStorage.getItem(saveKey)!==lastWritten){
+   maySave=false
+   showLine('另一窗口已更新进度。本次可从海图单独导出。',6)
+   return
+  }
+  const next=voyageText()
+  if(next!==lastWritten)localStorage.setItem(saveKey,next)
+  lastWritten=next
+ }catch{
+  maySave=false
+  showLine('此窗口无法自动保存，可从海图导出进度',5)
+ }
+}
+function restoreSea(){
+ if(!saved)return
+ for(const [x,z,n,seed] of saved.reefs){
+  isles.push({x,z,n,seed,time:-10});count+=n
+ }
+ keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
+ goal=isles[saved.last]||isles[isles.length-1]
+ guide=false
+ // Approach the most recent reef from open water, with room to see it.
+ pos.set(goal.x,10,goal.z+85)
+ yaw=tilt=0
+ arrangeReefs(0)
+ saved=null
+}
+function showLine(text,duration=3.4){
+ $('line').textContent=text
+ $('line').classList.add('show')
+ lineEnd=t+duration
+}
+let lineEnd=0
+function reefChanged(reef){
+ if(count===1)showLine(isTouch()?'第一颗石落入东海　·　轻触「寻礁」':'第一颗石落入东海　·　按 G 寻回',5)
+ else if(reef.n===3)showLine('积石成滩　·　再投两石，静候新芽',4)
+ else if(reef.n===5)showLine('海上，第一抹青',4)
+ else if(reef.n===8)showLine('松立潮间',4)
+ else if(reef.n===2)showLine('礁石渐长　·　再投一石成滩')
+ else if(reef.n>2)showLine(reefName(reef.n)+'　·　'+reef.n+' 石',1.8)
+ saveSea()
+}
+function toggleGuide(){
+ if(!flying||pending)return
+ if(!goal){showLine(isTouch()?'轻触「投石」，投下第一颗石':'先按空格，投下一颗石');return}
+ guide=!guide
+ $('guideBtn').textContent=guide?'收起航标':'寻礁'
+ if(guide)showLine('循白菱返航　·　落在礁石周围 24 米内可筑岛',4.4)
+ else showLine('已收起航标',1.6)
+}
+// Predict a drop with the same muzzle height, lift and horizontal speed as flight.
+const forecast=V(),projected=V(),beacon=$('beacon')
+function inRange(){
+ if(!pebble.visible||!goal)return false
+ pebble.getWorldPosition(forecast)
+ const seconds=castStone(forecast,launchVelocity)
+ forecast.addScaledVector(launchVelocity,seconds)
+ const distance=metersTo(goal,forecast)
+ if(distance>=growRadius)return false
+ // Overlapping target circles award a stone to the closest reef.
+ for(const reef of isles)if(reef!==goal&&metersTo(reef,forecast)<distance)return false
+ return true
+}
+function plotGoal(){
+ const hidden=!flying||paused||pending||!goal||!guide||lens.held||!!lens.home
+ beacon.hidden=hidden
+ if(hidden)return
+ const d=metersTo(pos,goal)
+ cam.updateMatrixWorld()
+ projected.set(goal.x,reefHeight(goal.n)+1.35,goal.z).applyMatrix4(cam.matrixWorldInverse)
+ const z=-projected.z
+ let px=projected.x*cam.projectionMatrix.elements[0],py=-projected.y*cam.projectionMatrix.elements[5]
+ const limitX=min(.86,1-138/innerWidth),limitY=.63
+ const behind=z<=0
+ if(behind){
+  px=px<0?-1:1;py=0
+ }
+ const edge=max(Math.abs(px)/limitX,Math.abs(py)/limitY)
+ const scale=max(edge,z,.00001)
+ const outside=behind||edge>z
+ beacon.style.left=(50+50*px/scale)+'%'
+ let top=50+50*py/scale
+ if(!first&&!outside&&Math.abs(px/scale)<.29&&top>48&&top<81)top=47
+ beacon.style.top=top+'%'
+ beacon.classList.toggle('edge',outside)
+ beacon.style.setProperty('--angle',Math.atan2(py,px*cam.aspect)+'rad')
+ const aim=inRange()
+ beacon.classList.toggle('in-range',aim)
+ const info=aim?'可投石':reefName(goal.n)+' · '+(d>999?(d/1000).toFixed(1)+' km':Math.round(d)+' m')
+ if($('range').textContent!==info)$('range').textContent=info
+}
+function hud(){
+ plotGoal()
+ if(t>lineEnd)$('line').classList.remove('show')
+ const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low/.65)+'%':'贴海衔石'))
+ function label(id,value){
+  const node=$(id)
+  if(node.textContent!==value)node.textContent=value
+ }
+ label('carry',status)
+ label('total','已投 '+count+' 石')
+ label('height',String(Math.round(pos.y)))
+ label('velocity',String(Math.round(speed)))
+ $('stoneHUD').classList.toggle('empty',!pebble.visible)
+ $('hint').classList.toggle('faded',flying&&t>hintUntil)
+ $('guideBtn').hidden=!goal||!flying
+ label('guideBtn',guide?'收起航标':'寻礁')
+}
+saved=loadSea()
+if(saved)msg.textContent='从上次筑起的礁石附近出发'
+window.addEventListener('pagehide',saveSea)
+
+// weather
+// The sky surrounds the camera. Flakes are placed in world space, so looking
+// around never rotates snowfall, and flying faster creates real parallax.
+const weatherNames=['寒昼','飞雪','月夜']
+let skyMode=0
+const weatherKey='danyu.sky.1'
+const colorNoon=new T.Color(0xf4faff),colorMoon=new T.Color(0xa2cbff)
+const colorDayFog=new T.Color(0x879eab),colorNightFog=new T.Color(0x2a455c),colorSnowFog=new T.Color(0xaabcc7)
+const skyButtons=[...document.querySelectorAll('[data-sky]')]
+function changeSky(id,initial=false){
+ skyMode=weatherNames[id]?Number(id):0
+ for(const b of skyButtons)b.setAttribute('aria-pressed',Number(b.dataset.sky)===skyMode)
+ if(initial){
+  uniforms.air.value.set(+(skyMode===2),+(skyMode===1))
+ }else{
+  try{localStorage.setItem(weatherKey,String(skyMode))}catch{}
+  if(flying&&!paused)showLine(weatherNames[skyMode],1.8)
+ }
+}
+for(const b of skyButtons)b.onclick=()=>changeSky(+b.dataset.sky)
+try{changeSky(+localStorage.getItem(weatherKey),true)}catch{changeSky(0,true)}
+function fallingPaper(){
+ const n=2850,geo=new T.BufferGeometry(),corners=[],drift=[],centers=[],rnd=seeded(987)
+ for(let i=0;i<n;i++){
+  const x=rnd(),y=rnd(),z=rnd(),q=rnd()
+  for(const [u,v] of [[-.68,0],[0,1.14],[.77,0],[.77,0],[0,-1.21],[-.68,0]]){
+   centers.push(x,y,z);corners.push(u,v);drift.push(q)
+  }
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(centers,3))
+ geo.setAttribute('wind',new T.Float32BufferAttribute(drift,1))
+ geo.setAttribute('corner',new T.Float32BufferAttribute(corners,2))
+ const sheet=new T.Mesh(geo,new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
+ vertexShader:`
+ uniform float t;
+ uniform vec2 air;uniform vec4 seaOffset;
+ attribute float wind;
+ attribute vec2 corner;
+ varying float alpha;
+ void main(){
+  float s=t*(1.6+1.4*wind)+63.*wind;
+  vec3 gust=vec3(.89*t+.31*cos(s),-(1.7+1.06*wind)*t,.25*sin(.61*s)+.72*t);
+  float side=39.;
+  vec3 local=(fract(position+(gust-cameraPosition-vec3(seaOffset.x,0.,seaOffset.y))/side)-.5)*side;
+  float d=length(local);
+  float sz=.012+.041*wind;
+  float a=s*.78;
+  vec2 uv=mat2(cos(a),sin(a),-sin(a),cos(a))*corner;
+  vec4 eye=viewMatrix*vec4(cameraPosition+local,1.);
+  eye.xy+=uv*sz;
+  alpha=air.y*(.37+.51*wind)*smoothstep(.95,3.,d)*(1.-smoothstep(11.,19.,d))*smoothstep(0.,.46,local.y+cameraPosition.y);
+  gl_Position=projectionMatrix*eye;
+ }`,
+ fragmentShader:`varying float alpha;void main(){gl_FragColor=vec4(.94,.977,1.,alpha);}`}))
+ sheet.frustumCulled=false;sheet.renderOrder=3;scene.add(sheet)
+ return sheet
+}
+const snowflakes=fallingPaper()
+function weather(dt){
+ const air=uniforms.air.value
+ air.x+=((skyMode===2?1:0)-air.x)*(1-exp(-2.1*dt))
+ air.y+=((skyMode===1?1:0)-air.y)*(1-exp(-2.1*dt))
+ snowflakes.visible=air.y>.005
+ ambient.intensity=1.86-.88*air.x+.18*air.y
+ light.intensity=2.3-1.09*air.x-.72*air.y
+ light.color.copy(colorNoon).lerp(colorMoon,air.x)
+ scene.fog.color.copy(colorDayFog).lerp(colorNightFog,air.x).lerp(colorSnowFog,air.y)
+ scene.fog.far=245-115*air.y
+}
+
+// air
+// Continuous air, surf and paper rustle. All sources are noise filtered by
+// the current motion, with no external files, pitches or music.
+let acoustics=null,liveSound=false
+function makeAir(ctx,destination){
+ const mix=ctx.createGain(),limit=ctx.createDynamicsCompressor()
+ limit.threshold.value=-14;limit.ratio.value=5;limit.attack.value=.004;limit.release.value=.18
+ mix.gain.value=0
+ mix.connect(limit);limit.connect(destination)
+ const bed=ctx.createBuffer(2,Math.round(ctx.sampleRate*7.31),ctx.sampleRate)
+ const rnd=seeded(16601)
+ for(let ch=0;ch<2;ch++){
+  const side=bed.getChannelData(ch)
+  for(let i=0;i<side.length;i++)side[i]=rnd()*2-1
+ }
+ function layer(low,high,at){
+  const source=ctx.createBufferSource(),floor=ctx.createBiquadFilter(),roof=ctx.createBiquadFilter(),level=ctx.createGain(),pan=ctx.createStereoPanner()
+  source.buffer=bed;source.loop=true
+  floor.type='highpass';floor.frequency.value=low;floor.Q.value=.53
+  roof.type='lowpass';roof.frequency.value=high;roof.Q.value=.58
+  level.gain.value=0
+  source.connect(floor);floor.connect(roof);roof.connect(level);level.connect(pan);pan.connect(mix)
+  source.start(0,at)
+  return {volume:level.gain,cutoff:roof.frequency,pan:pan.pan}
+ }
+ const wind=layer(42,460,.2),air=layer(370,1600,1.3),surf=layer(135,2600,3.1),wing=layer(97,620,4.6),hiss=layer(1200,5500,2.2)
+ function set(param,value,when,tau=.084){param.setTargetAtTime(value,when,tau)}
+ function level(value,at=ctx.currentTime){set(mix.gain,value,at,.044)}
+ function motion(clock,velocity,altitude,roll,strength,phase,viewAngle,snow,at=ctx.currentTime){
+  const speedPart=min(1,velocity/36),near=Math.exp(-max(0,altitude-1.5)*.23)
+  const gust=.92+.12*sin(.83*clock)+.078*sin(2.418*clock+.44)
+  const breaker=.46+.54*(.5+.5*sin(clock*.985+.64*sin(clock*.8)))
+  const side=Math.sin(viewAngle)*.43
+  set(wind.volume,(.25+.35*speedPart)*gust,at,.15)
+  set(wind.cutoff,198+445*speedPart+150*Math.abs(roll),at)
+  set(air.volume,(.025+.112*speedPart*speedPart+.033*Math.abs(roll))*(1+snow*.15)*gust,at)
+  set(air.pan,roll*.24+side,at)
+  set(air.cutoff,945+speedPart*1680,at)
+  set(surf.volume,(.093+near*.198)*breaker,at,.18)
+  set(surf.cutoff,600+near*1390+breaker*370,at,.25)
+  set(surf.pan,-.22*sin(clock*.41),at,.2)
+  const down=Math.pow(max(0,-cos(phase-.18)),2)
+  set(wing.volume,strength*(.05+.43*down),at,.034)
+  set(wing.cutoff,510+1210*down,at,.052)
+  set(wing.pan,-side*.73,at)
+  set(hiss.volume,near*speedPart*.045+.024*strength*down,at,.064)
+ }
+ function splash(distance,pan=0,at=ctx.currentTime){
+  const weight=min(1,26/max(10,distance))
+  for(let [offset,high,low,length,volume] of [[0,830,120,.21,1.25],[.034,4800,710,.54,.38],[.15,2150,120,.72,.31],[.38,3350,870,.43,.071]]){
+   const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter(),amp=ctx.createGain(),p=ctx.createStereoPanner()
+   s.buffer=bed
+   p.pan.value=clamp(pan)
+   hp.type='highpass';hp.frequency.value=low
+   f.type='lowpass';f.Q.value=.6
+   const hit=at+offset
+   f.frequency.setValueAtTime(high,hit);f.frequency.exponentialRampToValueAtTime(high*.37,hit+length)
+   amp.gain.setValueAtTime(0,hit);amp.gain.linearRampToValueAtTime(volume*weight,hit+.014)
+   amp.gain.exponentialRampToValueAtTime(.00001,hit+length)
+   s.connect(hp);hp.connect(f);f.connect(amp);amp.connect(p);p.connect(mix)
+   s.start(hit,rnd()*4,length)
+  }
+ }
+ return {ctx,motion,splash,level}
+}
+function hush(){
+ if(acoustics)acoustics.level(0)
+}
+function wakeAir(){
+ if(!liveSound)return
+ acoustics.ctx.resume().catch(()=>{})
+ acoustics.level(.62)
+}
+function toggleSound(){
+ if(!acoustics){
+  try{
+   const ctx=new AudioContext()
+   acoustics=makeAir(ctx,ctx.destination)
+  }catch{
+   $('sound').disabled=true
+   $('sound').title='此浏览器未提供环境声'
+   return
+  }
+ }
+ liveSound=!liveSound
+ $('sound').setAttribute('aria-pressed',liveSound)
+ $('sound').title=liveSound?'关闭环境声 (N)':'开启环境声 (N)'
+ if(liveSound){
+  wakeAir()
+  if(paused)acoustics.motion(t,speed,pos.y,bank,0,beat,az,uniforms.air.value.y)
+ }else hush()
+}
+$('sound').onclick=toggleSound
+
+// chart
+const logPath=[],chartEl=$('track')
+const chartView={x:0,z:0,scale:1,chosen:null,drag:null,visible:[]}
+function traceFlight(){
+ if(logPath.length&&metersTo(logPath[logPath.length-1],pos)<4)return
+ if(logPath.length>=1000)logPath.shift()
+ logPath.push({x:pos.x,z:pos.z})
+}
+function distanceText(d){
+ return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
+}
+function fitChart(all){
+ const points=all?[...isles,...logPath]:[chartView.chosen]
+ let x0=pos.x,x1=pos.x,z0=pos.z,z1=pos.z
+ for(const v of points){
+  if(!v)continue
+  x0=min(x0,v.x);x1=max(x1,v.x)
+  z0=min(z0,v.z);z1=max(z1,v.z)
+ }
+ const selected=chartView.chosen
+ if(selected){
+  x0=min(x0,selected.x-growRadius);x1=max(x1,selected.x+growRadius)
+  z0=min(z0,selected.z-growRadius);z1=max(z1,selected.z+growRadius)
+ }
+ chartView.x=(x0+x1)/2;chartView.z=(z0+z1)/2
+ chartView.scale=max(.000001,min((chartEl.clientWidth-94)/max(100,x1-x0),(chartEl.clientHeight-94)/max(83,z1-z0)))
+ drawChart()
+}
+function drawChart(){
+ if($('chart').hidden)return
+ const w=chartEl.clientWidth,h=chartEl.clientHeight
+ if(!w||!h)return
+ const {scale,chosen}=chartView
+ const X=x=>w*.5+(x-chartView.x)*scale,Z=z=>h*.5-8+(z-chartView.z)*scale
+ const x=X(pos.x),z=Z(pos.z)
+ const spacing=Math.pow(10,Math.floor(Math.log10(92/scale)))
+ const meters=spacing*([5,2,1].find(n=>spacing*n*scale<96)||1)
+ const span=meters*scale
+ const path=logPath.map(p=>X(p.x).toFixed(1)+','+Z(p.z).toFixed(1)).join(' ')
+ const track=[`<defs><pattern id="seaGrid" width="${span}" height="${span}" x="${x%span}" y="${z%span}" patternUnits="userSpaceOnUse"><path d="M0 ${span}V0H${span}" stroke="#bed6e5" stroke-opacity=".15" fill="none"/></pattern></defs>
+ <rect width="${w}" height="${h}" fill="url(#seaGrid)"/>
+ <circle r="${span*2}" cx="${x}" cy="${z}" fill="none" stroke="#b3d1de" stroke-opacity=".21"/>
+ <polyline points="${path} ${x},${z}" stroke="#d7e9ef" stroke-linecap="round" stroke-width="1.5" stroke-opacity=".67" stroke-dasharray="3 6" fill="none"/>`]
+ if(chosen){
+  const cx=X(chosen.x),cz=Z(chosen.z)
+  track.push(`<path d="M${x} ${z}L${cx} ${cz}" stroke="#ffebba" stroke-opacity=".55" stroke-dasharray="6 5"/>
+  <circle cx="${cx}" cy="${cz}" r="${max(11,scale*growRadius)}" fill="#fcedbc09" stroke="#ecd8a7" stroke-dasharray="3 4" stroke-opacity=".65"/>`)
+ }
+ chartView.visible=[]
+ for(let i=0;i<isles.length;i++){
+  const island=isles[i],u=X(island.x),v=Z(island.z)
+  if(u<-22||u>w+22||v<-22||v>h+22)continue
+  const selected=chosen===island,shade=selected?'#ffeab0':island.n>=5?'#8bbfad':'#a1b9c4'
+  const radius=min(18,max(4+Math.sqrt(island.n),reefSize(island.n)*scale))
+  chartView.visible.push({u,v,island,radius})
+  track.push(`<g transform="translate(${u} ${v})" style="cursor:pointer">
+   <circle r="${radius+2}" fill="#1c3549" stroke="${shade}" stroke-width="${selected?2:1}"/>
+   <path transform="scale(${radius*.1})" d="M-8 3L-2 -5L1 -1L5 -6L9 4L2 6Z" fill="${shade}"/>
+   <circle r="16" fill="transparent"/></g>`)
+ }
+ track.push(`<g transform="translate(${x} ${z}) rotate(${-yaw*180/PI})"><path d="M0 -13 L10 9 L0 5 L-10 9 Z" stroke="#ffcbb2" fill="#eb5a40"/><path d="M0 -12L0 5L-10 9Z" fill="#9f3030"/></g>
+ <g transform="translate(25 34)"><path d="M0 -12L6 4L0 1L-6 4Z" fill="#c4d9de"/><text x="0" y="-16" text-anchor="middle">北</text></g>
+ <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${distanceText(meters)}</text>`)
+ chartEl.setAttribute('viewBox','0 0 '+w+' '+h)
+ chartEl.innerHTML=track.join('')
+ $('summary').textContent=distanceText(keptDistance+tripDistance)+'　·　'+count+' 石　·　'+isles.length+' 处'
+ $('waypoints').hidden=!isles.length
+ $('previous').hidden=$('next').hidden=isles.length<2
+ if(chosen){
+  const n=chosen.n
+  const progress=n<3?'再投 '+(3-n)+' 石成滩':n<5?'再投 '+(5-n)+' 石生芽':n<8?'再投 '+(8-n)+' 石成松':'松已成荫'
+  $('siteTitle').textContent=reefName(n)+' '+String(isles.indexOf(chosen)+1).padStart(2,'0')+'　·　'+distanceText(metersTo(chosen,pos))
+  $('siteText').textContent='已投 '+n+' 石　·　'+progress
+  $('mark').textContent=chosen===goal&&guide?'收起航标':'设为航标'
+ }else{
+  $('siteTitle').textContent='海上尚无岛礁'
+  $('siteText').textContent='飞行时投下一颗石，它的位置会记在海图上。'
+ }
+}
+function openMap(){
+ if(pending||!flying)return
+ if(!paused)pause()
+ $('veil').hidden=false;$('options').hidden=true;$('chart').hidden=false
+ syncArchive()
+ chartView.chosen=goal||nearestReef
+ $('foldMap').focus()
+ fitChart(true)
+}
+function chooseReef(direction){
+ const n=isles.length
+ if(!n)return
+ chartView.chosen=isles[(isles.indexOf(chartView.chosen)+n+direction)%n]
+ fitChart(false)
+}
+function magnifyChart(multiplier,x=0,y=0){
+ const start=chartView.scale
+ chartView.scale=max(.000001,min(8,start*multiplier))
+ chartView.x+=x*(1/start-1/chartView.scale)
+ chartView.z+=y*(1/start-1/chartView.scale)
+ drawChart()
+}
+chartEl.onwheel=e=>{
+ e.preventDefault()
+ const box=chartEl.getBoundingClientRect()
+ magnifyChart(Math.exp(-clamp(e.deltaY/100)*.24),e.clientX-box.left-box.width/2,e.clientY-box.top-box.height/2+8)
+}
+chartEl.onpointerdown=e=>{
+ if(e.button!==0)return
+ chartView.drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:chartView.x,cz:chartView.z}
+ chartEl.setPointerCapture(e.pointerId)
+}
+chartEl.onpointermove=e=>{
+ const d=chartView.drag
+ if(d?.id!==e.pointerId)return
+ chartView.x=d.cx-(e.clientX-d.x)/chartView.scale
+ chartView.z=d.cz-(e.clientY-d.y)/chartView.scale
+ drawChart()
+}
+chartEl.onpointerup=e=>{
+ const d=chartView.drag
+ if(d?.id!==e.pointerId)return
+ chartView.drag=null
+ if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>7)return
+ const b=chartEl.getBoundingClientRect()
+ let closest=Infinity
+ for(const v of chartView.visible){
+  const r=Math.hypot(e.clientX-b.left-v.u,e.clientY-b.top-v.v)
+  if(r<=max(18,v.radius)&&r<closest){closest=r;chartView.chosen=v.island}
+ }
+ drawChart()
+}
+chartEl.onpointercancel=()=>chartView.drag=null
+$('mapBtn').onclick=openMap
+$('nearMap').onclick=()=>magnifyChart(1.55)
+$('farMap').onclick=()=>magnifyChart(1/1.55)
+$('whole').onclick=()=>fitChart(true)
+$('previous').onclick=()=>chooseReef(-1)
+$('next').onclick=()=>chooseReef(1)
+$('mark').onclick=()=>{
+ if(!chartView.chosen)return
+ const off=guide&&chartView.chosen===goal
+ goal=chartView.chosen
+ guide=off
+ toggleGuide()
+ saveSea()
+ closePanel()
+ msg.textContent=guide?'航标已设　·　靠近后按提示投石':'航标已收起'
+}
+$('foldMap').onclick=closePanel
+window.addEventListener('resize',drawChart)
+
+// archive
+// A backup transfers islands between file paths/browsers. Flight controls,
+// local preferences and the current session's transient trail stay private.
+const previousKey=saveKey+'.previous'
+let candidate=null,readingID=0
+const fileSea=$('fileSea'),archiveState=$('archiveState')
+function previousSea(){
+ try{return readVoyage(localStorage.getItem(previousKey))}catch{return null}
+}
+function syncArchive(){
+ readingID++
+ candidate=null
+ $('checkSea').hidden=true
+ $('archiveTools').hidden=false
+ $('undoSea').hidden=!previousSea()
+ $('exportSea').hidden=!isles.length
+ archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁与里程保存在此浏览器':'投石后可导出进度'
+}
+function inspectVoyage(data){
+ if(!data){
+  syncArchive()
+  archiveState.textContent='无法读取，请选择丹羽导出的 JSON 备份'
+  return
+ }
+ candidate=data
+ const total=data.reefs.reduce((sum,row)=>sum+row[2],0)
+ archiveState.textContent='读取 '+data.reefs.length+' 处岛礁、'+total+' 石并重新开始飞行？'+(isles.length?'将替换本地记录，保留上一份。':'')
+ $('archiveTools').hidden=true
+ $('checkSea').hidden=false
+ $('cancelSea').focus()
+}
+$('exportSea').onclick=()=>{
+ if(!isles.length)return
+ const blob=new Blob([voyageText()],{type:'application/json'})
+ const a=document.createElement('a'),url=URL.createObjectURL(blob)
+ a.href=url;a.download='丹羽-东海-'+count+'石-'+Date.now()+'.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(url),10000)
+ archiveState.textContent='已生成备份，含 '+count+' 石'
+}
+$('importSea').onclick=()=>{fileSea.value='';fileSea.click()}
+fileSea.onchange=async()=>{
+ const file=fileSea.files[0]
+ if(!file)return
+ const token=++readingID
+ try{
+  const value=file.size>2000000?null:readVoyage(await file.text())
+  if(token===readingID)inspectVoyage(value)
+ }catch{if(token===readingID)inspectVoyage(null)}
+}
+$('cancelSea').onclick=syncArchive
+$('undoSea').onclick=()=>inspectVoyage(previousSea())
+$('applySea').onclick=()=>{
+ if(!candidate)return
+ try{
+  const prior=localStorage.getItem(saveKey)
+  if(prior!==lastWritten){
+   syncArchive()
+   archiveState.textContent='其他窗口已更改进度，请先导出本次记录并刷新'
+   return
+  }
+  if(readVoyage(prior))localStorage.setItem(previousKey,prior)
+  localStorage.setItem(saveKey,JSON.stringify(candidate))
+  maySave=false // pagehide must not replace the newly imported islands
+  location.reload()
+ }catch{
+  syncArchive()
+  archiveState.textContent='此窗口无法保存备份，请用独立浏览器打开'
+ }
+}
+
+// trails
+// World-space wakes keep the path of the last second, even when looking back.
+const wake=uniforms.wash.value
+let lastWake=-1
+function sampleWake(){
+ if(t-lastWake>.115||Math.hypot(wake[0].x-pos.x,wake[0].y-pos.z)>6){
+  for(let i=wake.length-1;i>1;i--)wake[i].copy(wake[i-1])
+  wake[1].copy(wake[0])
+  lastWake=t
+ }
+ wake[0].set(pos.x,pos.z,t,max(0,min(1,(4.1-pos.y)*.39))*min(1,speed/20))
+ uniforms.glide.value.z=wake.some(p=>p.w>.01&&p.z>t-1.02)?1:0
+}
+const plumes=[],plumeBody=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,side:T.DoubleSide,uniforms,
+ vertexShader:`
+  attribute float weight;varying float alpha;
+  void main(){alpha=weight;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}
+ `,
+ fragmentShader:`
+  varying float alpha;
+  void main(){gl_FragColor=vec4(.827,.90,.933,alpha);}
+ `
+})
+for(const w of wings){
+ const geo=new T.BufferGeometry(),steps=30,idx=[]
+ const points=new T.BufferAttribute(new Float32Array(steps*6),3).setUsage(T.DynamicDrawUsage)
+ const alpha=new T.BufferAttribute(new Float32Array(steps*2),1).setUsage(T.DynamicDrawUsage)
+ for(let i=0;i<steps-1;i++){
+  const j=i*2;idx.push(j,j+1,j+2,j+1,j+2,j+3)
+ }
+ geo.setAttribute('position',points);geo.setAttribute('weight',alpha);geo.setIndex(idx)
+ const ribbon=new T.Mesh(geo,plumeBody)
+ ribbon.frustumCulled=false;ribbon.visible=false;scene.add(ribbon)
+ plumes.push({w,ribbon,points,alpha,steps,stamps:[],lastTime:-1})
+}
+const wingPoint=V()
+function leaveTrails(){
+ const strength=min(1,max(0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))
+ for(const item of plumes){
+  const {w,ribbon,points,alpha,steps,stamps}=item
+  const active=strength>.02&&!first&&flying
+  if(!active&&!stamps.length)continue
+  const tip=w.tip.localToWorld(wingPoint.fromArray(w.feathers[0].end))
+  if(stamps.length&&stamps[0].point.distanceToSquared(tip)>24)stamps.length=0
+  while(stamps.length&&t-stamps[stamps.length-1].time>.42)stamps.pop()
+  if(active){
+   if(t-item.lastTime>.014||!stamps.length){
+    stamps.unshift({point:tip.clone(),time:t,amount:strength})
+    item.lastTime=t
+   }else stamps[0].point.copy(tip)
+  }
+  if(stamps.length>steps)stamps.length=steps
+  ribbon.visible=!first&&stamps.length>=2
+  if(!ribbon.visible)continue
+  let i=0
+  for(const sample of stamps){
+   const {x,y,z}=sample.point,age=(t-sample.time)/.42
+   const size=.016+.031*age
+   points.setXYZ(i*2,x-size*cos(yaw),y+.013,z+size*sin(yaw))
+   points.setXYZ(i*2+1,x+size*cos(yaw),y-.013,z-size*sin(yaw))
+   const weight=.38*sample.amount*(1-age)**1.55
+   alpha.setX(i*2,weight);alpha.setX(i*2+1,weight)
+   i++
+  }
+  points.needsUpdate=alpha.needsUpdate=true
+  ribbon.geometry.setDrawRange(0,(i-1)*6)
+ }
+}
+// Shift all local geometry by complete wave tiles. Phase offsets preserve
+// both wave height and snow locations; maps and distances remain relative.
+function recenterSea(){
+ if(Math.abs(pos.x)<1900&&Math.abs(pos.z)<1900)return
+ const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
+ const shift=p=>{p.x-=x;p.z-=z}
+ shift(pos);shift(cam.position)
+ for(const b of bits)shift(b)
+ for(const f of falls)shift(f.o.position)
+ for(const v of logPath)shift(v)
+ for(const reef of isles){
+  shift(reef)
+  if(reef.mesh)shift(reef.mesh.position)
+ }
+ for(const r of wake){r.x-=x;r.y-=z}
+ const u=uniforms.ripple.value;u.x-=x;u.y-=z
+ for(const track of plumes)for(const s of track.stamps)shift(s.point)
+ const phase=uniforms.swellShift.value
+ phase.x=wrapAngle(phase.x+.126*x+.28*z)
+ phase.y=wrapAngle(phase.y+.45*x-.186*z)
+ phase.z=wrapAngle(phase.z+.18*x+.67*z)
+ phase.w=wrapAngle(phase.w-.87*x+.57*z)
+ const offset=uniforms.seaOffset.value
+ offset.x=(offset.x+x)%39
+ offset.y=(offset.y+z)%39
+ offset.z=(offset.z+1.31*x-.3*z)%512
+ offset.w=(offset.w+6.66*z)%512
+}
+
+// frame
+let frozenImage='',graphicsLost=false
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault()
+ graphicsLost=true
+ if(flying&&!paused)pause()
+ hush()
+ start.disabled=fallback.disabled=true
+ msg.textContent='画面暂时中断，等待显卡恢复。若长时间无响应，请刷新页面。'
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+ graphicsLost=false
+ frozenImage=''
+ resize()
+ last=performance.now()
+ start.disabled=fallback.disabled=false
+ msg.textContent=flying?'画面已恢复，点击继续飞行':'画面已恢复，点击展翅'
+})
+
+function frame(now){
+ requestAnimationFrame(frame)
+ const dt=max(0,min(.08,(now-last)/1000))
+ last=now
+ if(graphicsLost)return
+ tuneResolution(dt,flying&&!pending&&!paused)
+ weather(dt)
+ if(paused||pending){
+  updateCamera(dt)
+  plotGoal()
+  const a=uniforms.air.value
+  const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4)].join(',')
+  if(frozenImage!==signature){
+   r.render(scene,cam)
+   frozenImage=signature
+  }
+  return
+ }
+ frozenImage=''
+ t+=dt;uniforms.t.value=t
+ if(flying)fly(dt)
+ else {pos.z-=dt*3.4;recenterSea()}
+ uniforms.bird.value.copy(pos)
+ uniforms.glide.value.set(sin(yaw),cos(yaw),max(0,1-(pos.y-1.55)/2.9),min(1,speed/21))
+ if(flying)sampleWake()
+ // Lift the outer feathers above the crests during the skim.
+ const skim=max(0,min(1,(4-pos.y)/2.4))
+ let boost=keys.KeyW
+ let urge=max(boost?1:0,min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
+ effort+=(urge-effort)*(1-exp(-5*dt))
+ sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
+ wingLoad+=(effort-wingLoad)*(1-exp(-9*dt));beat+=dt*(5.65+wingLoad*2.84)
+ let phase=beat-.21*cos(beat),stroke=sin(phase),recovery=max(0,cos(phase))
+ if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad,phase,az,uniforms.air.value.y)
+ rig.rotation.y=yaw
+ body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*sin(t*1.7),'XZY')
+ body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)
+ nod*=exp(-4.3*dt)
+ head.rotation.set(-.38*posePitch-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
+ for(const w of wings){
+  const {s,wing,tip}=w
+  const downstroke=.66*effort*stroke
+  const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*.58)
+  wing.rotation.z=s*(.133+downstroke+.064*sin(t*2.1)-s*bank*.072+spanLift)
+  tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
+  tip.rotation.y=-s*(.49*sweep+.19*effort*recovery)
+  tip.rotation.x=.15*effort*cos(phase-.5)
+  flexWings(w,phase,sweep,wingLoad,beat,t)
+ }
+ for(let {s,tail} of tails){
+  tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)
+  tail.rotation.z=s*.025-.14*(bank-tailBank);tail.rotation.y=tailBank*.31+s*(.135*sweep-.049*sin(t*1.35)-.13*Math.abs(bank))
+ }
+
+ leaveTrails()
+ updateCamera(dt)
+ if(flying)hud()
+ r.render(scene,cam)
+}
+requestAnimationFrame(frame)
+
+</script></html>

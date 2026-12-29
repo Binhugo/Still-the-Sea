@@ -1,0 +1,69 @@
+// A backup transfers islands between file paths/browsers. Flight controls,
+// local preferences and the current session's transient trail stay private.
+const previousKey=saveKey+'.previous'
+let candidate=null,readingID=0
+const fileSea=$('fileSea'),archiveState=$('archiveState')
+function previousSea(){
+ try{return readVoyage(localStorage.getItem(previousKey))}catch{return null}
+}
+function syncArchive(){
+ readingID++
+ candidate=null
+ $('checkSea').hidden=true
+ $('archiveTools').hidden=false
+ $('undoSea').hidden=!previousSea()
+ $('exportSea').hidden=!isles.length
+ archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁与里程保存在此浏览器':'投石后可导出进度'
+}
+function inspectVoyage(data){
+ if(!data){
+  syncArchive()
+  archiveState.textContent='无法读取，请选择丹羽导出的 JSON 备份'
+  return
+ }
+ candidate=data
+ const total=data.reefs.reduce((sum,row)=>sum+row[2],0)
+ archiveState.textContent='读取 '+data.reefs.length+' 处岛礁、'+total+' 石并重新开始飞行？'+(isles.length?'将替换本地记录，保留上一份。':'')
+ $('archiveTools').hidden=true
+ $('checkSea').hidden=false
+ $('cancelSea').focus()
+}
+$('exportSea').onclick=()=>{
+ if(!isles.length)return
+ const blob=new Blob([voyageText()],{type:'application/json'})
+ const a=document.createElement('a'),url=URL.createObjectURL(blob)
+ a.href=url;a.download='丹羽-东海-'+count+'石-'+Date.now()+'.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(url),10000)
+ archiveState.textContent='已生成备份，含 '+count+' 石'
+}
+$('importSea').onclick=()=>{fileSea.value='';fileSea.click()}
+fileSea.onchange=async()=>{
+ const file=fileSea.files[0]
+ if(!file)return
+ const token=++readingID
+ try{
+  const value=file.size>2000000?null:readVoyage(await file.text())
+  if(token===readingID)inspectVoyage(value)
+ }catch{if(token===readingID)inspectVoyage(null)}
+}
+$('cancelSea').onclick=syncArchive
+$('undoSea').onclick=()=>inspectVoyage(previousSea())
+$('applySea').onclick=()=>{
+ if(!candidate)return
+ try{
+  const prior=localStorage.getItem(saveKey)
+  if(prior!==lastWritten){
+   syncArchive()
+   archiveState.textContent='其他窗口已更改进度，请先导出本次记录并刷新'
+   return
+  }
+  if(readVoyage(prior))localStorage.setItem(previousKey,prior)
+  localStorage.setItem(saveKey,JSON.stringify(candidate))
+  maySave=false // pagehide must not replace the newly imported islands
+  location.reload()
+ }catch{
+  syncArchive()
+  archiveState.textContent='此窗口无法保存备份，请用独立浏览器打开'
+ }
+}

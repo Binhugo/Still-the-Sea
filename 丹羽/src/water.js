@@ -1,0 +1,105 @@
+// The same wave field as the sea shader, sampled for stone impacts.
+function swell(x,z,clock=t){
+ const phase=uniforms.swellShift.value
+ return .58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
+  +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w)
+}
+const sprayShape=new T.OctahedronGeometry(1)
+const sprayPaper=new T.MeshBasicMaterial({color:0xd8eaf0,transparent:true,opacity:.87,depthWrite:false})
+const spray=new T.InstancedMesh(sprayShape,sprayPaper,144)
+spray.frustumCulled=false
+spray.count=0
+scene.add(spray)
+const bits=[],dropTransform=new T.Object3D()
+let rippleTime=-10
+function sprayBit(x,y,z,vx,vy,vz,size,life){
+ if(bits.length>=144)bits.shift()
+ bits.push({x,y,z,vx,vy,vz,size,life,start:t})
+}
+function splashAt(point){
+ if(liveSound){
+  const dx=point.x-pos.x,dz=point.z-pos.z,dist=Math.hypot(dx,dz,pos.y)
+  acoustics.splash(dist,(dx*cos(yaw+az)-dz*sin(yaw+az))/max(1,dist))
+ }
+ rippleTime=t
+ uniforms.ripple.value.set(point.x,point.z,0,1)
+ for(let i=0;i<44;i++){
+  const angle=2*PI*i/44,r=1+Math.random()*4
+  sprayBit(point.x,max(.13,point.y),point.z,sin(angle)*r,3+Math.random()*6,cos(angle)*r,.04+.08*Math.random(),.56+Math.random()*.65)
+ }
+}
+function waterEffects(dt){
+ const u=uniforms.ripple.value,age=t-rippleTime
+ u.z=Math.sqrt(max(0,age))*6.25
+ u.w=max(0,1-age*.45)
+ if(pos.y<2.8&&speed>7&&Math.random()<dt*(2.8-pos.y)*max(20,speed*2)){
+  for(const s of [-1,1]){
+   const spread=(.82+Math.random()*.73)*s
+   const x=pos.x+spread*cos(yaw)+sin(yaw),z=pos.z-spread*sin(yaw)+cos(yaw)
+   sprayBit(x,swell(x,z)+.24,z,spread*cos(yaw),1.3+Math.random()*2,-spread*sin(yaw),.018+.02*Math.random(),.45)
+  }
+ }
+ let idx=0
+ for(let i=bits.length-1;i>=0;i--){
+  const b=bits[i],a=t-b.start
+  if(a>b.life){bits.splice(i,1);continue}
+  const scale=b.size*(1-a/b.life)
+  dropTransform.position.set(b.x+b.vx*a,b.y+b.vy*a-7*a*a,b.z+b.vz*a)
+  dropTransform.scale.set(scale,scale*(1.25+max(0,b.vy-14*a)*.49),scale)
+  dropTransform.rotation.set(b.vz*.17,a*6,-b.vx*.17)
+  dropTransform.updateMatrix()
+  spray.setMatrixAt(idx++,dropTransform.matrix)
+ }
+ spray.count=idx
+ spray.visible=idx>0
+ if(idx)spray.instanceMatrix.needsUpdate=true
+}
+// Compute one ballistic arc for both the range cue and the actual stone.
+// Search only while the arc is low enough to touch a crest. The contact
+// time is independent of the rendering rate, including during a fast dive.
+const launchVelocity=V()
+function castStone(origin,v){
+ const forward=speed*cos(tilt)+13
+ v.set(-sin(yaw)*forward,.75+speed*sin(tilt)*.54,-cos(yaw)*forward)
+ const eta=h=>(v.y+Math.sqrt(max(0,v.y*v.y+28*(origin.y-h))))/14
+ const end=eta(0)
+ const above=s=>origin.y+s*(v.y-7*s)>max(0,swell(origin.x+v.x*s,origin.z+v.z*s,t+s))
+ let lo=origin.y<1.16?0:max(0,eta(1.16))
+ if(!above(lo))return lo
+ while(lo<end){
+  let hi=min(end,lo+.01)
+  if(!above(hi)){
+   for(let j=0;j<9;j++){
+    const mid=(lo+hi)/2
+    if(above(mid))lo=mid
+    else hi=mid
+   }
+   return hi
+  }
+  lo=hi
+ }
+ return end
+}
+function releaseStone(){
+ const o=rock(scene,.218,0xaba698)
+ pebble.getWorldPosition(o.position)
+ const v=V(),left=castStone(o.position,v)
+ falls.push({o,v,left})
+}
+function advanceStones(dt){
+ for(let i=falls.length-1;i>=0;i--){
+  const {o,v,left}=falls[i]
+  const p=o.position,step=min(left,dt)
+  p.addScaledVector(v,step)
+  p.y-=7*step*step
+  v.y-=14*step
+  o.rotation.x+=step*6
+  falls[i].left-=step
+  if(left<=dt){
+   impact(p)
+   scene.remove(o);o.geometry.dispose();o.material.dispose()
+   falls.splice(i,1)
+  }
+ }
+ waterEffects(dt)
+}

@@ -1,0 +1,130 @@
+const canvas=r.domElement
+
+let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
+const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
+function stopInput(){keys={};look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
+const fallback=$('fallback'),normalHint=$('hint').textContent
+let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
+let previewBlocked=false,touchInput=false,usesPromise=false
+document.addEventListener('pointerdown',e=>{touchInput=e.pointerType==='touch'},true)
+document.addEventListener('keydown',()=>{touchInput=false},true)
+function previewNotice(){
+ start.hidden=true
+ fallback.hidden=false
+ fallback.textContent='在预览中飞行'
+ msg.textContent='预览限制了鼠标锁定，请从文件夹用 Edge 或 Chrome 打开游戏'
+}
+fallback.onclick=()=>{manual=true;play()}
+function lockFailed(error){
+ if(!pending||document.pointerLockElement===canvas)return
+ pending=false
+ if(paused)return
+ console.warn('Pointer lock unavailable',error)
+ pause()
+ const detail=String(error?.message||'')
+ previewBlocked=/allow-pointer-lock|sandboxed/i.test(detail)
+ if(previewBlocked)return previewNotice()
+ if(/immediately after|cooldown/i.test(detail))msg.textContent='刚刚解锁，请稍等两秒再点重试'
+ else if(error?.name==='NotSupportedError')msg.textContent='此窗口不支持鼠标锁定，请用独立浏览器打开'
+ else if(window!==window.top)msg.textContent='嵌入窗口未能锁定，请从文件夹用浏览器打开游戏'
+ else if(!document.hasFocus())msg.textContent='请切回游戏窗口，点击重试锁定'
+ else msg.textContent='锁定失败（'+(error?.name||'pointerlockerror')+'），请点击重试'
+ msg.title=detail
+ start.textContent='重试锁定'
+ fallback.hidden=false
+}
+function lock(){
+ fallback.hidden=true
+ $('hint').textContent=manual?'移动鼠标控向　'+normalHint:normalHint
+ if(manual||touchInput||document.pointerLockElement===canvas||pending)return
+ if(previewBlocked){pause();previewNotice();return}
+ usesPromise=false
+ pending=true
+ const id=++attempt
+ if(!canvas.requestPointerLock)return lockFailed({name:'NotSupportedError'})
+ try{
+  const result=canvas.requestPointerLock()
+  usesPromise=typeof result?.catch==='function'
+  if(usesPromise)result.catch(e=>{if(id===attempt)lockFailed(e)})
+ }catch(e){lockFailed(e)}
+}
+document.addEventListener('pointerlockchange',()=>{
+ let was=locked;locked=document.pointerLockElement===canvas;document.body.classList.toggle("locked",locked)
+ if(locked){pending=false;if(paused||manual)document.exitPointerLock()}
+ if(was&&!locked&&!paused&&!manual)pause()
+})
+document.addEventListener('pointerlockerror',e=>{if(!usesPromise)lockFailed(e)})
+const sensitivity=.00185
+function turn(dx,dy){
+ dx*=preferences.steerGain/100;dy*=preferences.steerGain/100
+ yaw-=dx*sensitivity
+ tilt=max(-.97,min(.97,tilt-dy*sensitivity))
+ rollInput+=dx
+}
+// Mouse lock provides unbounded deltas. Fallback uses local coordinates and
+// resets its origin when the pointer leaves the game or crosses a menu.
+let lastPointer=null
+function mouseDelta(dx,dy){
+ if(lens.held)panLook(dx,dy)
+ else turn(dx,dy)
+}
+document.addEventListener('mousemove',e=>{
+ if(!flying||paused||pending)return
+ if(document.pointerLockElement===canvas){
+  mouseDelta(e.movementX,e.movementY)
+ }else if(manual&&e.target===canvas&&!touchInput){
+  if(lastPointer)mouseDelta(e.clientX-lastPointer.x,e.clientY-lastPointer.y)
+  lastPointer={x:e.clientX,y:e.clientY}
+ }else lastPointer=null
+})
+onblur=()=>{hush();stopInput();if(flying&&!paused&&!pending)pause()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&flying&&!paused)pause()})
+document.addEventListener('contextmenu',e=>e.preventDefault())
+document.addEventListener('mousedown',e=>{
+ if(!$('veil').hidden)return
+ if(e.button===2){
+  e.preventDefault()
+  if(flying&&!pending)pause()
+ }else if(e.button===0&&e.target===canvas&&!touchInput&&(locked||manual)){
+  beginLook()
+  lastPointer={x:e.clientX,y:e.clientY}
+ }
+})
+document.addEventListener('mouseup',e=>{if(e.button===0)endLook()})
+canvas.onwheel=e=>{
+ if(first)return
+ e.preventDefault()
+ zoom=min(2.4,max(.63,zoom*Math.exp(e.deltaY*(e.deltaMode ? .035 : .001))))
+}
+canvas.onpointerleave=()=>{lastPointer=null}
+canvas.onpointerdown=e=>{
+ if(e.button!==0)return
+ if(!flying){play();return}
+ if(!paused&&e.pointerType==='mouse'){
+  if(manual)canvas.setPointerCapture(e.pointerId)
+  else if(!locked&&!pending)lock()
+  return
+ }
+ if(look)return
+ look={id:e.pointerId,x:e.clientX,y:e.clientY}
+ canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+ if(look?.id!==e.pointerId)return
+ const dx=e.clientX-look.x,dy=e.clientY-look.y
+ if(paused||lens.held)panLook(dx,dy)
+ else turn(dx*2.65,dy*2.65)
+ look.x=e.clientX;look.y=e.clientY
+}
+function releasePointer(e){
+ if(look?.id===e.pointerId)look=null
+ if(manual&&e.pointerType==='mouse')endLook()
+}
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=releasePointer
+
+$('peek').onpointerdown=e=>{
+ e.preventDefault()
+ $('peek').setPointerCapture(e.pointerId)
+ beginLook()
+}
+$('peek').onlostpointercapture=$('peek').onpointerup=$('peek').onpointercancel=endLook

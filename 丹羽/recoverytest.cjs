@@ -1,0 +1,30 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const url=require('url').pathToFileURL(require('path').resolve('精卫填海-丹羽.html')).href
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+  const p=await b.newPage({viewport:{width:800,height:540}}),errors=[]
+  p.setDefaultTimeout(7500)
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.goto(url)
+  await p.click('#start');await p.waitForFunction(()=>locked)
+  await p.keyboard.press('Space');await p.waitForFunction(()=>count===1)
+  await p.mouse.down();await p.mouse.move(612,185);await p.waitForFunction(()=>lens.held)
+  await p.evaluate(()=>{window.extension=r.getContext().getExtension('WEBGL_lose_context');window.extension.loseContext()})
+  await p.waitForFunction(()=>graphicsLost&&!locked&&paused&&!lens.held&&start.disabled)
+  const stamp=await p.evaluate(()=>t)
+  await p.mouse.up();await p.waitForTimeout(350)
+  await p.evaluate(()=>window.extension.restoreContext())
+  await p.waitForFunction(()=>!graphicsLost&&!start.disabled&&paused&&count===1)
+  assert.equal(await p.evaluate(()=>t),stamp)
+  await p.click('#start')
+  await p.waitForFunction(()=>locked&&!paused&&!lens.home&&count===1)
+  assert.deepEqual(errors,[])
+  const disabled=await b.newPage()
+  await disabled.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null})
+  await disabled.goto(url)
+  assert.equal(await disabled.locator('#start').textContent(),'重新载入')
+  assert((await disabled.locator('#msg').textContent()).includes('WebGL'))
+  console.log('Context loss inside orbit, recovery, disabled WebGL notice OK')
+ }finally{await b.close()}
+})()

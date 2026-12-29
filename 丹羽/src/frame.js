@@ -1,0 +1,78 @@
+let frozenImage='',graphicsLost=false
+canvas.addEventListener('webglcontextlost',e=>{
+ e.preventDefault()
+ graphicsLost=true
+ if(flying&&!paused)pause()
+ hush()
+ start.disabled=fallback.disabled=true
+ msg.textContent='画面暂时中断，等待显卡恢复。若长时间无响应，请刷新页面。'
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+ graphicsLost=false
+ frozenImage=''
+ resize()
+ last=performance.now()
+ start.disabled=fallback.disabled=false
+ msg.textContent=flying?'画面已恢复，点击继续飞行':'画面已恢复，点击展翅'
+})
+
+function frame(now){
+ requestAnimationFrame(frame)
+ const dt=max(0,min(.08,(now-last)/1000))
+ last=now
+ if(graphicsLost)return
+ tuneResolution(dt,flying&&!pending&&!paused)
+ weather(dt)
+ if(paused||pending){
+  updateCamera(dt)
+  plotGoal()
+  const a=uniforms.air.value
+  const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4)].join(',')
+  if(frozenImage!==signature){
+   r.render(scene,cam)
+   frozenImage=signature
+  }
+  return
+ }
+ frozenImage=''
+ t+=dt;uniforms.t.value=t
+ if(flying)fly(dt)
+ else {pos.z-=dt*3.4;recenterSea()}
+ uniforms.bird.value.copy(pos)
+ uniforms.glide.value.set(sin(yaw),cos(yaw),max(0,1-(pos.y-1.55)/2.9),min(1,speed/21))
+ if(flying)sampleWake()
+ // Lift the outer feathers above the crests during the skim.
+ const skim=max(0,min(1,(4-pos.y)/2.4))
+ let boost=keys.KeyW
+ let urge=max(boost?1:0,min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
+ effort+=(urge-effort)*(1-exp(-5*dt))
+ sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
+ wingLoad+=(effort-wingLoad)*(1-exp(-9*dt));beat+=dt*(5.65+wingLoad*2.84)
+ let phase=beat-.21*cos(beat),stroke=sin(phase),recovery=max(0,cos(phase))
+ if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad,phase,az,uniforms.air.value.y)
+ rig.rotation.y=yaw
+ body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*sin(t*1.7),'XZY')
+ body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)
+ nod*=exp(-4.3*dt)
+ head.rotation.set(-.38*posePitch-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
+ for(const w of wings){
+  const {s,wing,tip}=w
+  const downstroke=.66*effort*stroke
+  const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*.58)
+  wing.rotation.z=s*(.133+downstroke+.064*sin(t*2.1)-s*bank*.072+spanLift)
+  tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
+  tip.rotation.y=-s*(.49*sweep+.19*effort*recovery)
+  tip.rotation.x=.15*effort*cos(phase-.5)
+  flexWings(w,phase,sweep,wingLoad,beat,t)
+ }
+ for(let {s,tail} of tails){
+  tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)
+  tail.rotation.z=s*.025-.14*(bank-tailBank);tail.rotation.y=tailBank*.31+s*(.135*sweep-.049*sin(t*1.35)-.13*Math.abs(bank))
+ }
+
+ leaveTrails()
+ updateCamera(dt)
+ if(flying)hud()
+ r.render(scene,cam)
+}
+requestAnimationFrame(frame)

@@ -1,0 +1,337 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>精卫填海 · 丹羽</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;overflow:hidden;color:#e2eaf1;background:#192933;font:16px KaiTi,serif;text-shadow:0 1px 5px #14395380}canvas{position:fixed;inset:0;z-index:-1}header,nav,footer,#hint,#center{position:fixed}header{left:4%;top:6%;letter-spacing:.24em;font-size:clamp(23px,3vw,48px);display:flex;align-items:center}b{background:#374b5b;border:1px solid #bfced7;padding:5px 3px;letter-spacing:0;writing-mode:vertical-rl;font:normal .4em KaiTi;margin-right:12px;outline:1px solid #b6c8d3}nav{right:4%;top:6%}button{font:16px KaiTi;color:inherit;cursor:pointer;background:#143e531f;border:1px solid #e2eaf180;border-radius:30px;padding:9px 17px;margin-left:7px;text-shadow:inherit}button:hover{background:#143e5377}footer{bottom:5%;left:4%;font-size:18px}#hint{bottom:5%;right:4%;letter-spacing:.05em}#center{left:50%;transform:translateX(-50%);text-align:center;bottom:9%;width:max-content;line-height:2;letter-spacing:.16em}#center button{padding:8px 36px;font-size:21px;letter-spacing:.25em;background:#16435c66}#center button:hover{background:#354b5b}body.hide>*:not(canvas){display:none}#drop{display:none}
+@media(max-width:800px),(pointer:coarse){#hint{display:none}#drop{display:block;position:fixed;right:4%;bottom:5%}nav button{font-size:14px;padding:6px 10px;margin-left:3px}footer{font-size:15px}#center{font-size:14px;bottom:17%}}
+#courses{margin:0 auto 12px;display:flex;gap:6px;justify-content:center}
+#courses[hidden]{display:none}
+#courses button{padding:6px 13px;margin:0;font:15px KaiTi;letter-spacing:.04em;background:#16344399}
+#courses button.active{color:#ffdf92;border-color:#ffdf92;background:#163443de}
+@media(max-width:450px){#courses button{font-size:13px;padding:7px}}
+#ribbon{position:fixed;left:50%;top:15%;transform:translateX(-50%);white-space:nowrap;background:#163443a6;padding:9px 17px;border-radius:24px;color:#ffedc5;font-size:16px}
+@media(max-width:720px){#ribbon{font-size:13px;top:16%}header{display:none}#center{white-space:normal;width:90%}nav{top:4%}}
+</style>
+<header><b>丹羽</b>精卫填海</header><div id="ribbon"></div><nav><button id="view">第一视角</button><button id="pause">暂停</button></nav>
+<footer id="state"></footer><div id="hint">W 升　S 降　A D 转向　Shift 振翅　空格 投石　C 侧看　H 隐藏</div><button id="drop">投石</button><div id="center"><span id="msg"></span><br><button id="start">展翅</button></div>
+<script src="../three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.05,2800),r=new T.WebGLRenderer({antialias:true})
+document.body.append(r.domElement)
+const {sin,cos,max,min,PI,exp}=Math,V=(...a)=>new T.Vector3(...a)
+function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setPixelRatio(min(devicePixelRatio,1.6,1900/innerWidth));r.setSize(innerWidth,innerHeight)}
+onresize=resize;resize()
+const uniforms={t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
+const common=`
+uniform float t;
+uniform vec3 sun,bird;
+varying vec3 wp;
+float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float fb(vec2 p){return .54*noise(p)+.27*noise(2.11*p)+.13*noise(4.41*p)+.06*noise(9.12*p);}
+vec3 horizon(vec3 d){
+ return mix(vec3(.43,.52,.59),vec3(.78,.822,.84),pow(max(0.,dot(d,sun)),6.));
+}
+float wave(vec2 p){
+ return .58*sin(.126*p.x+.28*p.y+t*1.03)+.31*sin(.45*p.x-.186*p.y+t*1.49)+.17*sin(.18*p.x+.67*p.y-t*1.85)+.09*sin(-.87*p.x+.57*p.y+t*2.1);
+}
+float paperNoise(vec2 p){
+ return .038*(hash(p)-.5)+.037*(noise(p*vec2(.21,.67))-.5)+.023*(noise(p*.034)-.5);
+}
+`
+function surface(geo,vert,frag){
+ let m=new T.Mesh(geo,new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:common+'void main(){'+vert+';gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}',fragmentShader:common+`
+ void main(){
+ vec3 d=normalize(wp-cameraPosition);
+ float g=max(0.,dot(sun,d));
+ vec3 col;
+ `+frag+`
+ col+=paperNoise(gl_FragCoord.xy);
+ gl_FragColor=vec4(col,1.);}`}))
+ m.frustumCulled=false;scene.add(m)
+}
+surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
+ float h=max(0.,d.y);
+ col=mix(horizon(d),vec3(.085,.135,.202),1.-exp(-4.25*h));
+ col+=vec3(.18,.19,.19)*pow(g,38.)+.127*pow(g,210.);
+ vec2 q=vec2(dot(d,normalize(cross(sun,vec3(0,1,0)))),dot(d,normalize(cross(cross(sun,vec3(0,1,0)),sun))));
+ float a=atan(q.y,q.x);
+ float disk=length(q)*cos(mod(a+.19635,.3927)-.19635);
+ if(g>.95) col=mix(col,vec3(.916,.934,.922),1.-smoothstep(.049,.051,disk));
+`)
+// Each strip has a broken lower edge, a folded spine and a shaded top.
+function cloud(layer,base,width,segments){
+ let xyz=[],idx=[],seed=layer*1567+343
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ for(let i=0;i<segments;i++){
+  let a=(i+.6*rnd())*2*PI/segments
+  let y=base+width*(.19*sin(a*7+layer)+.3*cos(a*4+layer*3)+.32*rnd())
+  let thick=width*(.15+.46*rnd()+.42*cos(a*5+layer))
+  thick=max(.0005,thick)
+  for(let [rad,off,da] of [[1,0,0],[.91,thick*.35,.023],[1,thick,0]]){
+   xyz.push(rad*sin(a+da),rad*(y+off),-rad*cos(a+da))
+  }
+  let j=i*3,k=(j+3)%(segments*3)
+  idx.push(j,k,j+1,j+1,k,k+1,j+1,k+1,k+2,j+1,k+2,j+2)
+ }
+ let geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setIndex(idx)
+ surface(geo,`
+ float a=t*.00${layer};
+ wp=cameraPosition+${1700-layer*170}.0*vec3(position.x*cos(a)-position.z*sin(a),position.y,position.z*cos(a)+position.x*sin(a))`,`
+ vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+ float l=dot(n,normalize(vec3(.4,.85,.35)));
+ vec3 base=mix(horizon(d),vec3(.068,.115,.177),1.-exp(-5.*d.y));
+ col=base+(.046+.045*g)*l+.11*pow(g,24.)-.023;
+ col=mix(col,horizon(d),.46*exp(-7.*d.y));
+ `)
+}
+cloud(1,.047,.032,93);cloud(2,.113,.054,69);cloud(3,.233,.154,53);cloud(4,.394,.29,41);cloud(5,.75,.51,38)
+// Snap by whole cells so the folded wave faces stay anchored as the camera moves.
+let grid=new T.PlaneGeometry(320,288,320,288)
+surface(grid,`
+ vec2 scale=vec2(2.65,1.84);
+ vec2 cell=position.xy+floor(cameraPosition.xz/scale);
+ vec2 p=(cell+.59*(vec2(hash(cell),hash(cell+73.))-.5))*scale;
+ wp=vec3(p.x,wave(p),p.y)`,`
+ vec2 p=wp.xz;
+ float dist=length(wp-cameraPosition);
+ vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));if(n.y<0.)n=-n;
+ float l=clamp(.385+.2*wp.y+.83*n.z+.49*n.x,0.,1.);
+ col=mix(vec3(.041,.094,.15),vec3(.30,.423,.50),l);
+ float shine=max(0.,dot(reflect(d,n),sun));
+ float path=pow(max(0.,dot(normalize(d.xz),normalize(sun.xz))),27.);
+ col+=vec3(.38,.41,.42)*(path*.18+pow(shine,64.)*.47+smoothstep(.993,.998,shine)*.44);
+ float edge=smoothstep(.77,.81,wp.y);
+ col+=vec3(.17,.21,.22)*edge;
+ vec2 delta=p-bird.xz;
+ col*=1.-.41*exp(-dot(delta,delta)*.35)*exp(-.13*bird.y);
+ col=mix(col,horizon(d),smoothstep(0.,255.,dist)*.61+.39*(1.-exp(-.013*dist)));
+`)
+function group(parent,x=0,y=0,z=0){let o=new T.Group();parent.add(o);o.position.set(x,y,z);return o}
+const rig=group(scene),body=group(rig),wings=[],tails=[]
+const ivory=0xff6755,shade=0xa50821,scarlet=0xfa1926,rust=0x830b21,gold=0xff9483
+function paper(parent,faces){
+ let geo=new T.BufferGeometry(),pos=[],colors=[]
+ for(let [color,...pts] of faces)for(let i=1;i<pts.length-1;i++)for(let p of [pts[0],pts[i],pts[i+1]]){pos.push(...p);colors.push(...new T.Color(color).toArray())}
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+ parent.add(new T.Mesh(geo,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:1})))
+}
+scene.add(new T.HemisphereLight(0xf5f6ff,0xb7aabc,1.86))
+let light=new T.DirectionalLight(0xf4faff,2.3);light.position.set(5,8,-4);scene.add(light)
+const head=group(body,0,.211,-.57)
+const ink=0x122038,blue=0x253957,jade=0x44637a,snow=0xfff4d9,cream=0xe4d9bf,red=0xf32b20,wine=0x9b1321,amber=0xf6b85c
+// Transverse paper folds define the breast, mantle and crown.
+for(let s of [-1,1]){
+ const p=(x,y,z)=>[s*x,y,z]
+ function loft(parent,rows){
+  let last
+  for(let [z,y,w,h,colors] of rows){
+   let ring=[[0,1],[.68,.77],[1,.17],[.89,-.48],[.55,-.86],[0,-1]].map(([a,b])=>p(w*a,y+h*b,z))
+   if(last)for(let j=0;j<5;j++)paper(parent,[[colors[j],last[j],ring[j],ring[j+1],last[j+1]]])
+   last=ring
+  }
+ }
+ loft(body,[[-.82,.21,.03,.03],[-.54,.116,.22,.252,[blue,ink,snow,snow,cream]],[-.19,.028,.298,.31,[jade,blue,snow,snow,cream]],[.23,.001,.267,.245,[blue,ink,blue,cream,snow]],[.64,.015,.146,.134,[ink,blue,ink,cream,cream]],[.94,.025,0,0,[jade,ink,ink,blue,blue]]])
+ loft(head,[[-.82,.065,0,0],[-.443,.089,.129,.094,[snow,cream,amber,0xc78544,0x573a32]],[-.32,.1,.203,.202,[red,ink,ink,snow,cream]],[-.114,.102,.233,.258,[red,blue,ink,snow,snow]],[.062,.064,.204,.215,[wine,ink,blue,snow,cream]],[.236,-.033,.114,.119,[ink,blue,ink,cream,cream]],[.274,-.066,0,0,[ink,ink,blue,cream,cream]]])
+ // Swept crest and a narrow cheek fold.
+ paper(head,[[red,p(0,.31,-.29),p(.113,.302,-.086),p(0,.563,.439)],[wine,p(.113,.302,-.086),p(.127,.248,.025),p(0,.563,.439)],[0xff5932,p(0,.361,-.116),p(.043,.353,-.086),p(0,.563,.439)],[red,p(.13,.287,-.135),p(.183,.205,-.029),p(.21,.403,.35)],[amber,p(.208,.127,-.322),p(.241,.153,-.109),p(.206,.177,.067)]])
+ const wing=group(body,.161*s,.091,-.112),tip=group(wing,1.156*s,.151,-.477),feathers=[]
+ wings.push({s,wing,tip,feathers})
+ let A=p(0,0,-.312),B=p(0,0,.65),C=p(1.156,.151,-.477),D=p(1.156,.151,.708),E=p(.48,.178,.043),F=p(1.156,.151,.114),G=p(.72,.045,.819),H=p(.34,.032,.729)
+ paper(wing,[[snow,A,C,E],[cream,E,C,F],[snow,E,F,D],[0xd8cab3,E,D,G],[snow,E,G,H],[cream,E,H,B],[snow,A,E,B],[blue,p(0,.025,-.308),p(.535,.177,.005),p(.047,.025,.547)],[jade,p(.047,.025,.547),p(.535,.177,.005),p(.376,.093,.361)]])
+ // Wrist and swept primaries share a continuous leading edge.
+ let O=p(0,0,0),K=p(0,0,.591),L=p(0,0,1.185),R=p(.83,.198,.164),M=p(.88,.144,.564),U=p(.45,.025,1.17)
+ paper(tip,[[snow,O,R,K],[cream,K,R,M],[snow,K,M,L],[cream,L,M,U]])
+ const edge=[R,p(1.19,.249,.354),p(1.11,.177,.599),p(.962,.128,.807),p(.787,.081,1.003),p(.621,.056,1.119),U]
+ const pts=[[2.143,.535,1.011],[1.936,.348,1.34],[1.66,.191,1.484],[1.336,.068,1.535],[1.046,-.016,1.49],[.741,-.058,1.39]]
+ for(let i=0;i<6;i++){
+  let a=edge[i],b=edge[i+1],end=p(...pts[i])
+  let mix=(x,y,k)=>x.map((v,j)=>v+(y[j]-v)*k)
+  let ridge=mix(mix(a,b,.5),end,.43);ridge[1]+=.046
+  let f=group(tip,...a);feathers.push(f)
+  let faces=[[i===0?blue:i===2?red:ink,a,ridge,end],[i===2?wine:blue,b,ridge,end],[i<2?jade:ink,a,b,ridge]]
+  paper(f,faces);f.children[0].geometry.translate(-a[0],-a[1],-a[2])
+  paper(tip,[[i===1?red:i%2?cream:snow,M,a,b]])
+  if(i<5){
+   let next=p(...pts[i+1]),bridge=mix(next,b,.26)
+   paper(tip,[[ink,b,mix(end,b,.215),bridge],[blue,b,bridge,edge[i+2]],[blue,a,mix(end,b,.215),b]])
+  }
+ }
+ let tail=group(body,0,0,.549);tails.push({tail,s})
+ for(let i=0;i<3;i++){
+  let a=p(.123,.014,.006),b=p(.018,.054,.017),c=p(.371-i*.124,-.023+i*.045,.856),d=p(.124-i*.059,-.048+i*.039,.87),e=p(.57-i*.25,-.158+i*.052,2.01-i*.441)
+  let mid=p(.235-i*.085,.04+i*.031,.796)
+  let top=[blue,red,ink][i],low=[ink,wine,jade][i]
+  paper(tail,[[top,a,c,mid],[low,b,mid,d],[top,a,mid,b],[low,c,e,mid],[top,mid,e,d],[low,a,d,c]])
+
+ }
+}
+function rock(parent,size,color){let o=new T.Mesh(new T.DodecahedronGeometry(size),new T.MeshStandardMaterial({color,flatShading:true}));parent.add(o);return o}
+let pebble=rock(head,.088,0x97acba);pebble.position.set(0,.027,-.757)
+let flying=false,paused=false,first=false,keys={},drag=null,yaw=0,tilt=0,bank=0,t=0,beat=0,speed=16,count=0,low=0,falls=[],isles=[],notice=0
+rig.position.y=8
+const center=$('center'),msg=$('msg'),start=$('start'),state=$('state')
+msg.textContent=matchMedia('(pointer:coarse)').matches?'滑动转向升降 · 贴海衔石':'长夜将尽，海仍无涯'
+function play(){flying=true;paused=false;center.hidden=true;$('pause').textContent='暂停'}
+function pause(){if(!flying||paused)return play();paused=true;center.hidden=false;msg.textContent='已投 '+count+' 石';start.textContent='继续';$('pause').textContent='继续';document.body.classList.remove('hide')}
+function view(){first=!first;body.visible=!first;$('view').textContent=first?'第三视角':'第一视角'}
+function drop(){
+ if(!flying)return play()
+ if(paused||!pebble.visible)return
+ pebble.visible=false;low=0;nod=1
+ let o=rock(scene,.26,0x8298a5);o.position.copy(rig.position);falls.push({o,v:V(-sin(yaw)*(speed+13),-.7,-cos(yaw)*(speed+13))})
+}
+start.onclick=play;$('pause').onclick=pause;$('view').onclick=view;$('drop').onclick=drop
+onkeydown=e=>{if(won&&paused)return;
+ keys[e.code]=true
+ if(e.code==='Space'||e.code==='Enter')e.preventDefault()
+ if(e.repeat)return; if(e.code==='Enter'&&paused)play()
+ if(e.code==='Space')drop()
+ if(e.code==='KeyV')view()
+ if(e.code==='Escape'||e.code==='KeyP')pause()
+ if(e.code==='KeyH'&&flying&&!paused)document.body.classList.toggle('hide')
+ if(!flying&&/^(Key[WASD]|Arrow|Enter)/.test(e.code))play()
+}
+onkeyup=e=>keys[e.code]=false
+onblur=()=>{keys={};drag=null;if(flying&&!paused)pause()}
+r.domElement.onpointerdown=e=>{if(!flying)play();drag={x:e.clientX,y:e.clientY,a:0,b:0};r.domElement.setPointerCapture(e.pointerId)}
+onpointermove=e=>{if(drag){drag.a=(e.clientX-drag.x)/85;drag.b=(drag.y-e.clientY)/85}}
+onpointerup=onpointercancel=()=>drag=null
+const clamp=x=>min(1,max(-1,x)),pos=rig.position
+function fly(dt){
+ let steer=clamp(+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)+(drag?.a||0))
+ let lift=clamp(+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)+(drag?.b||0))
+ bank+=(steer-bank)*(1-exp(-5*dt));yaw-=bank*1.18*dt
+ tilt+=(lift*.49-tilt)*(1-exp(-4*dt))
+ speed+=((keys.ShiftLeft||keys.ShiftRight?29:16)-tilt*9-speed)*(1-exp(-2*dt))
+ pos.x-=sin(yaw)*speed*dt;pos.z-=cos(yaw)*speed*dt
+ pos.y=min(64,max(1.55,pos.y+sin(tilt)*speed*dt))
+ if(pos.y<2.7&&!pebble.visible){low+=dt;if(low>.65){pebble.visible=true;notice=t+1.3}}
+ for(let f of [...falls]){
+ f.v.y-=14*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.x+=dt*6
+ if(f.o.position.y<0){
+ count++;let o=f.o;o.position.y=0;falls.splice(falls.indexOf(f),1)
+ let ring=new T.Mesh(new T.RingGeometry(.93,1,10),new T.MeshBasicMaterial({color:0xc6d7de,side:T.DoubleSide,transparent:true}))
+ ring.rotation.x=-PI/2;ring.position.copy(o.position);ring.position.y=.79;scene.add(ring)
+ isles.push({o,ring,time:t})
+ }}
+ for(let {o,ring,time} of isles){
+ let age=t-time;o.scale.setScalar(1+5*(1-exp(-age*4)));ring.scale.setScalar(1+age*6);ring.material.opacity=max(0,1-age*.6);ring.visible=age<1.67
+ }
+ if(isles.length>128){for(let o of Object.values(isles.shift()))if(o.isMesh){scene.remove(o);o.geometry.dispose();o.material.dispose()}}
+}
+for(let part of [body]){
+ part.traverse(o=>{
+ if(!o.isMesh||o===pebble)return
+ o.material.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <dithering_fragment>',`
+ vec2 fiber=gl_FragCoord.xy;
+ float grain=fract(52.982*fract(dot(fiber,vec2(.06711,.0058388))));
+ gl_FragColor.rgb += (grain-.5)*.092;
+ `)
+ }
+ })
+}
+let orbit=0;let effort=.18,sweep=0,nod=0
+const courses=[
+ ['初潮',7,[[0,8,-62],[15,11,-132],[4,16,-205],[-31,12,-273],[-15,7,-352]]
+ ],
+ ['凌云',6,[[0,8,-56],[-22,17,-128],[-58,28,-195],[-64,38,-261],[-21,29,-327],[14,16,-404],[0,7,-477],[33,15,-546]]],
+ ['逐日',5,[[0,8,-50],[34,19,-112],[69,10,-156],[53,21,-220],[4,33,-263],[-58,24,-290],[-93,12,-349],[-58,9,-416],[-18,22,-464],[36,31,-501],[24,16,-572],[0,7,-640]]]
+]
+const current=Math.max(0,Math.min(2,Number(location.hash.slice(1))|0)),[courseName,radius,route]=courses[current],bestKey='jingwei.danyu.best.'+current
+const options=document.createElement('div')
+options.id='courses';center.prepend(options)
+courses.forEach(([title,r,path],i)=>{
+ let btn=document.createElement('button')
+ btn.textContent=title+' · '+path.length+' 环'
+ btn.classList.toggle('active',current===i)
+ btn.onclick=()=>selectCourse(i)
+ options.append(btn)
+})
+const gates=route.map(([x,y,z],i)=>{
+ const ring=new T.Group()
+ scene.add(ring);ring.position.set(x,y,z)
+ for(let [rad,size,color] of [[7,.16,0xffdb88],[7.43,.045,0xfff4c6]]){
+  const halo=new T.Mesh(new T.TorusGeometry(rad,size,8,80),new T.MeshBasicMaterial({color}))
+  ring.add(halo)
+ }
+ for(let n=0;n<12;n++){
+  const star=new T.Mesh(new T.OctahedronGeometry(n%3?.19:.45),new T.MeshBasicMaterial({color:0xffdf89}))
+  star.position.set(7.43*sin(n*PI/6),7.43*cos(n*PI/6),0);ring.add(star)
+ }
+ ring.scale.setScalar(radius/7)
+ const prev=route[i-1]||[0,8,0]
+ ring.rotation.y=Math.atan2(prev[0]-x,prev[2]-z)
+ return ring
+})
+let goal=0,clock=0,won=false,record=null
+try{record=+localStorage.getItem(bestKey)||null}catch{}
+const ribbon=$('ribbon')
+function challenge(dt){
+ if(won)return;options.hidden=flying
+ if(flying&&!paused)clock+=dt
+ gates.forEach((g,i)=>{g.visible=i===goal||i===goal+1;g.rotation.z=t*.19})
+ let g=gates[goal],delta=g.position.clone().sub(pos)
+ if(flying&&delta.length()<radius&&Math.abs(delta.x*sin(g.rotation.y)+delta.z*cos(g.rotation.y))<1.25){
+  g.visible=false;goal++
+  if(goal===route.length){
+   won=true;paused=true;document.body.classList.remove('hide')
+   if(!record||clock<record){record=clock;try{localStorage.setItem(bestKey,String(clock))}catch{}}
+   ribbon.textContent=courseName+'完成　·　'+clock.toFixed(1)+' 秒'
+   options.hidden=false;center.hidden=false;msg.textContent='掠海归来　最佳 '+record.toFixed(1)+' 秒'
+   start.textContent='再飞一次';start.onclick=()=>selectCourse(current)
+   $('pause').textContent='自由飞行';$('pause').onclick=()=>{center.hidden=true;paused=false;options.hidden=true;ribbon.hidden=true;$('pause').textContent='暂停';$('pause').onclick=pause;start.onclick=play}
+   return
+  }
+  delta=gates[goal].position.clone().sub(pos)
+ }
+ let bearing=Math.atan2(-delta.x,-delta.z)-yaw,a=Math.atan2(sin(bearing),cos(bearing))
+ let steer=Math.abs(a)<.10?'直飞':a>0?'← 左转':'右转 →'
+ let lift=Math.abs(delta.y)<3?'':delta.y>0?' ↑ 升高':' ↓ 降低'
+ ribbon.textContent=courseName+'　'+goal+' / '+route.length+'　·　'+steer+lift+'　'+Math.round(delta.length())+' m　·　'+clock.toFixed(1)+' s'
+}
+function selectCourse(i){location.hash=String(i);location.reload()}
+msg.textContent='跟随指引穿过金环'+(record?'　最佳 '+record.toFixed(1)+' 秒':'')
+
+
+let last=performance.now()
+function frame(now){
+ requestAnimationFrame(frame);let dt=min(.08,(now-last)/1000);last=now;if(paused)return
+ t+=dt;uniforms.t.value=t
+ if(flying)fly(dt);challenge(dt);uniforms.bird.value.copy(pos)
+ let boost=keys.ShiftLeft||keys.ShiftRight
+ let urge=boost||tilt>.11?1:.055+.87*Math.pow(max(0,cos(t*1.09-2.45)),2)
+ effort+=(urge-effort)*(1-exp(-5*dt))
+ sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
+ beat+=dt*(6.12+effort*2.95)
+ let phase=beat-.21*cos(beat),stroke=sin(phase),recovery=max(0,cos(phase))
+ rig.rotation.y=yaw
+ body.rotation.set(tilt*.86+.045*effort*cos(phase),-.085*bank,-bank*.89+.025*sin(t*1.7),'ZXY')
+ body.position.y=.068*sin(t*2.25)-.123*effort*sin(phase-.47)
+ nod*=exp(-4.3*dt)
+ head.rotation.set(-.38*tilt-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
+ for(let {s,wing,tip,feathers} of wings){
+  wing.rotation.z=s*(.133+.66*effort*stroke+.064*sin(t*2.1)-s*bank*.11)
+  tip.rotation.z=s*(-.148+.41*effort*sin(phase-1.18)-.18*recovery*effort)
+  tip.rotation.y=-s*(.49*sweep+.19*effort*recovery)
+  tip.rotation.x=.15*effort*cos(phase-.5)
+  for(let [i,f] of feathers.entries()){
+   f.rotation.z=s*(.062*effort*sin(phase-1.56-i*.12)+.009*sin(t*4+i*.4))
+   f.rotation.y=-s*i*.006*(1-sweep+.48*effort*stroke)
+  }
+ }
+ for(let {s,tail} of tails){
+  tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)
+  tail.rotation.y=bank*.31+s*(.135*sweep-.049*sin(t*1.35)-.13*Math.abs(bank))
+ }
+ let back=first?-.91:max(9.6,6.9/cam.aspect),up=first?.5:back*.397
+ orbit+=((keys.KeyC&&!first?1:0)-orbit)*(1-exp(-4*dt))
+ let angle=yaw+(first?0:orbit*1.38)
+ if(!first){back*=1-.29*orbit;up=back*.336}
+ cam.position.copy(pos).add(V(sin(angle)*back,up,cos(angle)*back))
+ cam.rotation.set((first?-.19:-.212)+tilt*.38*(first?1:1-orbit),angle,-bank*(first?.31:.095),'YXZ')
+ state.textContent=(pebble.visible?(notice>t?'已衔石':'衔石'):'贴海再衔石')+'　·　'+count+' 石　　'+Math.round(pos.y)+' m'
+ r.render(scene,cam)
+}
+requestAnimationFrame(frame)
+</script></html>

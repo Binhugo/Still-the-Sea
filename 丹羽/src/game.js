@@ -1,0 +1,111 @@
+function rock(parent,size,color){let o=new T.Mesh(new T.DodecahedronGeometry(size),new T.MeshStandardMaterial({color,flatShading:true}));parent.add(o);return o}
+let pebble=rock(head,.088,0x97acba);pebble.position.set(0,.027,-.757)
+let flying=false,paused=false,first=false,keys={},yaw=0,tilt=0,bank=0,t=0,beat=0,speed=16,count=0,low=0,falls=[],isles=[],notice=0
+rig.position.y=8
+const center=$('center'),msg=$('msg'),start=$('start'),state=$('state')
+const isTouch=()=>matchMedia('(pointer:coarse)').matches
+msg.textContent=isTouch()?'滑动屏幕控制飞行':'点击后锁定鼠标　·　Esc 释放'
+let hintUntil=0
+function pageMode(mode){
+ document.body.classList.remove('title','paused','flying','hide')
+ document.body.classList.add(mode)
+ $('aim').hidden=mode!=='flying'
+ center.hidden=mode==='flying'
+}
+function play(){
+ if(graphicsLost||!$('veil').hidden)return
+ if(!flying)restoreSea()
+ wakeAir();homeLook();look=null;lastPointer=null
+ hintUntil=t+(flying?1.5:7)
+ flying=true;paused=false
+ pageMode('flying')
+ $('pause').textContent='暂停'
+ lock()
+}
+function pause(){
+ if(!flying||paused)return play()
+ paused=true;hush();saveSea();pending=false;attempt++
+ if(document.pointerLockElement===canvas)document.exitPointerLock()
+ stopInput();pageMode('paused')
+ msg.textContent=isTouch()?'滑动调整取景':'拖动环视　·　右键继续'
+ start.textContent='继续飞行';start.hidden=false;fallback.hidden=!manual
+ if(manual){start.textContent='重试锁定';fallback.textContent='继续飞行'}
+ if(previewBlocked){start.hidden=true;fallback.hidden=false;fallback.textContent='继续飞行'}
+ $('pause').textContent='继续'
+}
+function view(){
+ first=!first;body.visible=!first
+ $('view').textContent=first?'第三视角':'第一视角'
+}
+function drop(){
+ if(!flying)return play()
+ if(paused||pending)return
+ if(!pebble.visible){
+  if(!falls.length)showLine('飞至 2.7 米以下，贴海掠过再衔石',2.5)
+  return
+ }
+ pebble.visible=false;low=0;nod=1
+ releaseStone()
+}
+start.onclick=()=>{manual=false;play()}
+$('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{if(e.button===0){e.preventDefault();drop()}}
+$('drop').onclick=e=>{if(e.detail===0)drop()}
+$('guideBtn').onclick=()=>toggleGuide()
+onkeydown=e=>{
+ if(!$('veil').hidden){
+  if(e.code==='Escape'||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
+  return
+ }
+ keys[e.code]=true
+ if(e.code==='Space'||e.code==='Enter')e.preventDefault()
+ if(e.repeat)return
+ if(e.code==='Enter'&&paused)play()
+ if(e.code==='Space')drop()
+ if(e.code==='KeyG')toggleGuide()
+ if(e.code==='KeyM'&&flying)openMap()
+ if(e.code==='KeyK')takePhoto()
+ if(e.code==='KeyN')toggleSound()
+ if(e.code==='KeyB')changeSky((skyMode+1)%3)
+ if(e.code==='KeyV')view()
+ if(e.code==='KeyR'){
+  const held=lens.held
+  orbit=0
+  resetLook()
+  if(held)beginLook()
+ }
+ if(e.code==='KeyP'||(e.code==='Escape'&&flying&&!paused))pause()
+ if(e.code==='KeyH'&&flying&&!paused)document.body.classList.toggle('hide')
+ if(!flying&&/^(Key[WASD]|Arrow|Enter)/.test(e.code))play()
+}
+onkeyup=e=>keys[e.code]=false
+const preferences={steerGain:100,lookGain:100}
+const prefKey='danyu.controls.1'
+try{
+ const stored=JSON.parse(localStorage.getItem(prefKey))
+ for(const key in preferences)if(Number.isFinite(stored?.[key]))preferences[key]=min(180,max(30,stored[key]))
+}catch{}
+function configure(key,value){
+ const input=$(key)
+ preferences[key]=Number(value)
+ input.value=value
+ input.nextElementSibling.textContent=value+'%'
+}
+for(const key in preferences){
+ const input=$(key)
+ configure(key,preferences[key])
+ input.oninput=()=>configure(key,input.value)
+}
+$('defaultPrefs').onclick=()=>{setQuality('auto');for(const key in preferences)configure(key,100)}
+function openPanel(){
+ if(flying&&!paused)pause()
+ $('chart').hidden=true;$('options').hidden=false
+ $('veil').hidden=false
+ $('close').focus()
+}
+function closePanel(){
+ $('veil').hidden=true;$('chart').hidden=true
+ try{localStorage.setItem(prefKey,JSON.stringify(preferences))}catch{}
+}
+$('settings').onclick=openPanel
+$('veil').onclick=e=>{if(e.target===$('veil'))closePanel()}
+$('close').onclick=$('done').onclick=closePanel

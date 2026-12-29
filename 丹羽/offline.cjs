@@ -1,0 +1,41 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs')
+const folder='测试记录/离线解压'
+const url=require('url').pathToFileURL(require('path').resolve(folder,'精卫填海-丹羽.html')).href
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+  const errors=[]
+  const p=await b.newPage({viewport:{width:783,height:561},offline:true})
+  p.on('pageerror',e=>errors.push(e.message))
+  p.on('request',e=>{if(e.url()!==url)errors.push(e.url().slice(0,80))})
+  p.setDefaultTimeout(9000)
+  const shot=async name=>{await p.waitForTimeout(300);await p.screenshot({path:'测试记录/'+name+'.jpg',quality:94})}
+  await p.goto(url)
+  await shot('开场')
+  await p.click('#start')
+  await p.waitForFunction(()=>locked)
+  await shot('起飞')
+  await p.mouse.down()
+  await p.mouse.move(728,281)
+  await p.waitForFunction(()=>lens.held&&Math.abs(az)>.4)
+  await shot('环视')
+  await p.keyboard.press('Space')
+  await p.mouse.up()
+  await p.waitForFunction(()=>!lens.held&&!lens.home&&az===0&&count===1)
+  assert(await p.evaluate(()=>yaw===0&&tilt===0))
+  await p.mouse.click(360,276,{button:'right'})
+  await p.waitForFunction(()=>!locked&&paused)
+  await shot('暂停')
+  await p.click('#settings');await shot('设置')
+  assert(await p.evaluate(()=>$('options').scrollHeight<=$('options').clientHeight+1))
+  await p.click('#close')
+  await p.reload()
+  await p.click('#start')
+  await p.waitForFunction(()=>locked&&count===1)
+  await p.keyboard.press('m')
+  await p.waitForFunction(()=>paused&&!$('chart').hidden&&!locked)
+  await shot('海图')
+  assert.deepEqual(errors,[])
+  console.log('Offline ZIP, lock, free look, drop, pause, reload, map OK')
+ }finally{await b.close()}
+})()
