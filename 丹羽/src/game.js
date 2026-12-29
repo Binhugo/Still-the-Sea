@@ -98,6 +98,8 @@ onkeydown=e=>{
  if(e.code==='KeyM'&&flying)openMap()
  if(e.code==='KeyK')takePhoto()
  if(e.code==='KeyN')toggleSound()
+ if(e.code==='KeyJ')changeSky(skyMode===4?0:4)
+ if(e.code==='KeyL')speedTime()
  if(e.code==='KeyB')changeSky((skyMode+1)%($('dawn').disabled?3:4))
  if(e.code==='KeyV')view()
  if(e.code==='KeyR'){

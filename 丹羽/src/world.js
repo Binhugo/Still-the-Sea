@@ -53,7 +53,7 @@ function tuneResolution(dt,moving){
 const uniforms={
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
- dawn:{value:0},air:{value:new T.Vector2(0,0)},
+ climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
  guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
@@ -63,7 +63,7 @@ uniform vec2 air;
 #define night air.x
 #define flurry air.y
 uniform float t,dawn;
-uniform vec3 sun,bird;
+uniform vec3 sun,bird,climate;
 varying vec3 wp;
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -78,10 +78,12 @@ vec3 horizon(vec3 d){
  gray=mix(gray,vec3(.719,.766,.798)+.08*facing,flurry*.78);
  vec3 early=mix(vec3(.461,.505,.602),vec3(.94,.685,.505),facing);
  gray=mix(gray,early,dawn);
+ gray=mix(gray,vec3(.89,.44,.261),climate.z*(.21+.48*facing));
+ gray=mix(gray,vec3(.282,.371,.461),.54*climate.x+.39*climate.y);
  return mix(gray,mix(vec3(.125,.209,.297),vec3(.344,.438,.527),facing),night);
 }
 float wave(vec2 p){
- return .58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w);
+ return climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w);
 }
 vec3 skyTop(){
  vec3 deep=mix(vec3(.072,.136,.214),vec3(.116,.147,.255),dawn);
@@ -98,6 +100,7 @@ function surface(geo,vert,frag){
  float g=max(0.,dot(sun,d));
  vec3 col;
  `+frag+`
+ col=mix(col,col*vec3(.58,.696,.751)+vec3(.016,.023,.045),climate.x*.64+climate.y*.23);
  col+=paperNoise(gl_FragCoord.xy)*(1.-.46*night);
  gl_FragColor=vec4(col,1.);}`}))
  m.frustumCulled=false;scene.add(m)
@@ -121,7 +124,7 @@ surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
   light+=.45*smoothstep(.989,.9998,level)*exp(-89.*radius*radius);
   float trail=dot(d,normalize(vec3(.51,-.67,.48)));
   float milky=exp(-32.*trail*trail)*(.28+.93*fb(stars*.112));
-  col+=night*fade*(vec3(.13,.169,.214)*milky+vec3(.87,.956,1.)*light*shimmer);
+  col+=(1.-climate.x)*night*fade*(vec3(.13,.169,.214)*milky+vec3(.87,.956,1.)*light*shimmer);
  }
  float halo=pow(g,31.)*.174+pow(g,118.)*.14;
  col+=mix(vec3(.97,.997,1.),vec3(1.,.619,.33),dawn)*halo*smoothstep(.0,.11,h)*(1.-.32*night-.49*flurry);
@@ -135,7 +138,7 @@ surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
   vec3 orb=mix(vec3(.966,.967,.923),vec3(.83,.901,.969),night);
   orb=mix(orb,vec3(1.,.897,.664),dawn);
   orb-=night*.107*fb(q*62.);
-  col=mix(col,orb,(1.-smoothstep(.052,.0535,disk))*(1.-.72*flurry));
+  col=mix(col,orb,(1.-smoothstep(.052,.0535,disk))*(1.-.72*flurry)*(1.-.92*climate.x));
  }
 `)
 // Each strip has a broken lower edge, a folded spine and a shaded top.
@@ -191,6 +194,7 @@ surface(grid,`
  col+=mix(vec3(.5,.56,.55),vec3(.388,.546,.741),night)*(1.-.65*flurry)*(path*(.094+.16*rippleLight)+pow(shine,64.)*.41+smoothstep(.98,1.,shine)*(.42+.34*rippleLight));
  col=mix(col,mix(vec3(.058,.117,.205),vec3(.39,.435,.522),l)
   +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
+ col+=vec3(.22,.115,.055)*climate.z*path*(.46+rippleLight);
  float edge=smoothstep(.72,.79,wp.y+.091*rippleLight);
  float breaks=smoothstep(.53,.8,wp.y+(.45*rippleLight)-.29);
  col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);

@@ -1,7 +1,7 @@
 // The same wave field as the sea shader, sampled for stone impacts.
 function swell(x,z,clock=t){
  const phase=uniforms.swellShift.value
- return .58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
+ return uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
   +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w)
 }
 const sprayShape=new T.OctahedronGeometry(1)
@@ -64,7 +64,7 @@ function castStone(origin,v){
  const eta=h=>(v.y+Math.sqrt(max(0,v.y*v.y+28*(origin.y-h))))/14
  const end=eta(0)
  const above=s=>origin.y+s*(v.y-7*s)>max(0,swell(origin.x+v.x*s,origin.z+v.z*s,t+s))
- let lo=origin.y<1.16?0:max(0,eta(1.16))
+ let lo=origin.y<1.41?0:max(0,eta(1.41))
  if(!above(lo))return lo
  while(lo<end){
   let hi=min(end,lo+.01)

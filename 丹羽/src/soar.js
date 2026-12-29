@@ -100,7 +100,7 @@ function glideAir(dt){
  windThreads.position.copy(updraft);windThreads.rotation.y=t*.83
  cotton.opacity=.42*aero.glide*bell(d-106,64)
  aero.thermal=bell(d-5,15)*aero.glide*bell(pos.y-20,19)
- aero.wind=(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide
+ aero.wind=(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide*(1+uniforms.climate.value.y*.67)
  if(!keys.KeyW&&!keys.KeyS){
   speed=min(36,max(5,speed+dt*(max(0,-sin(tilt)-.12)*15-(.43+max(0,tilt)*3.8)*aero.glide)))
  }

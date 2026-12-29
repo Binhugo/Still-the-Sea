@@ -1,6 +1,6 @@
 // The sky surrounds the camera. Flakes are placed in world space, so looking
 // around never rotates snowfall, and flying faster creates real parallax.
-const weatherNames=['寒昼','飞雪','月夜','初明']
+const weatherNames=['寒昼','飞雪','月夜','初明','流转']
 let skyMode=0
 const sunriseGlow=new T.Color(0xffc992),sunriseMist=new T.Color(0xc4a7a2)
 const weatherKey='danyu.sky.1'
@@ -58,15 +58,16 @@ function fallingPaper(){
 }
 const snowflakes=fallingPaper()
 function weather(dt){
+ const hour=climateStep(dt),c=uniforms.climate.value
  const air=uniforms.air.value
- const dawn=uniforms.dawn.value+=((skyMode===3?1:0)-uniforms.dawn.value)*(1-exp(-2.1*dt))
- uniforms.sun.value.set(.32,.136-.058*dawn,-1).normalize()
- air.x+=((skyMode===2?1:0)-air.x)*(1-exp(-2.1*dt))
+ const dawn=uniforms.dawn.value+=((skyMode===4?hour.rose:skyMode===3?1:0)-uniforms.dawn.value)*(1-exp(-2.1*dt))
+
+ air.x+=((skyMode===4?hour.moon:skyMode===2?1:0)-air.x)*(1-exp(-2.1*dt))
  air.y+=((skyMode===1?1:0)-air.y)*(1-exp(-2.1*dt))
  snowflakes.visible=air.y>.005
- ambient.intensity=1.86-.88*air.x+.18*air.y
- light.intensity=2.3-1.09*air.x-.72*air.y
+ ambient.intensity=1.86-.88*air.x+.18*air.y-.42*c.x
+ light.intensity=2.3-1.09*air.x-.72*air.y-.78*c.x
  light.color.copy(colorNoon).lerp(colorMoon,air.x).lerp(sunriseGlow,dawn)
- scene.fog.color.copy(colorDayFog).lerp(colorNightFog,air.x).lerp(colorSnowFog,air.y).lerp(sunriseMist,dawn)
- scene.fog.far=245-115*air.y
+ scene.fog.color.copy(colorDayFog).lerp(colorNightFog,air.x).lerp(colorSnowFog,air.y).lerp(sunriseMist,dawn).lerp(sunsetInk,c.z*.47).lerp(rainInk,c.x*.84)
+ scene.fog.far=245-115*air.y-85*c.x-42*c.y
 }

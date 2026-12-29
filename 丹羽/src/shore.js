@@ -200,11 +200,16 @@ function reefMesh(reef,display=false){
  const mesh=new T.Mesh(geo,reefStock)
  mesh.position.set(x,0,z)
  installPlaces(reef,mesh,display)
- if(!display)scene.add(mesh)
+ if(!display){
+  scene.add(mesh)
+  const foam=laceShore(reef,mesh);foam.position.copy(mesh.position);scene.add(foam)
+ }
  return mesh
 }
 function detachLand(reef){
  if(!reef.mesh)return
+ const foam=reef.mesh.userData.foam
+ if(foam){foam.removeFromParent();foam.geometry.dispose()}
  scene.remove(reef.mesh)
  reef.mesh.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
  reef.mesh=null
@@ -259,6 +264,8 @@ function arrangeReefs(dt){
   if(!reef.mesh)reef.mesh=reefMesh(reef)
   const scale=reef.mesh.scale.x
   if(scale<1)reef.mesh.scale.setScalar(scale>.999?1:scale+(1-scale)*(1-exp(-dt*5.2)))
+  const foam=reef.mesh.userData.foam
+  if(foam){foam.position.copy(reef.mesh.position);foam.scale.copy(reef.mesh.scale)}
   if(gap<86)nearReefs.push(reef)
  }
 }

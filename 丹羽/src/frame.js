@@ -28,7 +28,7 @@ function frame(now){
   updateCamera(dt)
   plotGoal()
   const a=uniforms.air.value
-  const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4)].join(',')
+  const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4),uniforms.climate.value.x.toFixed(4),uniforms.sun.value.y.toFixed(4)].join(',')
   if(frozenImage!==signature){
    r.render(scene,cam)
    frozenImage=signature

@@ -238,6 +238,7 @@ body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #h
  #bindings{font-size:15px;gap:6px 20px}
 }
 @media(max-width:490px){#options #bindings{row-gap:3px;margin-block:6px;padding-block:6px}#options #lesson{margin-block:5px}#options{padding-block:10px}}
+#season [data-sky]{padding-inline:2px;white-space:nowrap;font-size:clamp(12px,2.2vw,15px)}#season #dawn{flex-grow:1.38}
 
 @media(pointer:coarse){
  .flying #touch{gap:8px}
@@ -641,7 +642,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
   <p id="lesson">贴海或近岸补石。岛上任意高度均可扩建。按 F 栖息，Q 环飞，按住空格连投。开阔海面贴海飞稳至 24 m/s 可打水漂。</p>
   <div id="season" aria-label="选择天色">
-   <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button><button id="dawn" data-sky="3" disabled>初明 · 锁</button>
+   <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button><button id="dawn" data-sky="3" disabled>初明 · 锁</button><button data-sky="4" title="昼夜和风雨随时间推移 (J)">流转</button>
   </div>
   <div id="quality" aria-label="画质">
    <span>画质</span>
@@ -655,7 +656,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
    <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
    <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
    <div>E<span>行囊</span></div><div>X<span>潮石散投</span></div><div>WASD<span>地面跳行</span></div>
-   <div>M<span>海图</span></div><div>↑ / ↓<span>升降</span></div><div>N<span>环境声</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
+   <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>N<span>环境声</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
   <div class="touchHelp">滑动转向，轻触「调速」变速。按住「环视」并滑动可观察四周，松开回正。暂停后可拖动取景。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
@@ -759,7 +760,7 @@ function tuneResolution(dt,moving){
 const uniforms={
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
- dawn:{value:0},air:{value:new T.Vector2(0,0)},
+ climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
  guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
@@ -769,7 +770,7 @@ uniform vec2 air;
 #define night air.x
 #define flurry air.y
 uniform float t,dawn;
-uniform vec3 sun,bird;
+uniform vec3 sun,bird,climate;
 varying vec3 wp;
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -784,10 +785,12 @@ vec3 horizon(vec3 d){
  gray=mix(gray,vec3(.719,.766,.798)+.08*facing,flurry*.78);
  vec3 early=mix(vec3(.461,.505,.602),vec3(.94,.685,.505),facing);
  gray=mix(gray,early,dawn);
+ gray=mix(gray,vec3(.89,.44,.261),climate.z*(.21+.48*facing));
+ gray=mix(gray,vec3(.282,.371,.461),.54*climate.x+.39*climate.y);
  return mix(gray,mix(vec3(.125,.209,.297),vec3(.344,.438,.527),facing),night);
 }
 float wave(vec2 p){
- return .58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w);
+ return climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w);
 }
 vec3 skyTop(){
  vec3 deep=mix(vec3(.072,.136,.214),vec3(.116,.147,.255),dawn);
@@ -804,6 +807,7 @@ function surface(geo,vert,frag){
  float g=max(0.,dot(sun,d));
  vec3 col;
  `+frag+`
+ col=mix(col,col*vec3(.58,.696,.751)+vec3(.016,.023,.045),climate.x*.64+climate.y*.23);
  col+=paperNoise(gl_FragCoord.xy)*(1.-.46*night);
  gl_FragColor=vec4(col,1.);}`}))
  m.frustumCulled=false;scene.add(m)
@@ -827,7 +831,7 @@ surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
   light+=.45*smoothstep(.989,.9998,level)*exp(-89.*radius*radius);
   float trail=dot(d,normalize(vec3(.51,-.67,.48)));
   float milky=exp(-32.*trail*trail)*(.28+.93*fb(stars*.112));
-  col+=night*fade*(vec3(.13,.169,.214)*milky+vec3(.87,.956,1.)*light*shimmer);
+  col+=(1.-climate.x)*night*fade*(vec3(.13,.169,.214)*milky+vec3(.87,.956,1.)*light*shimmer);
  }
  float halo=pow(g,31.)*.174+pow(g,118.)*.14;
  col+=mix(vec3(.97,.997,1.),vec3(1.,.619,.33),dawn)*halo*smoothstep(.0,.11,h)*(1.-.32*night-.49*flurry);
@@ -841,7 +845,7 @@ surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
   vec3 orb=mix(vec3(.966,.967,.923),vec3(.83,.901,.969),night);
   orb=mix(orb,vec3(1.,.897,.664),dawn);
   orb-=night*.107*fb(q*62.);
-  col=mix(col,orb,(1.-smoothstep(.052,.0535,disk))*(1.-.72*flurry));
+  col=mix(col,orb,(1.-smoothstep(.052,.0535,disk))*(1.-.72*flurry)*(1.-.92*climate.x));
  }
 `)
 // Each strip has a broken lower edge, a folded spine and a shaded top.
@@ -897,6 +901,7 @@ surface(grid,`
  col+=mix(vec3(.5,.56,.55),vec3(.388,.546,.741),night)*(1.-.65*flurry)*(path*(.094+.16*rippleLight)+pow(shine,64.)*.41+smoothstep(.98,1.,shine)*(.42+.34*rippleLight));
  col=mix(col,mix(vec3(.058,.117,.205),vec3(.39,.435,.522),l)
   +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
+ col+=vec3(.22,.115,.055)*climate.z*path*(.46+rippleLight);
  float edge=smoothstep(.72,.79,wp.y+.091*rippleLight);
  float breaks=smoothstep(.53,.8,wp.y+(.45*rippleLight)-.29);
  col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);
@@ -1206,6 +1211,8 @@ onkeydown=e=>{
  if(e.code==='KeyM'&&flying)openMap()
  if(e.code==='KeyK')takePhoto()
  if(e.code==='KeyN')toggleSound()
+ if(e.code==='KeyJ')changeSky(skyMode===4?0:4)
+ if(e.code==='KeyL')speedTime()
  if(e.code==='KeyB')changeSky((skyMode+1)%($('dawn').disabled?3:4))
  if(e.code==='KeyV')view()
  if(e.code==='KeyR'){
@@ -1775,11 +1782,16 @@ function reefMesh(reef,display=false){
  const mesh=new T.Mesh(geo,reefStock)
  mesh.position.set(x,0,z)
  installPlaces(reef,mesh,display)
- if(!display)scene.add(mesh)
+ if(!display){
+  scene.add(mesh)
+  const foam=laceShore(reef,mesh);foam.position.copy(mesh.position);scene.add(foam)
+ }
  return mesh
 }
 function detachLand(reef){
  if(!reef.mesh)return
+ const foam=reef.mesh.userData.foam
+ if(foam){foam.removeFromParent();foam.geometry.dispose()}
  scene.remove(reef.mesh)
  reef.mesh.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
  reef.mesh=null
@@ -1834,6 +1846,8 @@ function arrangeReefs(dt){
   if(!reef.mesh)reef.mesh=reefMesh(reef)
   const scale=reef.mesh.scale.x
   if(scale<1)reef.mesh.scale.setScalar(scale>.999?1:scale+(1-scale)*(1-exp(-dt*5.2)))
+  const foam=reef.mesh.userData.foam
+  if(foam){foam.position.copy(reef.mesh.position);foam.scale.copy(reef.mesh.scale)}
   if(gap<86)nearReefs.push(reef)
  }
 }
@@ -2722,7 +2736,7 @@ function supplyMeter(){
 // The same wave field as the sea shader, sampled for stone impacts.
 function swell(x,z,clock=t){
  const phase=uniforms.swellShift.value
- return .58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
+ return uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
   +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w)
 }
 const sprayShape=new T.OctahedronGeometry(1)
@@ -2785,7 +2799,7 @@ function castStone(origin,v){
  const eta=h=>(v.y+Math.sqrt(max(0,v.y*v.y+28*(origin.y-h))))/14
  const end=eta(0)
  const above=s=>origin.y+s*(v.y-7*s)>max(0,swell(origin.x+v.x*s,origin.z+v.z*s,t+s))
- let lo=origin.y<1.16?0:max(0,eta(1.16))
+ let lo=origin.y<1.41?0:max(0,eta(1.41))
  if(!above(lo))return lo
  while(lo<end){
   let hi=min(end,lo+.01)
@@ -3076,7 +3090,7 @@ function readVoyage(raw){
   if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
   const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
   const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
-  return {version:2,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
+  return {version:2,timeOfDay:Number.isFinite(v.timeOfDay)&&v.timeOfDay>=0&&v.timeOfDay<720?v.timeOfDay:96,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -3098,7 +3112,7 @@ function saveIslands(){
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:2,...packShoals(),links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:2,timeOfDay:almanac,...packShoals(),links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -3303,7 +3317,7 @@ collectStamps()
 // weather
 // The sky surrounds the camera. Flakes are placed in world space, so looking
 // around never rotates snowfall, and flying faster creates real parallax.
-const weatherNames=['寒昼','飞雪','月夜','初明']
+const weatherNames=['寒昼','飞雪','月夜','初明','流转']
 let skyMode=0
 const sunriseGlow=new T.Color(0xffc992),sunriseMist=new T.Color(0xc4a7a2)
 const weatherKey='danyu.sky.1'
@@ -3361,17 +3375,18 @@ function fallingPaper(){
 }
 const snowflakes=fallingPaper()
 function weather(dt){
+ const hour=climateStep(dt),c=uniforms.climate.value
  const air=uniforms.air.value
- const dawn=uniforms.dawn.value+=((skyMode===3?1:0)-uniforms.dawn.value)*(1-exp(-2.1*dt))
- uniforms.sun.value.set(.32,.136-.058*dawn,-1).normalize()
- air.x+=((skyMode===2?1:0)-air.x)*(1-exp(-2.1*dt))
+ const dawn=uniforms.dawn.value+=((skyMode===4?hour.rose:skyMode===3?1:0)-uniforms.dawn.value)*(1-exp(-2.1*dt))
+
+ air.x+=((skyMode===4?hour.moon:skyMode===2?1:0)-air.x)*(1-exp(-2.1*dt))
  air.y+=((skyMode===1?1:0)-air.y)*(1-exp(-2.1*dt))
  snowflakes.visible=air.y>.005
- ambient.intensity=1.86-.88*air.x+.18*air.y
- light.intensity=2.3-1.09*air.x-.72*air.y
+ ambient.intensity=1.86-.88*air.x+.18*air.y-.42*c.x
+ light.intensity=2.3-1.09*air.x-.72*air.y-.78*c.x
  light.color.copy(colorNoon).lerp(colorMoon,air.x).lerp(sunriseGlow,dawn)
- scene.fog.color.copy(colorDayFog).lerp(colorNightFog,air.x).lerp(colorSnowFog,air.y).lerp(sunriseMist,dawn)
- scene.fog.far=245-115*air.y
+ scene.fog.color.copy(colorDayFog).lerp(colorNightFog,air.x).lerp(colorSnowFog,air.y).lerp(sunriseMist,dawn).lerp(sunsetInk,c.z*.47).lerp(rainInk,c.x*.84)
+ scene.fog.far=245-115*air.y-85*c.x-42*c.y
 }
 
 // air
@@ -5316,7 +5331,7 @@ function glideAir(dt){
  windThreads.position.copy(updraft);windThreads.rotation.y=t*.83
  cotton.opacity=.42*aero.glide*bell(d-106,64)
  aero.thermal=bell(d-5,15)*aero.glide*bell(pos.y-20,19)
- aero.wind=(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide
+ aero.wind=(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide*(1+uniforms.climate.value.y*.67)
  if(!keys.KeyW&&!keys.KeyS){
   speed=min(36,max(5,speed+dt*(max(0,-sin(tilt)-.12)*15-(.43+max(0,tilt)*3.8)*aero.glide)))
  }
@@ -5687,6 +5702,111 @@ function weaveNest(root,pin,tier,wood){
  }
 }
 
+// climate
+// One tide equals twelve minutes of unpaused flight. Saved in seconds, not wall time.
+let almanac=saved?.timeOfDay??96,jumpLight=0
+const rainInk=new T.Color(0x536878),sunsetInk=new T.Color(0xb87d70)
+function daylight(phase){
+ const u=phase/720,e=sin(2*PI*u)
+ const moon=1-ease01((e+.18)/.34)
+ const rose=bell(Math.abs(e)-.018,.36)*(1-moon*.47)
+ const rain=ease01((u-.14)/.068)*bell(u-.279,.074)
+ const gale=ease01((u-.20)/.041)*bell(u-.263,.056)
+ return {u,e,moon,rose,rain,gale}
+}
+function rainVeil(){
+ const n=1750,geo=new T.BufferGeometry(),xyz=[],dv=[],rnd=seeded(2932)
+ for(let i=0;i<n;i++){
+  const x=rnd(),y=rnd(),z=rnd(),a=rnd()
+  for(const w of [0,1]){xyz.push(x,y,z);dv.push(a,w)}
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ geo.setAttribute('fall',new T.Float32BufferAttribute(dv,2))
+ const veil=new T.LineSegments(geo,new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
+ vertexShader:`
+ attribute vec2 fall;
+ uniform vec4 seaOffset;
+ uniform float t;uniform vec3 climate;
+ varying float weight;
+ void main(){
+  vec3 flow=vec3(4.1,-22.-fall.x*10.,-3.);
+  vec3 shift=flow*t-cameraPosition-vec3(seaOffset.x,0.,seaOffset.y);
+  vec3 d=(fract(position+shift/39.)-.5)*39.;
+  d+=flow*(.011+.017*fall.x)*fall.y;
+  weight=climate.x*(.12+.35*fall.x)*(1.-smoothstep(9.,19.,length(d)))*smoothstep(.1,1.,d.y+cameraPosition.y);
+  gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+d,1.);
+ }`,
+ fragmentShader:`varying float weight;void main(){gl_FragColor=vec4(.76,.86,.91,weight);}`}))
+ scene.add(veil);veil.frustumCulled=false;veil.visible=false;veil.renderOrder=3
+ return veil
+}
+const rainCurtain=rainVeil()
+function speedTime(){
+ if(!flying||paused||pending||!settled())return
+ if(skyMode!==4)changeSky(4)
+ jumpLight=120
+ showLine('栖望　·　静候两个时辰',2.8)
+}
+function climateStep(dt){
+ const cycle=skyMode===4
+ if(cycle&&flying&&!paused&&!pending){
+  const fast=settled()?min(jumpLight,dt*38):0
+  jumpLight=settled()?max(0,jumpLight-fast):0
+  almanac=(almanac+dt+fast)%720
+ }
+ const hour=daylight(almanac),c=uniforms.climate.value
+ const k=1-exp(-dt*1.54)
+ c.x+=((cycle?hour.rain:0)-c.x)*k
+ c.y+=((cycle?hour.gale:0)-c.y)*k
+ c.z+=((cycle&&hour.u>.3&&hour.u<.65?hour.rose:0)-c.z)*k
+ rainCurtain.visible=c.x>.01
+ const u=cycle?hour.u:0,s=uniforms.sun.value
+ const theta=u*PI*2
+ const x=cycle?.82*cos(theta):.32
+ const y=cycle?.063+.68*Math.abs(hour.e):.136-.058*uniforms.dawn.value
+ s.set(s.x+(x-s.x)*k,s.y+(y-s.y)*k,s.z+(-1-s.z)*k).normalize()
+ light.position.set(5+(s.x-.30)*6,8+s.y*3,-4)
+ return hour
+}
+// A ribbon following the actual coastline catches broken highlights from the waves.
+const foamMaterial=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
+ vertexShader:common+`
+ attribute float phase;
+ varying float strength;
+ void main(){
+  wp=(modelMatrix*vec4(position,1.)).xyz;
+  float lift=wave(wp.xz);
+  wp.y=lift+.104;
+  strength=phase*smoothstep(-.36,.55,lift+.19);
+  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+ }`,fragmentShader:common+`
+ varying float strength;
+ void main(){
+  float d=length(cameraPosition-wp);
+  float rough=waterNoise(wp.xz*1.6+vec2(.42*t,-.21*t));
+  float w=(1.-smoothstep(52.,176.,d))*strength*rough;
+  gl_FragColor=vec4(mix(vec3(.83,.94,.98),vec3(.43,.61,.74),night),w*.84);
+ }`})
+function laceShore(reef,mesh){
+ const points=[],intensity=[],indices=[],n=96
+ for(let j=0;j<n;j++){
+  const a=2*PI*j/n,r=coastRadius(reef,a),i=j*3,next=(j+1)%n*3
+  const scale=min(1.85,max(.42,r*.075))
+  for(const f of [-.66,.3,1.68]){
+   const d=r+(f+.14*sin(j*1.5))*scale
+   points.push(d*sin(a),0,d*cos(a));intensity.push(f===.3?1:0)
+  }
+  for(let k=0;k<2;k++)indices.push(i+k,next+k,i+k+1,i+k+1,next+k,next+k+1)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ geo.setAttribute('phase',new T.Float32BufferAttribute(intensity,1));geo.setIndex(indices)
+ const foam=new T.Mesh(geo,foamMaterial)
+ foam.renderOrder=1;mesh.userData.foam=foam
+ // Keep the coastline out of the editing mesh and give it its own culling bounds.
+ return foam
+}
+
 // frame
 let frozenImage='',graphicsLost=false
 canvas.addEventListener('webglcontextlost',e=>{
@@ -5718,7 +5838,7 @@ function frame(now){
   updateCamera(dt)
   plotGoal()
   const a=uniforms.air.value
-  const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4)].join(',')
+  const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4),uniforms.climate.value.x.toFixed(4),uniforms.sun.value.y.toFixed(4)].join(',')
   if(frozenImage!==signature){
    r.render(scene,cam)
    frozenImage=signature
