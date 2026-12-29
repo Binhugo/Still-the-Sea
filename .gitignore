@@ -1,0 +1,21 @@
+# Local playtest logs / machine-specific launchers
+**/测试记录/
+**/node_modules/
+**/__pycache__/
+*.lnk
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+*.mp4
+*.jpg
+*.png
+# Local test screenshots from ad hoc QA runs
+丹羽/map/
+丹羽/reef/
+丹羽/screens/
+丹羽/review/
+# Per-player JSON exports
+丹羽-东海-*.json
+.env*
