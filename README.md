@@ -36,8 +36,13 @@
 
 ![月夜里亮灯的岛屿](画面/引潮塔.jpg)
 
+### 传灯
+
+按 M 可以给岛题名。筑起第二座岛之后，在一座岛上栖息，打开海图选择另一座，点「传灯出发」。沿途拾灯，按 F 落地交付。漏掉纸灯也能抵达。每条航线会记下收集数和对应的最佳用时。
+
 ### 版本
 
+- [v1.6.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.6.0)　海图题名、岛间传灯与航线纪录。
 - [v1.5.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.5.0)　岛上营造、夜灯和自动采石。
 - [v1.4.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.4.0)　六套羽衣、六件佩饰和可旋转的试穿模型。
 - [v1.3.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.3.0)　穿云、一叶舟、鲸息、金潮和潮石散投。

@@ -52,6 +52,7 @@ function landOrFly(){
 function riseFromLand(){
  const reef=coast.reef
  assignCoast('leave',reef)
+ coast.takeoffYaw=null
  coast.duration=1.18
  coast.rested=0
  keys.Space=false;cargo.held=false
@@ -123,6 +124,7 @@ function guidedFlight(dt){
    saveSea()
   }
  }else if(c.mode==='leave'){
+  if(c.takeoffYaw!=null)yaw=c.startYaw+wrapAngle(c.takeoffYaw-c.startYaw)*smooth(min(1,1.85*u))
   const d=max(9,c.cruise*.72)*u*u
   pos.x=c.entry.x-sin(yaw)*d;pos.z=c.entry.z-cos(yaw)*d
   const climb=c.entry.y+(max(c.entry.y+3.2,reefHeight(reef.n)+5)-c.entry.y)*ease

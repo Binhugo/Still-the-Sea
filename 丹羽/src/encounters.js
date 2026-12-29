@@ -142,6 +142,7 @@ function shiftEncounter(shift){
  shift(encounter.root.position);shift(encounter.mark);shift(eventPrev)
 }
 function encounterFrame(dt){
+ if(mail)return mailFrame(dt)
  if(!journal.eventsOn){if(encounter)retireEvent();return}
  const circle=coast.mode==='circle'
  if(!encounter){
@@ -266,9 +267,12 @@ function encounterHud(){
  }
  eventPanel.classList.remove('catch')
  const d=pos.distanceTo(e.mark)
+ pointEvent(e.mark,d,wind,wind?0:e.kind==='whale'?6.8:5.5)
+}
+function pointEvent(target,d,wind,lift){
  cam.updateMatrixWorld()
- const v=eventBearing.copy(e.mark)
- if(!wind)v.y+=e.kind==='whale'?6.8:5.5
+ const v=eventBearing.copy(target)
+ v.y+=lift
  v.applyMatrix4(cam.matrixWorldInverse)
  const x=v.x*cam.projectionMatrix.elements[0],y=-v.y*cam.projectionMatrix.elements[5]
  const sign=v.z>0

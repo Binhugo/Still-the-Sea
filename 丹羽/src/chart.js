@@ -9,6 +9,7 @@ function distanceText(d){
  return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
 }
 function fitChart(all){
+ chartJourney()
  const points=all?[...isles,...logPath]:[chartView.chosen]
  let x0=pos.x,x1=pos.x,z0=pos.z,z1=pos.z
  for(const v of points){
@@ -27,6 +28,7 @@ function fitChart(all){
 }
 function drawChart(){
  if($('chart').hidden)return
+ chartJourney()
  const w=chartEl.clientWidth,h=chartEl.clientHeight
  if(!w||!h)return
  const {scale,chosen}=chartView
@@ -45,6 +47,7 @@ function drawChart(){
   track.push(`<path d="M${x} ${z}L${cx} ${cz}" stroke="#ffebba" stroke-opacity=".55" stroke-dasharray="6 5"/>
   <circle cx="${cx}" cy="${cz}" r="${max(11,scale*reachOf(chosen))}" fill="#fcedbc09" stroke="#ecd8a7" stroke-dasharray="3 4" stroke-opacity=".65"/>`)
  }
+ mapRoutes(track,X,Z)
  chartView.visible=[]
  for(let i=0;i<isles.length;i++){
   const island=isles[i],u=X(island.x),v=Z(island.z)
@@ -62,6 +65,7 @@ function drawChart(){
  <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${distanceText(meters)}</text>`)
  chartEl.setAttribute('viewBox','0 0 '+w+' '+h)
  chartEl.innerHTML=track.join('')
+ islandLabels(w,h)
  $('summary').textContent=distanceText(keptDistance+tripDistance)+'　·　'+count+' 石　·　'+isles.length+' 处'
  $('waypoints').hidden=!isles.length
  $('previous').hidden=$('next').hidden=isles.length<2
@@ -82,7 +86,8 @@ function openMap(){
  if(!paused)pause()
  $('veil').hidden=false;$('options').hidden=true;$('chart').hidden=false
  syncArchive()
- chartView.chosen=goal||nearestReef
+ chartView.chosen=mail?.to||goal||nearestReef
+ endEdit()
  $('foldMap').focus()
  fitChart(true)
 }
@@ -137,7 +142,7 @@ $('whole').onclick=()=>fitChart(true)
 $('previous').onclick=()=>chooseReef(-1)
 $('next').onclick=()=>chooseReef(1)
 $('mark').onclick=()=>{
- if(!chartView.chosen)return
+ if(!chartView.chosen||mail)return
  const off=guide&&chartView.chosen===goal
  goal=chartView.chosen
  guide=off
@@ -147,4 +152,4 @@ $('mark').onclick=()=>{
  msg.textContent=guide?'航标已设　·　靠近后按提示投石':'航标已收起'
 }
 $('foldMap').onclick=closePanel
-window.addEventListener('resize',drawChart)
+window.addEventListener('resize',()=>{if(!$('chart').hidden)fitChart(true)})

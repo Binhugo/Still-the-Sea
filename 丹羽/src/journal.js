@@ -18,7 +18,7 @@ function cleanBook(data,legacy=0){
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
   throws:data?natural(data.throws):legacy,
-  mills:natural(data?.mills),assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
+  deliveries:natural(data?.deliveries),mills:natural(data?.mills),assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
   best:natural(data?.best),gullBeat:natural(data?.gullBeat,2),swiftBeat:natural(data?.swiftBeat,1),
   tool:null,friend:null,levels:{},bonds:{},eventsOn:data?.eventsOn!==false,
   charges:natural(data?.charges,6),

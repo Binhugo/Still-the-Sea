@@ -1,0 +1,25 @@
+#siteLine,#journey,#nameEdit{display:flex;align-items:center;gap:9px}
+#site{min-width:0}
+#siteLine{flex-wrap:wrap;gap:4px 9px}
+#siteTitle{overflow-wrap:anywhere}
+#editSite{border-bottom:1px solid var(--hair);padding:1px 0;font-size:14px;letter-spacing:.07em;color:var(--tint)}
+#nameEdit{max-width:100%}
+#nameEdit button{border:1px solid var(--hair);font-size:15px;padding:5px 9px;white-space:nowrap}
+#nameEdit #islandName{user-select:text;touch-action:auto;background:#081a2999;border:1px solid #b2d0dc6b;padding:6px 8px;font:17px STKaiti,KaiTi,serif;color:var(--paper);min-width:0;width:min(196px,40vw)}
+#journey{margin-top:15px;justify-content:space-between;color:var(--muted);font-size:15px;line-height:1.5}
+#journey button{font-size:16px;color:var(--gold);border:1px solid #eace9177;padding:5px 15px;white-space:nowrap;flex:none;background:#dfbe7830}
+#chart:has(#journey:not([hidden])) #track{height:clamp(133px,41vh,438px)}
+#chart:has(#journey:not([hidden])) #archive{margin-top:10px}
+@media(max-width:680px){
+ #chart #journey{font-size:13px;margin-top:8px;gap:4px}
+ #chart #journey button{font-size:14px;padding:6px 8px}
+ #siteLine #siteTitle{font-size:17px}
+ #chart:has(#journey:not([hidden])) #track{height:clamp(121px,35vh,365px)}
+ #chart:has(#journey:not([hidden])) #waypoints button{font-size:15px;padding:4px 10px}
+}
+@media(max-height:515px){
+ #chart:has(#journey:not([hidden])) #track{height:clamp(102px,33vh,174px)}
+ #chart #journey{margin-top:5px;font-size:13px}
+ #chart #journey button{padding:4px 8px;font-size:14px}
+ #chart:has(#journey:not([hidden])) #archive{margin-top:5px;padding-top:4px}
+}

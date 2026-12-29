@@ -472,6 +472,32 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  #art .showPiece{font-size:12px;padding:2px 5px;right:2px;bottom:2px}
  #art .pin{width:20px;height:20px;font-size:13px}
 }
+
+#siteLine,#journey,#nameEdit{display:flex;align-items:center;gap:9px}
+#site{min-width:0}
+#siteLine{flex-wrap:wrap;gap:4px 9px}
+#siteTitle{overflow-wrap:anywhere}
+#editSite{border-bottom:1px solid var(--hair);padding:1px 0;font-size:14px;letter-spacing:.07em;color:var(--tint)}
+#nameEdit{max-width:100%}
+#nameEdit button{border:1px solid var(--hair);font-size:15px;padding:5px 9px;white-space:nowrap}
+#nameEdit #islandName{user-select:text;touch-action:auto;background:#081a2999;border:1px solid #b2d0dc6b;padding:6px 8px;font:17px STKaiti,KaiTi,serif;color:var(--paper);min-width:0;width:min(196px,40vw)}
+#journey{margin-top:15px;justify-content:space-between;color:var(--muted);font-size:15px;line-height:1.5}
+#journey button{font-size:16px;color:var(--gold);border:1px solid #eace9177;padding:5px 15px;white-space:nowrap;flex:none;background:#dfbe7830}
+#chart:has(#journey:not([hidden])) #track{height:clamp(133px,41vh,438px)}
+#chart:has(#journey:not([hidden])) #archive{margin-top:10px}
+@media(max-width:680px){
+ #chart #journey{font-size:13px;margin-top:8px;gap:4px}
+ #chart #journey button{font-size:14px;padding:6px 8px}
+ #siteLine #siteTitle{font-size:17px}
+ #chart:has(#journey:not([hidden])) #track{height:clamp(121px,35vh,365px)}
+ #chart:has(#journey:not([hidden])) #waypoints button{font-size:15px;padding:4px 10px}
+}
+@media(max-height:515px){
+ #chart:has(#journey:not([hidden])) #track{height:clamp(102px,33vh,174px)}
+ #chart #journey{margin-top:5px;font-size:13px}
+ #chart #journey button{padding:4px 8px;font-size:14px}
+ #chart:has(#journey:not([hidden])) #archive{margin-top:5px;padding-top:4px}
+}
 </style></head>
 <body class="title">
 <div class="shade"></div>
@@ -566,8 +592,15 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
    <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
    <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="whole">全图</button></div>
   </div>
-  <div id="destination"><div id="site"><strong id="siteTitle"></strong><div id="siteText"></div></div>
+  <div id="destination"><div id="site"><div id="siteLine"><strong id="siteTitle"></strong>
+    <button type="button" id="editSite" hidden>题名</button>
+    <form id="nameEdit" hidden>
+     <input id="islandName" maxlength="10" aria-label="岛名，最多十字，留空恢复原名" title="最多十字，留空恢复原名" autocomplete="off">
+     <button type="submit">题名</button><button type="button" id="cancelName">取消</button>
+    </form>
+   </div><div id="siteText"></div></div>
   <div id="waypoints"><button id="previous" title="上一处" aria-label="上一处">‹</button><button id="next" title="下一处" aria-label="下一处">›</button><button id="mark">设为航标</button></div></div>
+  <div id="journey" hidden><span id="routeText"></span><button id="startMail" hidden>传灯出发</button></div>
   <div id="archive">
    <span id="archiveState" role="status"></span>
    <div id="archiveTools"><button id="exportSea">导出进度</button><button id="importSea">读取备份</button><button id="undoSea" hidden>上份进度</button></div>
@@ -1772,6 +1805,7 @@ function landOrFly(){
 function riseFromLand(){
  const reef=coast.reef
  assignCoast('leave',reef)
+ coast.takeoffYaw=null
  coast.duration=1.18
  coast.rested=0
  keys.Space=false;cargo.held=false
@@ -1843,6 +1877,7 @@ function guidedFlight(dt){
    saveSea()
   }
  }else if(c.mode==='leave'){
+  if(c.takeoffYaw!=null)yaw=c.startYaw+wrapAngle(c.takeoffYaw-c.startYaw)*smooth(min(1,1.85*u))
   const d=max(9,c.cruise*.72)*u*u
   pos.x=c.entry.x-sin(yaw)*d;pos.z=c.entry.z-cos(yaw)*d
   const climb=c.entry.y+(max(c.entry.y+3.2,reefHeight(reef.n)+5)-c.entry.y)*ease
@@ -2332,7 +2367,7 @@ function cleanBook(data,legacy=0){
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
   throws:data?natural(data.throws):legacy,
-  mills:natural(data?.mills),assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
+  deliveries:natural(data?.deliveries),mills:natural(data?.mills),assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
   best:natural(data?.best),gullBeat:natural(data?.gullBeat,2),swiftBeat:natural(data?.swiftBeat,1),
   tool:null,friend:null,levels:{},bonds:{},eventsOn:data?.eventsOn!==false,
   charges:natural(data?.charges,6),
@@ -2728,6 +2763,43 @@ function assistPlayer(reef){
  }
 }
 
+// atlas
+// The sea chart owns both the optional island names and permanent routes.
+// All user-provided names go through textContent, never SVG/HTML markup.
+const cleanName=s=>typeof s==='string'?Array.from(s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,10).join(''):''
+function readAtlas(v){
+ const names={},links=[],seen=new Set()
+ for(const [id,raw] of Object.entries(v.names||{})){
+  if(!/^(0|[1-9]\d*)$/.test(id)||+id>=v.reefs.length)throw Error('Unknown shore')
+  if(cleanName(raw))names[id]=cleanName(raw)
+ }
+ if(v.links!=null){
+  if(!Array.isArray(v.links)||v.links.length>12000)throw Error('Routes')
+  for(const r of v.links){
+   if(!Array.isArray(r)||r.length!==4||!r.every(Number.isSafeInteger))throw Error('Flight record')
+   const [a,b,lights,ms]=r,id=a+'-'+b
+   if(a<0||a>=b||b>=v.reefs.length||lights<0||lights>5||ms<1||ms>1e12||seen.has(id))throw Error('Flight bounds')
+   seen.add(id);links.push([a,b,lights,ms])
+  }
+ }
+ return {names,links}
+}
+let routes=[]
+function chartNames(){
+ return Object.fromEntries(isles.flatMap((v,i)=>v.name?[[i,v.name]]:[]))
+}
+function routeKey(a,b){
+ const i=isles.indexOf(a),j=isles.indexOf(b)
+ return [min(i,j),max(i,j)]
+}
+function findRoute(a,b){
+ const [i,j]=routeKey(a,b)
+ return routes.find(v=>v[0]===i&&v[1]===j)
+}
+function linkedIslands(){
+ return new Set(routes.flatMap(r=>r.slice(0,2)))
+}
+
 // voyage
 // Local free-flight progress. Never overwrite a save just for viewing the title.
 const saveKey='danyu.reef.1'
@@ -2757,7 +2829,7 @@ function readVoyage(raw){
   if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
   const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
   const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
-  return {version:2,book,visits,places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
+  return {version:2,book,visits,...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -2770,7 +2842,7 @@ function loadSea(){
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:2,places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:2,links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -2792,9 +2864,10 @@ function saveSea(){
 function restoreSea(){
  if(!saved)return
  if(!saved.reefs.length){saved=null;return}
+ routes=saved.links
  const visited=new Set(saved.visits)
  for(const [x,z,n,seed] of saved.reefs){
-  isles.push({x,z,n,seed,time:-10,decor:(saved.places[isles.length]||[]).map(decodeLot),rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
+  isles.push({x,z,n,seed,time:-10,name:saved.names[isles.length]||'',decor:(saved.places[isles.length]||[]).map(decodeLot),rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
  }
  keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
  goal=isles[saved.last]||isles[isles.length-1]
@@ -2823,6 +2896,11 @@ function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
  saveSea()
 }
 function toggleGuide(){
+ if(mail){
+  mail.direct=!mail.direct
+  showLine(mail.direct?'径直前往'+siteName(mail.to):'沿途拾灯',1.9)
+  return
+ }
  if(!flying||pending)return
  if(!goal){showLine(isTouch()?'轻触「投石」，投下第一颗石':'先按空格，投下一颗石');return}
  guide=!guide
@@ -2840,7 +2918,7 @@ function inRange(){
  return stoneTarget(forecast,projected)===goal
 }
 function plotGoal(){
- const hidden=!flying||paused||pending||!goal||!guide||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
+ const hidden=!flying||paused||pending||!goal||!guide||mail&&mail.active>=0&&!mail.direct||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
  beacon.hidden=hidden
  if(hidden)return
  const d=metersTo(pos,goal)
@@ -2871,6 +2949,7 @@ function hud(){
  coastHud()
  journalHud()
  encounterHud()
+ mailHud()
  plotGoal()
  if(t>lineEnd)$('line').classList.remove('show')
  const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low)+'%':'贴海或近岸'))
@@ -2886,7 +2965,7 @@ function hud(){
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
  $('guideBtn').hidden=!goal||!flying
- label('guideBtn',guide?'收起航标':'寻礁')
+ label('guideBtn',mail?(mail.direct?'拾灯':'直达'):guide?'收起航标':'寻礁')
 }
 saved=loadSea()
 if(saved)journal=saved.book
@@ -3070,6 +3149,7 @@ function distanceText(d){
  return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'
 }
 function fitChart(all){
+ chartJourney()
  const points=all?[...isles,...logPath]:[chartView.chosen]
  let x0=pos.x,x1=pos.x,z0=pos.z,z1=pos.z
  for(const v of points){
@@ -3088,6 +3168,7 @@ function fitChart(all){
 }
 function drawChart(){
  if($('chart').hidden)return
+ chartJourney()
  const w=chartEl.clientWidth,h=chartEl.clientHeight
  if(!w||!h)return
  const {scale,chosen}=chartView
@@ -3106,6 +3187,7 @@ function drawChart(){
   track.push(`<path d="M${x} ${z}L${cx} ${cz}" stroke="#ffebba" stroke-opacity=".55" stroke-dasharray="6 5"/>
   <circle cx="${cx}" cy="${cz}" r="${max(11,scale*reachOf(chosen))}" fill="#fcedbc09" stroke="#ecd8a7" stroke-dasharray="3 4" stroke-opacity=".65"/>`)
  }
+ mapRoutes(track,X,Z)
  chartView.visible=[]
  for(let i=0;i<isles.length;i++){
   const island=isles[i],u=X(island.x),v=Z(island.z)
@@ -3123,6 +3205,7 @@ function drawChart(){
  <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${distanceText(meters)}</text>`)
  chartEl.setAttribute('viewBox','0 0 '+w+' '+h)
  chartEl.innerHTML=track.join('')
+ islandLabels(w,h)
  $('summary').textContent=distanceText(keptDistance+tripDistance)+'　·　'+count+' 石　·　'+isles.length+' 处'
  $('waypoints').hidden=!isles.length
  $('previous').hidden=$('next').hidden=isles.length<2
@@ -3143,7 +3226,8 @@ function openMap(){
  if(!paused)pause()
  $('veil').hidden=false;$('options').hidden=true;$('chart').hidden=false
  syncArchive()
- chartView.chosen=goal||nearestReef
+ chartView.chosen=mail?.to||goal||nearestReef
+ endEdit()
  $('foldMap').focus()
  fitChart(true)
 }
@@ -3198,7 +3282,7 @@ $('whole').onclick=()=>fitChart(true)
 $('previous').onclick=()=>chooseReef(-1)
 $('next').onclick=()=>chooseReef(1)
 $('mark').onclick=()=>{
- if(!chartView.chosen)return
+ if(!chartView.chosen||mail)return
  const off=guide&&chartView.chosen===goal
  goal=chartView.chosen
  guide=off
@@ -3208,7 +3292,7 @@ $('mark').onclick=()=>{
  msg.textContent=guide?'航标已设　·　靠近后按提示投石':'航标已收起'
 }
 $('foldMap').onclick=closePanel
-window.addEventListener('resize',drawChart)
+window.addEventListener('resize',()=>{if(!$('chart').hidden)fitChart(true)})
 
 // archive
 // A backup transfers islands between file paths/browsers. Flight controls,
@@ -3226,7 +3310,7 @@ function syncArchive(){
  $('archiveTools').hidden=false
  $('undoSea').hidden=!previousSea()
  $('exportSea').hidden=!isles.length&&!journal.shells&&!journal.throws
- archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁与行囊保存在此浏览器':'投石后可导出进度'
+ archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁、行囊与航线保存在此浏览器':'投石后可导出进度'
 }
 function inspectVoyage(data){
  if(!data){
@@ -3732,6 +3816,7 @@ function shiftEncounter(shift){
  shift(encounter.root.position);shift(encounter.mark);shift(eventPrev)
 }
 function encounterFrame(dt){
+ if(mail)return mailFrame(dt)
  if(!journal.eventsOn){if(encounter)retireEvent();return}
  const circle=coast.mode==='circle'
  if(!encounter){
@@ -3856,9 +3941,12 @@ function encounterHud(){
  }
  eventPanel.classList.remove('catch')
  const d=pos.distanceTo(e.mark)
+ pointEvent(e.mark,d,wind,wind?0:e.kind==='whale'?6.8:5.5)
+}
+function pointEvent(target,d,wind,lift){
  cam.updateMatrixWorld()
- const v=eventBearing.copy(e.mark)
- if(!wind)v.y+=e.kind==='whale'?6.8:5.5
+ const v=eventBearing.copy(target)
+ v.y+=lift
  v.applyMatrix4(cam.matrixWorldInverse)
  const x=v.x*cam.projectionMatrix.elements[0],y=-v.y*cam.projectionMatrix.elements[5]
  const sign=v.z>0
@@ -3909,6 +3997,249 @@ function drawRecords(key){
   markJournal()
   drawPack()
  },$('applyRow'),'wear').setAttribute('aria-pressed',journal.eventsOn)
+}
+
+// relay
+// An optional point-to-point flight. The route is fixed by the two seeds,
+// so the same pair presents the same lights on a later or reverse journey.
+let mail=null
+const lightPath=new T.Group()
+scene.add(lightPath)
+const lightTokens=[]
+function paperLamp(){
+ const lantern=new T.Group(),sides=8,rings=[]
+ const tan=[0xd9a255,0xffeda5,0xffd67f,0xfff2c9]
+ for(const [y,d] of [[-1.47,.61],[-1.26,.82],[-.71,1.1],[.84,1.03],[1.2,.71],[1.28,.62]]){
+  const ring=Array.from({length:sides},(_,i)=>[d*sin(PI*i/4),y,d*cos(PI*i/4)])
+  if(rings.length){
+   const last=rings[rings.length-1]
+   for(let j=0;j<8;j++){
+    const k=(j+1)%8
+    const fill=rings.length===1||rings.length===5?0x8e5540:tan[(j%2)+1]
+    paper(lantern,[[fill,last[j],last[k],ring[j]],[rings.length===3?tan[3-j%2]:fill,last[k],ring[j],ring[k]]])
+   }
+  }
+  rings.push(ring)
+ }
+ for(let j=0;j<8;j++){
+  let k=(j+1)%8
+  paper(lantern,[[0xffebba,rings[5][j],rings[5][k],[0,1.62,0]],[0xcb6d35,rings[0][j],rings[0][k],[0,-1.58,0]]])
+ }
+ for(let s of [-1,1])paper(lantern,[[0xd0753f,[0,-1.58,0],[s*.08,-1.54,.06],[s*.17,-2.52,.17],[.1,-2.16,.03]]])
+ folded(lantern,undefined,signalStock)
+ const light=new T.Mesh(haloShape,wickLight)
+ light.scale.setScalar(7.7);lantern.add(light)
+ // Fold four trailing strips, leaving the centre clear on approach.
+ for(let j=0;j<4;j++){
+  const a=PI*j/2
+  const P=(d,r,z)=>[d*cos(a)-r*sin(a),d*sin(a)+r*cos(a),z]
+  paper(lantern,[[0xffffda,P(5.8,0,0),P(4.65,.34,0),P(4.06,0,.14)],[0xd8ac62,P(5.8,0,0),P(4.65,-.34,0),P(4.06,0,.14)]])
+ }
+ folded(lantern,undefined,signalStock)
+ lightPath.add(lantern)
+ return lantern
+}
+const routeSize=(a,b)=>max(1,min(5,Math.floor(metersTo(a,b)/85)+1))
+function wayLights(from,to){
+ const sorted=isles.indexOf(from)<isles.indexOf(to)
+ const a=sorted?from:to,b=sorted?to:from
+ const random=seeded(a.seed^b.seed^127)
+ const d=metersTo(a,b),nx=(b.z-a.z)/d,nz=(a.x-b.x)/d
+ const total=routeSize(a,b),targets=[]
+ for(let i=0;i<total;i++){
+  const q=(i+1)/(total+1)
+  const offset=(i%2?-1:1)*(random()*.6+.4)*min(21,d/(total+1)*.22)
+  const x=a.x*(1-q)+b.x*q+nx*offset,z=a.z*(1-q)+b.z*q+nz*offset
+  let y=9.2+random()*8+(i%2===1?7:0)
+  for(const reef of isles)if(metersTo(reef,{x,z})<=reefRadius(reef)+6)y=max(18.6,y)
+  targets.push(V(x,y,z))
+ }
+ return sorted?targets:targets.reverse()
+}
+function startMail(destination){
+ if(!settled()||!destination||destination===coast.reef||!isles.includes(destination)||mail)return false
+ const from=coast.reef,targets=wayLights(from,destination)
+ const d=metersTo(from,destination)
+ if(!Number.isFinite(d)||d<1)return false
+ if(encounter)retireEvent()
+ const endYaw=Math.atan2(from.x-destination.x,from.z-destination.z)
+ const goals=targets.map((p,i)=>{
+  const node=lightTokens[i]||(lightTokens[i]=paperLamp())
+  node.visible=true;node.position.copy(p);node.rotation.y=endYaw
+  return {p,node,lit:false,missed:false}
+ })
+ mail={from,to:destination,goals,started:t,distance:d,score:0,active:0,direct:false}
+ goal=destination
+ guide=true
+ riseFromLand()
+ coast.takeoffYaw=Math.atan2(from.x-targets[0].x,from.z-targets[0].z)
+ showLine('传灯去'+siteName(destination)+'　·　掠过灯笼，靠岸落地',3.6)
+ saveSea()
+ return true
+}
+function finishMail(deliver){
+ if(!mail)return
+ const {from,to,started,score,goals}=mail
+ mail=null
+ lightTokens.forEach(l=>l.visible=false)
+ eventPanel.hidden=eventPointer.hidden=true
+ quietFor=17+Math.random()*13
+ if(!deliver){
+  guide=false
+  showLine('已收起纸灯',2)
+  return
+ }
+ const pair=routeKey(from,to),previous=findRoute(from,to)
+ const duration=max(1,Math.round((t-started)*1000))
+ const full=score===goals.length
+ const bonus=full&&journal.charges<maxCharges?1:0
+ const amount=(previous?2:7)+score*3
+ if(!previous&&routes.length<12000)routes.push([...pair,score,duration])
+ else if(previous&&(score>previous[2]||score===previous[2]&&duration<previous[3])){
+  previous[2]=score;previous[3]=duration
+ }
+ guide=false
+ journal.charges+=bonus
+ journal.deliveries++
+ gainShells(amount)
+ showLine('灯抵'+siteName(to)+'　·　'+score+' / '+goals.length+' 盏　·　'+amount+' 贝'+(bonus?'　潮石 +1':''),4.7)
+ markJournal()
+}
+function mailFrame(dt){
+ if(!mail)return
+ const a=mail,dist=a.distance
+ if(settled()&&coast.reef===a.to)return finishMail(true)
+ const dx=a.to.x-a.from.x,dz=a.to.z-a.from.z
+ const along=((pos.x-a.from.x)*dx+(pos.z-a.from.z)*dz)/dist
+ for(const [i,g] of a.goals.entries()){
+  if(g.lit)continue
+  const p=g.p
+  g.node.position.y=p.y+.51*sin(t*1.51+i)
+  g.node.rotation.z=.12*sin(t*2.5+i*1.9)
+  if(pos.distanceTo(g.node.position)<6.42){
+   g.lit=true
+   g.node.visible=false
+   a.score++
+   for(let k=0;k<25;k++){
+    const u=PI*k*.08
+    sprayBit(p.x,p.y,p.z,sin(u)*4,Math.random()*7,cos(u)*4,.098,.83)
+   }
+  }
+  const crossing=(i+1)/(a.goals.length+1)*dist
+  if(along>crossing+9.5)g.missed=true
+  else if(along<crossing-6)g.missed=false
+ }
+ const beforeEnd=metersTo(pos,a.to)>min(16,dist*.25)
+ a.active=beforeEnd?a.goals.findIndex(g=>!g.lit&&!g.missed):-1
+}
+function mailHud(){
+ const e=mail
+ if(!e)return
+ const next=e.direct?null:e.goals[e.active],target=next?next.p:e.to
+ eventPanel.dataset.kind='relay'
+ eventPanel.hidden=false;eventPanel.classList.remove('catch')
+ const dock=localReef()===e.to
+ const title='传灯　'+e.score+' / '+e.goals.length
+ const time=distanceText(metersTo(pos,target))
+ const message=next?'掠过第 '+(e.active+1)+' 盏灯':dock?(isTouch()?'轻触栖息送抵':'按 F 落地交付'):'飞往'+siteName(e.to)
+ for(const [id,text] of [['eventName',title],['eventMeter',time],['eventTask',message]]){
+  if($(id).textContent!==text)$(id).textContent=text
+ }
+ if(next)pointEvent(next.p,pos.distanceTo(next.p),false,3.9)
+}
+function shiftMail(shift){
+ if(mail)for(const g of mail.goals){shift(g.p);shift(g.node.position)}
+}
+const nameEdit=$('nameEdit'),mapTitle=$('siteTitle')
+let writingName=null
+function endEdit(){
+ writingName=null
+ nameEdit.hidden=true
+ $('editSite').hidden=!chartView.chosen
+ mapTitle.hidden=false
+}
+$('editSite').onclick=()=>{
+ if(!chartView.chosen)return
+ writingName=chartView.chosen
+ nameEdit.hidden=false;mapTitle.hidden=true;$('editSite').hidden=true
+ $('islandName').value=writingName.name||''
+ $('islandName').placeholder=siteName(writingName)
+ $('islandName').focus();$('islandName').select()
+}
+nameEdit.onsubmit=e=>{
+ e.preventDefault()
+ if(writingName&&chartView.chosen===writingName){
+  writingName.name=cleanName($('islandName').value)
+  saveSea()
+ }
+ endEdit();drawChart()
+}
+nameEdit.onkeydown=e=>{
+ e.stopPropagation()
+ if(e.code==='Escape'&&!e.isComposing){e.preventDefault();endEdit()}
+}
+$('cancelName').onclick=endEdit
+function mapRoutes(track,X,Z){
+ const all=routes.slice()
+ if(mail)all.push([...routeKey(mail.from,mail.to),-1,0])
+ for(const [a,b,lights] of all){
+  const l=isles[a],r=isles[b]
+  if(!l||!r)continue
+  const k=lights===-1?'#ffe5a4':lights===routeSize(l,r)?'#f3c774':'#b0dae0'
+  const width=lights===-1?2.4:1.45
+  const path='M'+X(l.x)+' '+Z(l.z)+'L'+X(r.x)+' '+Z(r.z)
+  track.push('<path d="'+path+'" fill="none" stroke="'+k+'" stroke-width="'+width+'" opacity=".72"/>')
+ }
+ if(mail)for(const s of mail.goals){
+  if(s.lit)continue
+  track.push('<path d="M-4 0L0 -6L4 0L0 6Z" fill="#f4cf88" transform="translate('+X(s.p.x)+' '+Z(s.p.z)+')"/>')
+ }
+}
+function islandLabels(w,h){
+ const used=[]
+ for(const {u,v,island,radius} of [...chartView.visible].sort((a,b)=>Number(b.island===chartView.chosen)-Number(a.island===chartView.chosen))){
+  if(!island.name||used.length>20)continue
+  const l=Array.from(island.name).length*7.6+6
+  const x=min(w-l,max(l,u)),y=v<radius+33?v+radius+23:v-radius-9
+  if(y>h-20||y<10||used.some(b=>Math.abs(y-b.y)<21&&Math.abs(x-b.x)<l+b.l))continue
+  const tag=document.createElementNS('http://www.w3.org/2000/svg','text')
+  tag.setAttribute('x',x);tag.setAttribute('y',y)
+  tag.setAttribute('text-anchor','middle')
+  tag.setAttribute('pointer-events','none')
+  tag.textContent=island.name
+  chartEl.appendChild(tag)
+  used.push({x,y,l})
+ }
+}
+function chartJourney(){
+ const selected=chartView.chosen
+ if(writingName&&writingName!==selected)endEdit()
+ $('editSite').hidden=!selected||!!writingName
+ const bar=$('journey'),info=$('routeText'),button=$('startMail')
+ bar.hidden=!selected
+ $('mark').hidden=!!mail
+ if(!selected)return
+ const ready=settled()&&coast.reef!==selected
+ button.hidden=!mail&&!ready
+ if(mail){
+  info.textContent='传灯往'+siteName(mail.to)+'　·　'+mail.score+' / '+mail.goals.length+' 盏　·　落地交付'
+  button.textContent='结束传灯'
+ }else if(ready){
+  const record=findRoute(coast.reef,selected)
+  const n=routeSize(coast.reef,selected)
+  info.textContent=record?'最佳 '+record[2]+' / '+n+' 盏　·　'+(record[3]/1000).toFixed(1)+' 秒':'沿途 '+n+' 盏灯　·　掠过收集，抵达后栖息'
+  button.textContent=record?'再飞一次':'传灯出发'
+ }else if(isles.length<2)info.textContent='在远处再筑一座岛，就能传灯往返。'
+ else info.textContent=(routes.length?'已连通 '+routes.length+' 条航线　·　':'')+(settled()?'选择另一座岛，启程传灯':'在岛上栖息后，可以向另一座岛传灯')
+}
+$('startMail').onclick=()=>{
+ if(mail){
+  finishMail(false)
+  drawChart()
+ }else if(startMail(chartView.chosen)){
+  closePanel()
+  play()
+ }
 }
 
 // studio
@@ -4499,7 +4830,7 @@ function recenterSea(){
  if(Math.abs(pos.x)<1900&&Math.abs(pos.z)<1900)return
  const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
  const shift=p=>{p.x-=x;p.z-=z}
- shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift)
+ shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)
  for(const b of bits)shift(b)
  for(const f of falls)shift(f.o.position)
  for(const v of logPath)shift(v)

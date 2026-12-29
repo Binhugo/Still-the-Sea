@@ -26,7 +26,7 @@ function readVoyage(raw){
   if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
   const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
   const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
-  return {version:2,book,visits,places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
+  return {version:2,book,visits,...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -39,7 +39,7 @@ function loadSea(){
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:2,places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:2,links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -61,9 +61,10 @@ function saveSea(){
 function restoreSea(){
  if(!saved)return
  if(!saved.reefs.length){saved=null;return}
+ routes=saved.links
  const visited=new Set(saved.visits)
  for(const [x,z,n,seed] of saved.reefs){
-  isles.push({x,z,n,seed,time:-10,decor:(saved.places[isles.length]||[]).map(decodeLot),rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
+  isles.push({x,z,n,seed,time:-10,name:saved.names[isles.length]||'',decor:(saved.places[isles.length]||[]).map(decodeLot),rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
  }
  keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
  goal=isles[saved.last]||isles[isles.length-1]
@@ -92,6 +93,11 @@ function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
  saveSea()
 }
 function toggleGuide(){
+ if(mail){
+  mail.direct=!mail.direct
+  showLine(mail.direct?'径直前往'+siteName(mail.to):'沿途拾灯',1.9)
+  return
+ }
  if(!flying||pending)return
  if(!goal){showLine(isTouch()?'轻触「投石」，投下第一颗石':'先按空格，投下一颗石');return}
  guide=!guide
@@ -109,7 +115,7 @@ function inRange(){
  return stoneTarget(forecast,projected)===goal
 }
 function plotGoal(){
- const hidden=!flying||paused||pending||!goal||!guide||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
+ const hidden=!flying||paused||pending||!goal||!guide||mail&&mail.active>=0&&!mail.direct||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
  beacon.hidden=hidden
  if(hidden)return
  const d=metersTo(pos,goal)
@@ -140,6 +146,7 @@ function hud(){
  coastHud()
  journalHud()
  encounterHud()
+ mailHud()
  plotGoal()
  if(t>lineEnd)$('line').classList.remove('show')
  const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low)+'%':'贴海或近岸'))
@@ -155,7 +162,7 @@ function hud(){
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
  $('guideBtn').hidden=!goal||!flying
- label('guideBtn',guide?'收起航标':'寻礁')
+ label('guideBtn',mail?(mail.direct?'拾灯':'直达'):guide?'收起航标':'寻礁')
 }
 saved=loadSea()
 if(saved)journal=saved.book

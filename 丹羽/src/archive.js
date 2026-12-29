@@ -13,7 +13,7 @@ function syncArchive(){
  $('archiveTools').hidden=false
  $('undoSea').hidden=!previousSea()
  $('exportSea').hidden=!isles.length&&!journal.shells&&!journal.throws
- archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁与行囊保存在此浏览器':'投石后可导出进度'
+ archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁、行囊与航线保存在此浏览器':'投石后可导出进度'
 }
 function inspectVoyage(data){
  if(!data){

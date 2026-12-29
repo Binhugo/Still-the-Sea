@@ -97,8 +97,15 @@
    <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
    <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="whole">全图</button></div>
   </div>
-  <div id="destination"><div id="site"><strong id="siteTitle"></strong><div id="siteText"></div></div>
+  <div id="destination"><div id="site"><div id="siteLine"><strong id="siteTitle"></strong>
+    <button type="button" id="editSite" hidden>题名</button>
+    <form id="nameEdit" hidden>
+     <input id="islandName" maxlength="10" aria-label="岛名，最多十字，留空恢复原名" title="最多十字，留空恢复原名" autocomplete="off">
+     <button type="submit">题名</button><button type="button" id="cancelName">取消</button>
+    </form>
+   </div><div id="siteText"></div></div>
   <div id="waypoints"><button id="previous" title="上一处" aria-label="上一处">‹</button><button id="next" title="下一处" aria-label="下一处">›</button><button id="mark">设为航标</button></div></div>
+  <div id="journey" hidden><span id="routeText"></span><button id="startMail" hidden>传灯出发</button></div>
   <div id="archive">
    <span id="archiveState" role="status"></span>
    <div id="archiveTools"><button id="exportSea">导出进度</button><button id="importSea">读取备份</button><button id="undoSea" hidden>上份进度</button></div>
