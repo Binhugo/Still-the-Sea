@@ -3,7 +3,7 @@ const aero={glide:0,wind:0,thermal:0,viewLift:0,roll:0,rollSide:1,lean:0}
 const ease01=x=>smooth(min(1,max(0,x)))
 const bell=(gap,span)=>1-ease01(gap/span)
 function overflight(x,z){
- let y=0
+ let y=signFloor(x,z)
  if(shelf.edits.length){
   for(const a of [0,1.571,3.142,4.713])for(const d of [0,4,8,12])y=max(y,(shoalFloor(x+d*sin(a),z+d*cos(a))+1.5)*bell(d-4,11))
  }

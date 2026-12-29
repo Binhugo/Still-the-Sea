@@ -138,10 +138,12 @@ function useTide(){
 }
 $('chargeBtn').onclick=useTide
 function shiftEncounter(shift){
+ if(wonder){shift(wonder.model.root.position);const g=uniforms.glass.value;g.x=wonder.model.root.position.x;g.y=wonder.model.root.position.z}
  if(!encounter)return
  shift(encounter.root.position);shift(encounter.mark);shift(eventPrev)
 }
 function encounterFrame(dt){
+ if(wonderPass(dt))return
  if(mail)return mailFrame(dt)
  if(!journal.eventsOn){if(encounter)retireEvent();return}
  const circle=coast.mode==='circle'
@@ -311,15 +313,17 @@ function drawRecords(key){
   const n=journal.records[id]
   packRow(id,item.name,n?'完成 '+n+' 次':'未完成',!!n)
  }
+ if(!signArchive(key)){
  $('art').innerHTML='<i></i>'+paperMark(key)
  $('itemName').textContent=data.name
  $('rank').textContent=key==='tide'?'环飞时遇见':'自由飞行时遇见'
  $('itemText').textContent=data.tip
  $('benefit').textContent='拾得 '+(data.reward+(journal.friend==='swift'?4:0))+' 海贝　·　潮石 × '+data.cost
  $('packNote').textContent=(isTouch()?'近岸轻触「散投」':'在岛岸上方按 X')+'，消耗一枚潮石，投下十石。可存六枚。'
+ }
  smallButton('潮石 '+journal.charges+' / 6　·　奇遇'+(journal.eventsOn?'已开启':'已关闭'),()=>{
   journal.eventsOn=!journal.eventsOn
-  if(!journal.eventsOn)retireEvent()
+  if(!journal.eventsOn){retireEvent();eraseWonder()}
   markJournal()
   drawPack()
  },$('applyRow'),'wear').setAttribute('aria-pressed',journal.eventsOn)

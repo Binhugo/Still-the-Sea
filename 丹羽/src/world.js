@@ -53,7 +53,7 @@ function tuneResolution(dt,moving){
 const uniforms={
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
- climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
+ glass:{value:V()},climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
  guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
@@ -63,7 +63,7 @@ uniform vec2 air;
 #define night air.x
 #define flurry air.y
 uniform float t,dawn;
-uniform vec3 sun,bird,climate;
+uniform vec3 sun,bird,climate,glass;
 varying vec3 wp;
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -83,7 +83,8 @@ vec3 horizon(vec3 d){
  return mix(gray,mix(vec3(.125,.209,.297),vec3(.344,.438,.527),facing),night);
 }
 float wave(vec2 p){
- return climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w);
+ float calm=glass.z*(1.-smoothstep(29.,48.,distance(p,glass.xy)));
+ return (1.-.994*calm)*(climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w));
 }
 vec3 skyTop(){
  vec3 deep=mix(vec3(.072,.136,.214),vec3(.116,.147,.255),dawn);
@@ -195,6 +196,7 @@ surface(grid,`
  col=mix(col,mix(vec3(.058,.117,.205),vec3(.39,.435,.522),l)
   +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
  col+=vec3(.22,.115,.055)*climate.z*path*(.46+rippleLight);
+ if(glass.z>.001){vec3 mirror=reflect(d,vec3(0.,1.,0.));vec3 tint=mix(horizon(mirror),skyTop(),1.-exp(-4.02*max(0.,mirror.y)));tint+=.66*pow(max(0.,dot(mirror,sun)),222.);col=mix(col,tint,.9*glass.z*(1.-smoothstep(28.,44.,distance(p,glass.xy))));}
  float edge=smoothstep(.72,.79,wp.y+.091*rippleLight);
  float breaks=smoothstep(.53,.8,wp.y+(.45*rippleLight)-.29);
  col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);

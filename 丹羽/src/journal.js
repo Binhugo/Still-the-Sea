@@ -14,7 +14,7 @@ const friends={
 }
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
- const book={
+ const book={...memoryOfSea(data),
   stamps:Object.fromEntries(['first','rest','build','event','chain','pine'].map(k=>[k,data?.stamps?.[k]===true])),
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),

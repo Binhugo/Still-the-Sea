@@ -1,8 +1,10 @@
 // The same wave field as the sea shader, sampled for stone impacts.
 function swell(x,z,clock=t){
  const phase=uniforms.swellShift.value
- return uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
-  +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w)
+ const g=uniforms.glass.value
+ const calm=g.z*(1-ease01((Math.hypot(x-g.x,z-g.y)-29)/19))
+ return (1-.994*calm)*(uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
+  +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w))
 }
 const sprayShape=new T.OctahedronGeometry(1)
 const sprayPaper=new T.MeshBasicMaterial({color:0xd8eaf0,transparent:true,opacity:.87,depthWrite:false})

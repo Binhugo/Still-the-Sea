@@ -751,7 +751,7 @@ function tuneResolution(dt,moving){
 const uniforms={
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
- climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
+ glass:{value:V()},climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
  guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
@@ -761,7 +761,7 @@ uniform vec2 air;
 #define night air.x
 #define flurry air.y
 uniform float t,dawn;
-uniform vec3 sun,bird,climate;
+uniform vec3 sun,bird,climate,glass;
 varying vec3 wp;
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -781,7 +781,8 @@ vec3 horizon(vec3 d){
  return mix(gray,mix(vec3(.125,.209,.297),vec3(.344,.438,.527),facing),night);
 }
 float wave(vec2 p){
- return climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w);
+ float calm=glass.z*(1.-smoothstep(29.,48.,distance(p,glass.xy)));
+ return (1.-.994*calm)*(climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w));
 }
 vec3 skyTop(){
  vec3 deep=mix(vec3(.072,.136,.214),vec3(.116,.147,.255),dawn);
@@ -893,6 +894,7 @@ surface(grid,`
  col=mix(col,mix(vec3(.058,.117,.205),vec3(.39,.435,.522),l)
   +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
  col+=vec3(.22,.115,.055)*climate.z*path*(.46+rippleLight);
+ if(glass.z>.001){vec3 mirror=reflect(d,vec3(0.,1.,0.));vec3 tint=mix(horizon(mirror),skyTop(),1.-exp(-4.02*max(0.,mirror.y)));tint+=.66*pow(max(0.,dot(mirror,sun)),222.);col=mix(col,tint,.9*glass.z*(1.-smoothstep(28.,44.,distance(p,glass.xy))));}
  float edge=smoothstep(.72,.79,wp.y+.091*rippleLight);
  float breaks=smoothstep(.53,.8,wp.y+(.45*rippleLight)-.29);
  col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);
@@ -2513,7 +2515,7 @@ const friends={
 }
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
- const book={
+ const book={...memoryOfSea(data),
   stamps:Object.fromEntries(['first','rest','build','event','chain','pine'].map(k=>[k,data?.stamps?.[k]===true])),
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
@@ -2727,8 +2729,10 @@ function supplyMeter(){
 // The same wave field as the sea shader, sampled for stone impacts.
 function swell(x,z,clock=t){
  const phase=uniforms.swellShift.value
- return uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
-  +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w)
+ const g=uniforms.glass.value
+ const calm=g.z*(1-ease01((Math.hypot(x-g.x,z-g.y)-29)/19))
+ return (1-.994*calm)*(uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
+  +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w))
 }
 const sprayShape=new T.OctahedronGeometry(1)
 const sprayPaper=new T.MeshBasicMaterial({color:0xd8eaf0,transparent:true,opacity:.87,depthWrite:false})
@@ -4154,10 +4158,12 @@ function useTide(){
 }
 $('chargeBtn').onclick=useTide
 function shiftEncounter(shift){
+ if(wonder){shift(wonder.model.root.position);const g=uniforms.glass.value;g.x=wonder.model.root.position.x;g.y=wonder.model.root.position.z}
  if(!encounter)return
  shift(encounter.root.position);shift(encounter.mark);shift(eventPrev)
 }
 function encounterFrame(dt){
+ if(wonderPass(dt))return
  if(mail)return mailFrame(dt)
  if(!journal.eventsOn){if(encounter)retireEvent();return}
  const circle=coast.mode==='circle'
@@ -4327,15 +4333,17 @@ function drawRecords(key){
   const n=journal.records[id]
   packRow(id,item.name,n?'完成 '+n+' 次':'未完成',!!n)
  }
+ if(!signArchive(key)){
  $('art').innerHTML='<i></i>'+paperMark(key)
  $('itemName').textContent=data.name
  $('rank').textContent=key==='tide'?'环飞时遇见':'自由飞行时遇见'
  $('itemText').textContent=data.tip
  $('benefit').textContent='拾得 '+(data.reward+(journal.friend==='swift'?4:0))+' 海贝　·　潮石 × '+data.cost
  $('packNote').textContent=(isTouch()?'近岸轻触「散投」':'在岛岸上方按 X')+'，消耗一枚潮石，投下十石。可存六枚。'
+ }
  smallButton('潮石 '+journal.charges+' / 6　·　奇遇'+(journal.eventsOn?'已开启':'已关闭'),()=>{
   journal.eventsOn=!journal.eventsOn
-  if(!journal.eventsOn)retireEvent()
+  if(!journal.eventsOn){retireEvent();eraseWonder()}
   markJournal()
   drawPack()
  },$('applyRow'),'wear').setAttribute('aria-pressed',journal.eventsOn)
@@ -5225,7 +5233,7 @@ const aero={glide:0,wind:0,thermal:0,viewLift:0,roll:0,rollSide:1,lean:0}
 const ease01=x=>smooth(min(1,max(0,x)))
 const bell=(gap,span)=>1-ease01(gap/span)
 function overflight(x,z){
- let y=0
+ let y=signFloor(x,z)
  if(shelf.edits.length){
   for(const a of [0,1.571,3.142,4.713])for(const d of [0,4,8,12])y=max(y,(shoalFloor(x+d*sin(a),z+d*cos(a))+1.5)*bell(d-4,11))
  }
@@ -5796,6 +5804,231 @@ function laceShore(reef,mesh){
  foam.renderOrder=1;mesh.userData.foam=foam
  // Keep the coastline out of the editing mesh and give it its own culling bounds.
  return foam
+}
+
+// wonders
+// Distant signs are found simply by flying. No pointer or countdown.
+const sightings={
+ flotilla:['鲸群迁徙','跟上远处前后浮沉的鲸。沿它们的航向飞近，在离海二十五米内同行。','青鳞',2],
+ city:['蜃楼','海上若出现翘起的屋檐，试着一直飞向它。靠近时，城墙会在雾里消散。','',0],
+ drift:['流木','掠过海上的枯木和残帆，离水八米以内可拾到散枝。','松枝',4],
+ cyclone:['风眼','风带在海面绕成一圈，飞入中心的静处。','风羽',2],
+ meteor:['星落','一颗星坠入海中，靠近水面的金色余辉。','星砂',3],
+ relic:['沉阙','低飞穿过古石门的缺口，辨认石阶上的刻痕。','星砂',2],
+ geese:['归雁','追上迁徙的雁群，在两翼之间同行。','风羽',2],
+ glass:['镜海','远处有一片不动的水，飞过它的中央。','',0]
+}
+const wonderLayer=group(scene),wonderModels={},discoveryIDs=Object.keys(sightings)
+let wonder=null,wonderTime=26+Math.random()*15,lastWonder=null,quietPulse=0
+function memoryOfSea(data){
+ const safe=(key)=>natural(data?.cargo?.[key],99999)
+ return {found:Object.fromEntries(['flotilla','city','drift','cyclone','meteor','relic','geese','glass'].map(k=>[k,natural(data?.found?.[k])])),
+ cargo:Object.fromEntries(['青鳞','松枝','风羽','星砂'].map(k=>[k,safe(k)]))}
+}
+function createSign(kind){
+ const root=group(wonderLayer),parts=[],planes=[],rng=seeded(982)
+ function slab(x,y,z,width,height,depth,c,w=.95){
+  const corners=(h,s)=>[[-1,-1],[-1,1],[1,1],[1,-1]].map(([a,b])=>[x+a*s*width/2,h,z+b*s*depth/2])
+  const lo=corners(y,1),hi=corners(y+height,w)
+  planes.push([c,...hi])
+  for(let k=0;k<4;k++)planes.push([k%2?c:0x526775,lo[k],lo[(k+1)%4],hi[(k+1)%4],hi[k]])
+ }
+ if(kind==='city'){
+  for(let i=-6;i<=6;i++){
+   const x=i*7,h=3+Math.floor(rng()*6),z=-rng()*20
+   slab(x,-3,z,7,4+h,5,0x92a7ad)
+   const floors=i===0?6:1+Math.floor(rng()*3)
+   for(let j=0;j<floors;j++){
+    const y=1+h+j*3.5,width=8-j*.69
+    slab(x,y,z,width*.56,2.44,width*.5,0xa5a599)
+    slab(x,y+2.41,z,width,1.28,width*.82,0x395365,.36)
+    for(const s of [-1,1])planes.push([0x5d768b,[x+s*width*.34,y+2.86,z+2],[x+s*width*.67,y+3.19,z+3],[x+s*width*.29,y+2.41,z+3]])
+    if(j===floors-1)slab(x,y+3.45,z,.56,2,.56,0xe4c198,.05)
+   }
+  }
+ }else if(kind==='relic'){
+  for(const k of [-1,1]){
+   for(let j=0;j<5;j++){
+    const h=j?4+6*rng():15
+    slab(k*(10+j*4),-1.68,-j*5,2.1,h,2.8,0x809397,.79)
+    slab(k*(10+j*4),h-1.73,-j*5,3.4,.82,3,0xa4a886)
+   }
+   slab(8.2*k,13.45,0,8.8,1.22,3.7,0x768583)
+   for(let j=0;j<4;j++)slab(k*10.1,1.86+j*.74,1.32,.49,.36,.2,0xe2c37f)
+  }
+  // The crossing is open all the way to the sky.
+  for(let j=0;j<7;j++)slab(0,-1.58,5+j*1.2,23-j*1.5,2.08-.12*j,1.3,0xa4aba0)
+ }else if(kind==='drift'){
+  for(let j=-2;j<=2;j++)slab(j*.62,.12,j*.3,.58,.57,4.8+rng()*2,j%2?0x997251:0xb2855c)
+  slab(0,0,0,.23,3.4,.21,0xbda889)
+  planes.push([0xeabf7d,[0,3.45,0],[3.6,2.83,-.6],[1.6,2.58,.33]],[0xe4ddd0,[0,3.45,0],[1.6,2.58,.33],[0,1.71,0]])
+ }else if(kind==='flotilla'){
+  for(let i=0;i<3;i++){
+   const a=blueWhale(root)
+   a.whale.scale.setScalar(i===1?.62:.87)
+   parts.push(a)
+  }
+ }else if(kind==='geese'){
+  for(let i=-6;i<=6;i++){
+   const unit=group(root,5.1*i,1.47*sin(i*2),Math.abs(i)*3.81)
+   folded(unit,[[0xd8e4df,[0,0,-1.1],[.24,.07,0],[0,0,.76],[-.24,.07,0]],[0x6f8088,[0,0,-1.1],[0,-.25,0],[0,0,.76]]])
+   const wings=[]
+   for(const s of [-1,1]){
+    const w=group(unit)
+    folded(w,[[0xc9cfc7,[0,0,-.26],[1.15*s,.26,-.36],[1.81*s,.15,.52],[0,0,.41]],[0x536780,[1.15*s,.26,-.36],[2.54*s,.16,.86],[1.81*s,.15,.52]]])
+    wings.push(w)
+   }
+   parts.push({unit,wings})
+  }
+ }else if(kind==='meteor'){
+  const gem=rock(root,.97,0xffdf8b)
+  gem.material.emissive.setHex(0xe99834)
+  const tail=group(gem)
+  folded(tail,[[0xffdeb2,[-.3,0,0],[27,19,-13],[.58,.13,.13]],[0xf6b276,[-.6,0,0],[19,14,-8],[.62,.41,.37]]],signalStock)
+  parts.push({gem,tail})
+ }
+ if(kind==='cyclone'||kind==='glass'||kind==='meteor'){
+  for(let i=0;i<48;i++){
+   const a=i*2.399,eye=kind==='cyclone'
+   const r=eye?(24+i*.28):kind==='glass'?39:3.45+i%3
+   const height=eye?i*.54:.12+.12*sin(i)
+   const p=(b,h,s=0)=>[(r+s)*sin(b),h,(r+s)*cos(b)]
+   planes.push([eye?0xa6c7cb:kind==='glass'?0xcce5ec:0xffd889,p(a,height),p(a+.085,height+.2,1),p(a+.38,height+(eye?1.1:.13))])
+  }
+ }
+ if(planes.length)folded(root,planes,kind==='meteor'?signalStock:paperStock)
+ const inks=new Map()
+ root.traverse(o=>{
+  if(!o.isMesh)return
+  if(!inks.has(o.material)){
+   const m=o.material.clone();m.transparent=true;m.depthWrite=kind!=='city';inks.set(o.material,m)
+  }
+  o.material=inks.get(o.material)
+ })
+ return {root,parts,inks}
+}
+function findWonder(kind){
+ if(!journal.eventsOn||boundToCoast()||wonder||mail||encounter||shelf.mode||!sightings[kind])return false
+ const model=wonderModels[kind]||(wonderModels[kind]=createSign(kind))
+ const d=kind==='city'?170:max(88,min(152,speed*7.44))
+ const p=V(pos.x-sin(yaw)*d,0,pos.z-cos(yaw)*d)
+ if(isles.some(i=>metersTo(i,p)<reefRadius(i)+47)||shoalOwner(p,31)){model.root.visible=false;return false}
+ model.root.position.copy(p);model.root.visible=true;model.root.scale.setScalar(1)
+ model.root.rotation.set(0,yaw,0)
+ wonder={kind,model,age:0,heading:yaw,seen:false,fade:0,altitude:max(7,min(43,pos.y+1.55)),start:p}
+ lastWonder=kind
+ return true
+}
+function eraseWonder(){
+ if(wonder)wonder.model.root.visible=false
+ wonder=null;wonderTime=24+Math.random()*28;quietPulse=0
+ uniforms.glass.value.z=0
+}
+function rememberWonder(a){
+ if(a.seen)return
+ a.seen=true
+ const [name,,material,n]=sightings[a.kind]
+ journal.found[a.kind]++
+ if(material)journal.cargo[material]=min(99999,journal.cargo[material]+n)
+ if(material||journal.found[a.kind]===1)showLine(name+(material?'　·　'+material+' +'+n:''),3.2)
+ markJournal()
+}
+function signFloor(x,z){
+ const a=wonder
+ if(!a)return 0
+ const p=a.model.root.position
+ const d=Math.hypot(p.x-x,p.z-z)
+ if(d>55)return 0
+ if(a.kind==='drift'||a.kind==='meteor')return 4*bell(d-5,13)
+ if(a.kind==='flotilla')return 7*bell(d-22,19)
+ if(a.kind!=='relic')return 0
+ const dx=(x-p.x)*cos(a.heading)-(z-p.z)*sin(a.heading)
+ const dz=(z-p.z)*cos(a.heading)+(x-p.x)*sin(a.heading)
+ const along=bell(Math.abs(dz+6)-16,25)
+ return along*max(2.1,15.5*bell(Math.abs(Math.abs(dx)-17)-12,12))
+}
+function wonderPass(dt){
+ if(!journal.eventsOn||mail){if(wonder)eraseWonder();return false}
+ if(!wonder){
+  if(encounter||boundToCoast()||shelf.mode||guide)return false
+  wonderTime-=dt
+  if(wonderTime>0)return false
+  const choices=discoveryIDs.filter(k=>k!==lastWonder&&(k!=='meteor'||uniforms.air.value.x>.5))
+  const rare=choices.filter(k=>!journal.found[k])
+  const deck=rare.length?rare:choices
+  if(!findWonder(deck[Math.floor(Math.random()*deck.length)])){wonderTime=9;return false}
+ }
+ const a=wonder,kind=a.kind,{root,parts,inks}=a.model
+ a.age+=dt
+ const age=a.age,run=kind==='geese'?min(9,speed*.54):kind==='flotilla'?3.05:0
+ root.position.x-=dt*run*sin(a.heading);root.position.z-=dt*run*cos(a.heading)
+ const d=metersTo(pos,root.position),low=pos.y
+ if(a.fade||age>36||boundToCoast()||shelf.mode||d>222||encounter||guide||shoalOwner(root.position,18)){
+  a.fade+=dt
+  if(a.fade>1){eraseWonder();return false}
+ }
+ let alpha=ease01(age/1.72)*(1-ease01(a.fade))
+ let win=d<16&&low<18
+ if(kind==='geese'){
+  root.position.y=a.altitude
+  parts.forEach(({unit,wings},i)=>{
+   unit.position.y=.85*sin(i*2.3+age)
+   const lift=sin(age*5.8+i*.82)*.53
+   wings[0].rotation.z=-lift;wings[1].rotation.z=lift
+  })
+  win=d<28&&Math.abs(low-a.altitude)<8
+ }else if(kind==='flotilla'){
+  parts.forEach(({whale,swim},i)=>{
+   const p=age*1.3+i*1.88
+   whale.position.set((i-1)*16,1.58*sin(p)-.46,(i%2)*13-6)
+   whale.rotation.set(.23*cos(p),.14*sin(p*.39),.19*sin(p))
+   swim(age+i*.6)
+  })
+  win=d<25&&low<25
+ }else if(kind==='city'){
+  alpha*=.81*ease01((d-42)/53)
+  if(d<45&&a.seen)a.fade+=dt
+  win=d<82
+ }else if(kind==='meteor'){
+  const {gem,tail}=parts[0],u=ease01(age/2.75)
+  tail.visible=u<1;gem.position.set((1-u)*71,1.6+(1-u)*54+.36*sin(age*3),(u-1)*34)
+  if(!tail.visible&&!a.splash){a.splash=true;splashAt(root.position)}
+  win=u>=1&&d<15&&low<10
+ }else if(kind==='glass'){
+  uniforms.glass.value.set(root.position.x,root.position.z,alpha)
+  win=d<27
+ }else if(kind==='cyclone'){
+  root.rotation.y=a.heading+age*.82
+  win=d<15&&low<28
+ }else if(kind==='drift'){
+  root.position.y=.55+.56*swell(root.position.x,root.position.z)
+  root.rotation.z=.115*sin(age*2)
+  win=d<13&&low<9
+ }
+ if(win&&!a.seen&&!a.fade)rememberWonder(a)
+ if(a.seen&&kind==='drift'&&!a.fade)a.fade=dt
+ for(const ink of inks.values())ink.opacity=alpha
+ return true
+}
+function signArchive(key){
+ for(const [id,[name]] of Object.entries(sightings)){
+  const n=journal.found[id]
+  packRow(id,name,n?'遇见 '+n+' 次':'远海见闻',!!n,paperMark(id))
+ }
+ if(!sightings[key])return false
+ const [name,tip,m,n]=sightings[key]
+ $('art').innerHTML='<i></i>'+paperMark(key)
+ $('itemName').textContent=name
+ $('rank').textContent=key==='meteor'?'月夜偶遇':'远航偶遇'
+ $('itemText').textContent=tip
+ $('benefit').textContent=m?m+' × '+n+'　·　行囊已有 '+journal.cargo[m]:'留一笔见闻'
+ $('packNote').textContent='自由飞行中偶遇，不必追赶。关闭奇遇也会收起远海见闻。'
+ return true
+}
+for(const [index,id] of discoveryIDs.entries()){
+ const icons=['whale','vane','sail','wind','tide','hammer','gull','jade']
+ const base=patterns[icons[index]]||patterns.sail
+ patterns[id]=base.map(([c,p],i)=>[i%4===1?'#c8ab76':c,p])
 }
 
 // frame
