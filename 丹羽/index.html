@@ -498,6 +498,51 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  #chart #journey button{padding:4px 8px;font-size:14px}
  #chart:has(#journey:not([hidden])) #archive{margin-top:5px;padding-top:4px}
 }
+
+#logSwitch{font-size:16px;border:1px solid var(--hair);padding:4px 11px;color:var(--gold);white-space:nowrap}
+#chart.showLog :is(#oceanMap,#destination,#archive,#journey){display:none}
+#chart:not(.showLog) #logbook{display:none}
+#logBar{display:flex;align-items:center;justify-content:space-between;gap:12px;border-block:1px solid var(--hair);padding:12px 0;color:var(--gold)}
+#logSub{font-size:16px;flex:1}
+#logTotal{font:20px Georgia,serif}
+#daybreak{padding:5px 15px;border:1px solid #f3d68a77;color:#ffecb8;background:#e5b24612;font-size:16px;white-space:nowrap}
+#badges{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.stamp{display:flex;gap:15px;align-items:center;padding:24px 10px;border-bottom:1px solid var(--hair)}
+.stamp svg{flex:none;width:49px;height:49px;stroke:#9eb7c490;border:1px dashed #9eb7c45e;transform:rotate(-3deg);padding:2px}
+.stamp:nth-child(even) svg{transform:rotate(3deg)}
+.stamp.earned svg{stroke:#ffeaba;background:#933f32d9;border:1px solid #eab67fbb;box-shadow:inset 0 0 0 2px #96382c,inset 0 0 0 3px #eab67fb0}
+.stamp strong{font:20px STKaiti,KaiTi,serif;letter-spacing:.11em;color:#c3d4dc}
+.stamp.earned strong{color:#f9edd1}
+.stamp small,#tally small{display:block;font-size:14px;color:#b9cdd8}
+.stamp small{margin-top:6px}
+#tally{margin:24px 0 4px;display:grid;grid-template-columns:repeat(6,1fr);gap:9px;font-size:13px;text-align:center}
+#tally b{font:23px Georgia,serif}
+#tally small{margin-bottom:6px}
+#season button:disabled{cursor:default;opacity:.66;font-size:14px;white-space:nowrap}
+@media(max-width:695px){
+ #chart .panelTop{gap:6px}
+ #chart .panelTop h2{font-size:21px;white-space:nowrap}
+ #logSwitch{font-size:14px;padding:4px 6px}
+ #summary{font-size:12px}
+ #tally{grid-template-columns:repeat(3,1fr)}
+ #badges{gap:0 11px}
+ #logSub{font-size:14px}
+ .stamp{gap:7px;align-items:flex-start;padding:12px 0;flex-direction:column}
+ .stamp svg{width:35px;height:35px}
+ .stamp small,#tally small{font-size:13px}
+ .stamp strong{font-size:17px}
+ #daybreak{font-size:14px;padding:5px 8px}
+ #season button{padding-inline:3px}
+}
+@media(max-height:615px) and (min-width:696px){
+ .stamp{padding:8px;gap:8px}
+ .stamp svg{width:41px;height:41px}
+ .stamp strong{font-size:16px}
+ .stamp small,#tally small{font-size:13px;margin-block:2px}
+ #tally{margin:8px 0}
+ #tally b{font-size:19px}
+ #logBar{padding:5px 0}
+}
 </style></head>
 <body class="title">
 <div class="shade"></div>
@@ -565,7 +610,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
   <p id="lesson">贴海或靠近岛岸可补石。在岛上方任意高度投石都能扩建。靠近后按 F 栖息或起飞，按 Q 绕岛，按住空格连投。</p>
   <div id="season" aria-label="选择天色">
-   <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button>
+   <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button><button id="dawn" data-sky="3" disabled>初明 · 锁</button>
   </div>
   <div id="quality" aria-label="画质">
    <span>画质</span>
@@ -586,7 +631,12 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
  </section>
  <section id="chart" role="dialog" aria-modal="true" aria-label="东海图" hidden>
-  <div class="panelTop"><h2>东海图</h2><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
+  <div class="panelTop"><h2 id="chartHeading">东海图</h2><button id="logSwitch" aria-pressed="false">航记</button><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
+  <div id="logbook">
+   <div id="logBar"><span id="logTotal"></span><span id="logSub"></span><button id="daybreak" hidden>看初明</button></div>
+   <div id="badges"></div>
+   <div id="tally"></div>
+  </div>
   <div id="oceanMap">
    <svg id="track" aria-label="精卫的位置、近期航迹与岛礁分布"></svg>
    <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
@@ -668,7 +718,7 @@ function tuneResolution(dt,moving){
 const uniforms={
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
- air:{value:new T.Vector2(0,0)},
+ dawn:{value:0},air:{value:new T.Vector2(0,0)},
  guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
@@ -677,7 +727,7 @@ uniform vec4 guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9];
 uniform vec2 air;
 #define night air.x
 #define flurry air.y
-uniform float t;
+uniform float t,dawn;
 uniform vec3 sun,bird;
 varying vec3 wp;
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -691,13 +741,16 @@ vec3 horizon(vec3 d){
  float facing=pow(max(0.,dot(d,sun)),6.);
  vec3 gray=mix(vec3(.456,.536,.603),vec3(.816,.852,.851),facing);
  gray=mix(gray,vec3(.719,.766,.798)+.08*facing,flurry*.78);
+ vec3 early=mix(vec3(.461,.505,.602),vec3(.94,.685,.505),facing);
+ gray=mix(gray,early,dawn);
  return mix(gray,mix(vec3(.125,.209,.297),vec3(.344,.438,.527),facing),night);
 }
 float wave(vec2 p){
  return .58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w);
 }
 vec3 skyTop(){
- return mix(mix(vec3(.072,.136,.214),vec3(.314,.373,.44),flurry),vec3(.011,.022,.075),night);
+ vec3 deep=mix(vec3(.072,.136,.214),vec3(.116,.147,.255),dawn);
+ return mix(mix(deep,vec3(.314,.373,.44),flurry),vec3(.011,.022,.075),night);
 }
 float paperNoise(vec2 p){
  return .038*(hash(p)-.5)+.037*(noise(p*vec2(.21,.67))-.5)+.023*(noise(p*.034)-.5);
@@ -736,7 +789,7 @@ surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
   col+=night*fade*(vec3(.13,.169,.214)*milky+vec3(.87,.956,1.)*light*shimmer);
  }
  float halo=pow(g,31.)*.174+pow(g,118.)*.14;
- col+=vec3(.97,.997,1.)*halo*smoothstep(.0,.11,h)*(1.-.32*night-.49*flurry);
+ col+=mix(vec3(.97,.997,1.),vec3(1.,.619,.33),dawn)*halo*smoothstep(.0,.11,h)*(1.-.32*night-.49*flurry);
  float beam=d.x+.57*d.y-.38+.006*sin(t*.21);
  float ray=smoothstep(-.23,-.20,beam)-smoothstep(.075,.147,beam);
  col+=.048*(ray+.41*(smoothstep(.16,.17,beam)-smoothstep(.182,.21,beam)))*pow(g,4.)*smoothstep(.0,.064,h)*(1.-night);
@@ -745,6 +798,7 @@ surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
  float disk=length(q)*cos(mod(a+.19635,.3927)-.19635);
  if(g>.95){
   vec3 orb=mix(vec3(.966,.967,.923),vec3(.83,.901,.969),night);
+  orb=mix(orb,vec3(1.,.897,.664),dawn);
   orb-=night*.107*fb(q*62.);
   col=mix(col,orb,(1.-smoothstep(.052,.0535,disk))*(1.-.72*flurry));
  }
@@ -774,6 +828,7 @@ function cloud(layer,base,width,segments){
  vec3 base=mix(horizon(d),skyTop()*.86,1.-exp(-4.85*d.y));
  col=base+((.058+.033*g)*l+.105*pow(g,24.)-.014)*(1.-.47*night);
  col+=.13*pow(g,85.)+vec3(.064,.057,.042)*pow(g,8.)*smoothstep(.23,.87,l);
+ col+=dawn*pow(g,7.)*(vec3(.172,.042,-.039)*(.42+.52*l)-vec3(.063,.042,.011));
  col=mix(col,horizon(d),.46*exp(-7.*d.y));
  `)
 }
@@ -799,6 +854,8 @@ surface(grid,`
  float rippleLight=waterNoise(vec2(p.x*1.31-p.y*.3,p.y*6.66+t*.86)+seaOffset.zw);
  col=mix(col,vec3(.445,.556,.654),(.23-.16*night)*pow(facing,3.));
  col+=mix(vec3(.5,.56,.55),vec3(.388,.546,.741),night)*(1.-.65*flurry)*(path*(.094+.16*rippleLight)+pow(shine,64.)*.41+smoothstep(.98,1.,shine)*(.42+.34*rippleLight));
+ col=mix(col,mix(vec3(.058,.117,.205),vec3(.39,.435,.522),l)
+  +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
  float edge=smoothstep(.72,.79,wp.y+.091*rippleLight);
  float breaks=smoothstep(.53,.8,wp.y+(.45*rippleLight)-.29);
  col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);
@@ -1102,7 +1159,7 @@ onkeydown=e=>{
  if(e.code==='KeyM'&&flying)openMap()
  if(e.code==='KeyK')takePhoto()
  if(e.code==='KeyN')toggleSound()
- if(e.code==='KeyB')changeSky((skyMode+1)%3)
+ if(e.code==='KeyB')changeSky((skyMode+1)%($('dawn').disabled?3:4))
  if(e.code==='KeyV')view()
  if(e.code==='KeyR'){
   const held=lens.held
@@ -2364,6 +2421,7 @@ const friends={
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
  const book={
+  stamps:Object.fromEntries(['first','rest','build','event','chain','pine'].map(k=>[k,data?.stamps?.[k]===true])),
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
   throws:data?natural(data.throws):legacy,
@@ -2846,6 +2904,7 @@ function voyageText(){
  })
 }
 function saveSea(){
+ collectStamps()
  if(!maySave||((!isles.length||!flying)&&!journalDirty))return
  try{
   if(localStorage.getItem(saveKey)!==lastWritten){
@@ -2973,19 +3032,90 @@ if(saved?.reefs.length)msg.textContent='从上次筑起的礁石附近出发'
 refreshFriend()
 window.addEventListener('pagehide',saveSea)
 
+// logbook
+// The log is optional, and never places a task list over the sea.
+const stamps=[
+ ['first','积石成滩','在同一处筑满 3 石','M6 29 11 17 22 9 31 14 35 28 22 32Z M11 17 20 22 31 14M20 22 22 32M22 9 20 22'],
+ ['rest','栖枝','在自己的岛上歇满 3 秒','M5 26 17 24 26 17 33 7 29 23 20 27 16 33M12 24 8 11 17 15 22 22M7 31 17 28 31 31'],
+ ['build','此地有灯','在岛上安放一盏岸灯','M7 15 20 4 33 15 30 16 30 25 23 27 25 33H15L17 27 10 25V16ZM10 16H30M10 25H30M18 16V25M23 16V25'],
+ ['event','海面来客','完成一次海上奇遇','M4 25 13 8 20 14 24 23 34 13 31 29 14 32ZM4 25 24 23 31 29M13 8 16 24 14 32'],
+ ['chain','海上归途','在两座岛之间完成传灯','M5 19 12 10 19 19 12 26ZM19 19 27 13 35 19 27 26ZM12 10 29 7 35 12M28 26 11 32 5 29'],
+ ['pine','万顷之间','将一处岛屿筑到 50 石','M5 31 9 20 14 21 20 6 25 19 29 16 35 30ZM20 6 18 25 25 19M14 21 18 25 16 30M29 16 25 29']
+]
+function collectStamps(){
+ const s=journal.stamps
+ if(!s.first||!s.pine||!s.build){
+  const land=isles.length?isles:saved?.reefs||[]
+  if(land.some(v=>(v.n||v[2])>=3))s.first=true
+  if(land.some(v=>(v.n||v[2])>=50))s.pine=true
+  if(isles.some(v=>hasPlace(v,'lamp'))||Object.values(saved?.places||{}).some(a=>a.some(x=>decodeLot(x).key==='lamp')))s.build=true
+ }
+ if(journal.rests)s.rest=true
+ if(Object.values(journal.records).some(n=>n>0))s.event=true
+ if(journal.deliveries||routes.length)s.chain=true
+ const unlocked=stamps.every(([id])=>s[id])
+ const b=$('dawn')
+ if(unlocked===!b.disabled&&b.dataset.ready)return unlocked
+ b.dataset.ready='yes'
+ if(unlocked&&flying)showLine('印记已齐　·　海图航记中可看初明',5)
+ b.disabled=!unlocked
+ b.title=unlocked?'初明':'集齐海图里六枚印记可用'
+ b.textContent=unlocked?'初明':'初明 · 锁'
+ return unlocked
+}
+function showLog(){
+ const chart=$('chart')
+ const active=!chart.classList.contains('showLog')
+ chart.classList.toggle('showLog',active)
+ $('logSwitch').textContent=active?'东海图':'航记'
+ $('chartHeading').textContent=active?'航记':'东海图'
+ $('logSwitch').setAttribute('aria-pressed',active)
+ if(!active){fitChart(true);return}
+ endEdit()
+ const unlocked=collectStamps()
+ const body=$('badges')
+ body.replaceChildren()
+ let n=0
+ for(const [id,title,detail,path] of stamps){
+  const earned=journal.stamps[id]===true
+  if(earned)n++
+  const item=document.createElement('div')
+  item.className='stamp'+(earned?' earned':'')
+  item.innerHTML='<svg viewBox="0 0 40 38" aria-hidden="true"><path d="'+path+'"/></svg><div><strong>'+title+'</strong><small>'+detail+'</small></div>'
+  item.setAttribute('aria-label',title+'，'+detail+(earned?'，已收录':'，未完成'))
+  body.append(item)
+ }
+ $('logSub').textContent=unlocked?'印记已齐　·　初明可用':'集齐印记可开启「初明」'
+ $('logTotal').textContent=n+' / 6'
+ $('daybreak').hidden=!unlocked
+ $('daybreak').textContent=skyMode===3?'初明已开启':'看初明'
+ const values=[[journal.throws,'亲自投石','次'],[journal.assists,'白翎鸥添石','石'],[journal.mills,'采石轮添石','石'],[journal.rests,'栖息','次'],[Object.values(journal.records).reduce((a,b)=>a+b,0),'海上奇遇','次'],[routes.length,'连通航线','条']]
+ $('tally').innerHTML=values.map(([v,title,unit])=>'<div><small>'+title+'</small><b>'+v+'</b> '+unit+'</div>').join('')
+}
+$('logSwitch').onclick=showLog
+$('daybreak').onclick=()=>{
+ if(!collectStamps())return
+ changeSky(3)
+ closePanel()
+ play()
+}
+collectStamps()
+
 // weather
 // The sky surrounds the camera. Flakes are placed in world space, so looking
 // around never rotates snowfall, and flying faster creates real parallax.
-const weatherNames=['寒昼','飞雪','月夜']
+const weatherNames=['寒昼','飞雪','月夜','初明']
 let skyMode=0
+const sunriseGlow=new T.Color(0xffc992),sunriseMist=new T.Color(0xc4a7a2)
 const weatherKey='danyu.sky.1'
 const colorNoon=new T.Color(0xf4faff),colorMoon=new T.Color(0xa2cbff)
 const colorDayFog=new T.Color(0x879eab),colorNightFog=new T.Color(0x2a455c),colorSnowFog=new T.Color(0xaabcc7)
 const skyButtons=[...document.querySelectorAll('[data-sky]')]
 function changeSky(id,initial=false){
- skyMode=weatherNames[id]?Number(id):0
+ skyMode=weatherNames[id]&&!(+id===3&&$('dawn').disabled)?Number(id):0
  for(const b of skyButtons)b.setAttribute('aria-pressed',Number(b.dataset.sky)===skyMode)
  if(initial){
+  uniforms.dawn.value=+(skyMode===3)
   uniforms.air.value.set(+(skyMode===2),+(skyMode===1))
  }else{
   try{localStorage.setItem(weatherKey,String(skyMode))}catch{}
@@ -3033,13 +3163,15 @@ function fallingPaper(){
 const snowflakes=fallingPaper()
 function weather(dt){
  const air=uniforms.air.value
+ const dawn=uniforms.dawn.value+=((skyMode===3?1:0)-uniforms.dawn.value)*(1-exp(-2.1*dt))
+ uniforms.sun.value.set(.32,.136-.058*dawn,-1).normalize()
  air.x+=((skyMode===2?1:0)-air.x)*(1-exp(-2.1*dt))
  air.y+=((skyMode===1?1:0)-air.y)*(1-exp(-2.1*dt))
  snowflakes.visible=air.y>.005
  ambient.intensity=1.86-.88*air.x+.18*air.y
  light.intensity=2.3-1.09*air.x-.72*air.y
- light.color.copy(colorNoon).lerp(colorMoon,air.x)
- scene.fog.color.copy(colorDayFog).lerp(colorNightFog,air.x).lerp(colorSnowFog,air.y)
+ light.color.copy(colorNoon).lerp(colorMoon,air.x).lerp(sunriseGlow,dawn)
+ scene.fog.color.copy(colorDayFog).lerp(colorNightFog,air.x).lerp(colorSnowFog,air.y).lerp(sunriseMist,dawn)
  scene.fog.far=245-115*air.y
 }
 
@@ -3226,6 +3358,10 @@ function openMap(){
  if(!paused)pause()
  $('veil').hidden=false;$('options').hidden=true;$('chart').hidden=false
  syncArchive()
+ $('chart').classList.remove('showLog')
+ $('logSwitch').textContent='航记'
+ $('logSwitch').setAttribute('aria-pressed',false)
+ $('chartHeading').textContent='东海图'
  chartView.chosen=mail?.to||goal||nearestReef
  endEdit()
  $('foldMap').focus()
@@ -4884,7 +5020,7 @@ function frame(now){
   updateCamera(dt)
   plotGoal()
   const a=uniforms.air.value
-  const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4)].join(',')
+  const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4)].join(',')
   if(frozenImage!==signature){
    r.render(scene,cam)
    frozenImage=signature

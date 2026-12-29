@@ -70,7 +70,7 @@
   <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
   <p id="lesson">贴海或靠近岛岸可补石。在岛上方任意高度投石都能扩建。靠近后按 F 栖息或起飞，按 Q 绕岛，按住空格连投。</p>
   <div id="season" aria-label="选择天色">
-   <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button>
+   <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button><button id="dawn" data-sky="3" disabled>初明 · 锁</button>
   </div>
   <div id="quality" aria-label="画质">
    <span>画质</span>
@@ -91,7 +91,12 @@
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
  </section>
  <section id="chart" role="dialog" aria-modal="true" aria-label="东海图" hidden>
-  <div class="panelTop"><h2>东海图</h2><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
+  <div class="panelTop"><h2 id="chartHeading">东海图</h2><button id="logSwitch" aria-pressed="false">航记</button><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
+  <div id="logbook">
+   <div id="logBar"><span id="logTotal"></span><span id="logSub"></span><button id="daybreak" hidden>看初明</button></div>
+   <div id="badges"></div>
+   <div id="tally"></div>
+  </div>
   <div id="oceanMap">
    <svg id="track" aria-label="精卫的位置、近期航迹与岛礁分布"></svg>
    <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>

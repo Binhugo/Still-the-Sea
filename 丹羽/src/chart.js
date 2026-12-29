@@ -86,6 +86,10 @@ function openMap(){
  if(!paused)pause()
  $('veil').hidden=false;$('options').hidden=true;$('chart').hidden=false
  syncArchive()
+ $('chart').classList.remove('showLog')
+ $('logSwitch').textContent='航记'
+ $('logSwitch').setAttribute('aria-pressed',false)
+ $('chartHeading').textContent='东海图'
  chartView.chosen=mail?.to||goal||nearestReef
  endEdit()
  $('foldMap').focus()

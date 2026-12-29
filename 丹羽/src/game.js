@@ -92,7 +92,7 @@ onkeydown=e=>{
  if(e.code==='KeyM'&&flying)openMap()
  if(e.code==='KeyK')takePhoto()
  if(e.code==='KeyN')toggleSound()
- if(e.code==='KeyB')changeSky((skyMode+1)%3)
+ if(e.code==='KeyB')changeSky((skyMode+1)%($('dawn').disabled?3:4))
  if(e.code==='KeyV')view()
  if(e.code==='KeyR'){
   const held=lens.held

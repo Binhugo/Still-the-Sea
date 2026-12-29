@@ -53,7 +53,7 @@ function tuneResolution(dt,moving){
 const uniforms={
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
- air:{value:new T.Vector2(0,0)},
+ dawn:{value:0},air:{value:new T.Vector2(0,0)},
  guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
@@ -62,7 +62,7 @@ uniform vec4 guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9];
 uniform vec2 air;
 #define night air.x
 #define flurry air.y
-uniform float t;
+uniform float t,dawn;
 uniform vec3 sun,bird;
 varying vec3 wp;
 float hash(vec2 p){vec3 a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -76,13 +76,16 @@ vec3 horizon(vec3 d){
  float facing=pow(max(0.,dot(d,sun)),6.);
  vec3 gray=mix(vec3(.456,.536,.603),vec3(.816,.852,.851),facing);
  gray=mix(gray,vec3(.719,.766,.798)+.08*facing,flurry*.78);
+ vec3 early=mix(vec3(.461,.505,.602),vec3(.94,.685,.505),facing);
+ gray=mix(gray,early,dawn);
  return mix(gray,mix(vec3(.125,.209,.297),vec3(.344,.438,.527),facing),night);
 }
 float wave(vec2 p){
  return .58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w);
 }
 vec3 skyTop(){
- return mix(mix(vec3(.072,.136,.214),vec3(.314,.373,.44),flurry),vec3(.011,.022,.075),night);
+ vec3 deep=mix(vec3(.072,.136,.214),vec3(.116,.147,.255),dawn);
+ return mix(mix(deep,vec3(.314,.373,.44),flurry),vec3(.011,.022,.075),night);
 }
 float paperNoise(vec2 p){
  return .038*(hash(p)-.5)+.037*(noise(p*vec2(.21,.67))-.5)+.023*(noise(p*.034)-.5);
@@ -121,7 +124,7 @@ surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
   col+=night*fade*(vec3(.13,.169,.214)*milky+vec3(.87,.956,1.)*light*shimmer);
  }
  float halo=pow(g,31.)*.174+pow(g,118.)*.14;
- col+=vec3(.97,.997,1.)*halo*smoothstep(.0,.11,h)*(1.-.32*night-.49*flurry);
+ col+=mix(vec3(.97,.997,1.),vec3(1.,.619,.33),dawn)*halo*smoothstep(.0,.11,h)*(1.-.32*night-.49*flurry);
  float beam=d.x+.57*d.y-.38+.006*sin(t*.21);
  float ray=smoothstep(-.23,-.20,beam)-smoothstep(.075,.147,beam);
  col+=.048*(ray+.41*(smoothstep(.16,.17,beam)-smoothstep(.182,.21,beam)))*pow(g,4.)*smoothstep(.0,.064,h)*(1.-night);
@@ -130,6 +133,7 @@ surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
  float disk=length(q)*cos(mod(a+.19635,.3927)-.19635);
  if(g>.95){
   vec3 orb=mix(vec3(.966,.967,.923),vec3(.83,.901,.969),night);
+  orb=mix(orb,vec3(1.,.897,.664),dawn);
   orb-=night*.107*fb(q*62.);
   col=mix(col,orb,(1.-smoothstep(.052,.0535,disk))*(1.-.72*flurry));
  }
@@ -159,6 +163,7 @@ function cloud(layer,base,width,segments){
  vec3 base=mix(horizon(d),skyTop()*.86,1.-exp(-4.85*d.y));
  col=base+((.058+.033*g)*l+.105*pow(g,24.)-.014)*(1.-.47*night);
  col+=.13*pow(g,85.)+vec3(.064,.057,.042)*pow(g,8.)*smoothstep(.23,.87,l);
+ col+=dawn*pow(g,7.)*(vec3(.172,.042,-.039)*(.42+.52*l)-vec3(.063,.042,.011));
  col=mix(col,horizon(d),.46*exp(-7.*d.y));
  `)
 }
@@ -184,6 +189,8 @@ surface(grid,`
  float rippleLight=waterNoise(vec2(p.x*1.31-p.y*.3,p.y*6.66+t*.86)+seaOffset.zw);
  col=mix(col,vec3(.445,.556,.654),(.23-.16*night)*pow(facing,3.));
  col+=mix(vec3(.5,.56,.55),vec3(.388,.546,.741),night)*(1.-.65*flurry)*(path*(.094+.16*rippleLight)+pow(shine,64.)*.41+smoothstep(.98,1.,shine)*(.42+.34*rippleLight));
+ col=mix(col,mix(vec3(.058,.117,.205),vec3(.39,.435,.522),l)
+  +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
  float edge=smoothstep(.72,.79,wp.y+.091*rippleLight);
  float breaks=smoothstep(.53,.8,wp.y+(.45*rippleLight)-.29);
  col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);

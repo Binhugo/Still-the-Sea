@@ -40,8 +40,15 @@
 
 按 M 可以给岛题名。筑起第二座岛之后，在一座岛上栖息，打开海图选择另一座，点「传灯出发」。沿途拾灯，按 F 落地交付。漏掉纸灯也能抵达。每条航线会记下收集数和对应的最佳用时。
 
+### 航记
+
+在海图内翻开航记。筑满三石、栖息、点起岸灯、遇见奇遇、传灯和筑起五十石岛屿各有一枚印记。集齐后可以选择第四种天色「初明」。
+
+![初明时分](画面/初明.jpg)
+
 ### 版本
 
+- [v1.7.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.7.0)　航记、六枚印记与可解锁的初明。
 - [v1.6.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.6.0)　海图题名、岛间传灯与航线纪录。
 - [v1.5.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.5.0)　岛上营造、夜灯和自动采石。
 - [v1.4.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.4.0)　六套羽衣、六件佩饰和可旋转的试穿模型。
