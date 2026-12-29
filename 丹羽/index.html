@@ -406,6 +406,28 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  .flying.locked #encounter{top:5%}
 }
 @media(max-height:410px){#currentCharge{bottom:9%} .flying:not(.locked) #encounter{top:26%}}
+
+#pack #modelView{position:absolute;inset:0;width:100%;height:100%;cursor:grab;z-index:1;touch-action:none}
+#pack #modelView:active{cursor:grabbing}
+#pack[data-page=colors] #art,#pack[data-page=trims] #art{height:clamp(166px,33vh,322px)}
+#pack:is([data-page=colors],[data-page=trims]) #picks{max-height:min(61vh,524px)}
+#pack:is([data-page=colors],[data-page=trims]) .pick{gap:9px;padding-right:5px}
+#pack:is([data-page=colors],[data-page=trims]) .pick small{font-size:13px}
+@media(min-width:651px) and (max-width:840px){
+ #tabs{gap:3px}
+ #tabs button{font-size:15px;padding-inline:5px}
+ .packTop{gap:5px}
+}
+@media(max-width:650px){
+ #pack:is([data-page=colors],[data-page=trims]) #art{height:clamp(144px,22vh,208px)}
+ #pack[data-page=trims] .pick{min-width:42%}
+ #pack:is([data-page=colors],[data-page=trims]) .pick{gap:3px}
+ #pack:is([data-page=colors],[data-page=trims]) .pick small{font-size:12px}
+}
+@media(max-height:550px) and (min-width:651px){
+ #pack:is([data-page=colors],[data-page=trims]) #art{height:clamp(98px,28vh,154px)}
+ #pack:is([data-page=colors],[data-page=trims]) #picks{max-height:61vh}
+}
 </style></head>
 <body class="title">
 <div class="shade"></div>
@@ -1827,6 +1849,54 @@ function restPose(){
  }
 }
 
+// dye
+// Eight inks per plumage: darkest folds, mantle, blue-grey highlights,
+// paper, warm paper shadow, crest, shaded crest, beak.
+const garments={
+ cinnabar:{name:'丹羽',price:0,blurb:'朱冠，玄尾，白羽。飞过灰蓝的海，翅间留着一点火色。',tones:[ink,blue,jade,snow,cream,red,wine,amber]},
+ frost:{name:'霜翎',price:0,blurb:'背羽如新雪，翼尖透青。俯身时，翅下才露出一线朱砂。',tones:[0x455872,0x98b4c7,0xdaf2fc,0xfffdf2,0xddebfa,0xdb4230,0xa22222,0xf4c884]},
+ celadon:{name:'青瓷',price:18,blurb:'水青色的翼尖，迎光时泛出淡淡的铜绿。',tones:[0x163738,0x25645c,0x459587,0xdeedd5,0x96c7b1,0xeeac59,0xbb6544,0xf6cc72]},
+ rose:{name:'海棠',price:28,blurb:'翅根留白，次级飞羽染上薄绯。远看像一瓣花浮在海上。',tones:[0x3a243c,0x664051,0xba8589,0xffdfce,0xe2aaa2,0xe33c3c,0x8b123a,0xecbc70]},
+ emperor:{name:'玄金',price:44,blurb:'浓墨染透双翼，折痕里藏着一层金箔。',tones:[0x111525,0x1e2230,0x413a3c,0x86735f,0x574738,0xfbc451,0x996025,0xffedb4]},
+ deep:{name:'鲸蓝',event:'whale',blurb:'随浮鲸越过一道浪。深蓝的羽面和水白的翼尖，是它游过时留下的颜色。',tones:[0x112341,0x19385e,0x2b5681,0x8abccc,0x6196af,0xb2f3e6,0x46b5b4,0xe7c382]}
+}
+const trimmings={
+ ribbon:{name:'双绶',place:'tail',label:'尾',price:10,blurb:'两带绯绸系在尾羽之间，转向时会在风里慢半拍。',tint:'#ed6c50'},
+ branch:{name:'金枝',place:'crown',label:'冠',price:14,blurb:'一对细金枝向后舒展，枝端缀着两片折叶。',tint:'#edc583'},
+ jadePin:{name:'玉扣',place:'back',label:'背',price:16,blurb:'深青玉韘嵌在背上。两道细细的鎏金边延伸到翼根。',tint:'#76c7b2'},
+ pennant:{name:'帆尾',place:'tail',label:'尾',event:'sail',blurb:'轻舟上迎风的小旗，系到尾羽上便是一对长长的风帆。',tint:'#f6d396'},
+ star:{name:'流金',place:'trail',label:'翼迹',event:'tide',blurb:'翼尖沾了金色潮沫，滑翔和急转时留下两缕金线。',tint:'#ffdf81'},
+ plume:{name:'云簪',place:'crown',label:'冠',event:'wind',blurb:'将风门的三片白羽收在冠后，配一粒天青色的玉珠。',tint:'#ccedf8'}
+}
+const dressSlots={crown:null,tail:null,back:null,trail:null}
+function cleanWardrobe(record){
+ const wardrobe={color:'cinnabar',owned:{},slots:{...dressSlots}}
+ for(const [key,spec] of Object.entries({...garments,...trimmings})){
+  const owned=record?.owned?.[key]===true||spec.price===0
+  if(owned)wardrobe.owned[key]=true
+  if(owned&&spec.place&&record?.slots?.[spec.place]===key)wardrobe.slots[spec.place]=key
+  if(owned&&!spec.place&&record?.color===key)wardrobe.color=key
+ }
+ return wardrobe
+}
+function hasDress(key){
+ const spec=garments[key]||trimmings[key]
+ return !!journal.dress.owned[key]||!!(spec?.event&&journal.records[spec.event]>0)
+}
+function wearDress(key){
+ const cloth=Object.hasOwn(garments,key)
+ if(!cloth&&!Object.hasOwn(trimmings,key))return false
+ const spec=cloth?garments[key]:trimmings[key]
+ const look=journal.dress
+ if(!hasDress(key)&&!spend(spec.price))return false
+ look.owned[key]=true
+ if(cloth)look.color=key
+ else look.slots[spec.place]=look.slots[spec.place]===key?null:key
+ setPlumage()
+ markJournal()
+ return true
+}
+
 // journal
 // All durable progress belongs to the voyage, including the rewards for
 // legacy saves. The price tables are the single source for menus and rules.
@@ -1845,6 +1915,7 @@ const friends={
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
  const book={
+  dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
   throws:data?natural(data.throws):legacy,
   assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
@@ -2843,7 +2914,7 @@ function paperMark(key){
 }
 const pack=$('pack'),packBody=$('packBody'),picks=$('picks'),tabBar=$('tabs')
 const packState={tab:'tools',key:'basket',returnToGame:false}
-const packTabs={tools:'器具',friends:'同伴',records:'奇遇'}
+const packTabs={tools:'器具',friends:'同伴',colors:'羽衣',trims:'佩饰',records:'奇遇'}
 const lineRank=['未换取','一阶','二阶','三阶']
 function smallButton(label,action,parent,style=''){
  const b=document.createElement('button')
@@ -2878,6 +2949,21 @@ function packRow(key,name,subtitle,current,icon=paperMark(key)){
  row.classList.toggle('activePick',current)
 }
 function drawPack(){
+ const next=packState.tab
+ const keep=pack.dataset.page===next
+ const oldX=keep?picks.scrollLeft:0,oldY=keep?picks.scrollTop:0
+ fillPack()
+ picks.scrollLeft=oldX;picks.scrollTop=oldY
+ const chosen=picks.querySelector('[aria-pressed=true]')
+ if(chosen){
+  const item=chosen.getBoundingClientRect(),pane=picks.getBoundingClientRect()
+  if(item.left<pane.left)picks.scrollLeft-=pane.left-item.left
+  if(item.right>pane.right)picks.scrollLeft+=item.right-pane.right
+  if(item.top<pane.top)picks.scrollTop-=pane.top-item.top
+  if(item.bottom>pane.bottom)picks.scrollTop+=item.bottom-pane.bottom
+ }
+}
+function fillPack(){
  if(pack.hidden)return
  const {tab,key}=packState
  pack.dataset.page=tab
@@ -2897,6 +2983,7 @@ function drawPack(){
  $('itemName').textContent=''
  $('rank').textContent=''
  $('packNote').textContent=''
+ if(tab==='colors'||tab==='trims')return drawCloset(key,tab==='colors')
  if(tab==='records')return drawRecords(key)
  const isTools=tab==='tools'
  const table=isTools?toolshed:friends
@@ -2931,6 +3018,8 @@ function drawPack(){
 function selectTab(tab){
  packState.tab=tab
  if(tab==='tools')packState.key=journal.tool||'basket'
+ else if(tab==='colors')packState.key=journal.dress.color
+ else if(tab==='trims')packState.key=Object.values(journal.dress.slots).find(Boolean)||'ribbon'
  else if(tab==='records')packState.key=encounter?.kind||lastEvent||'wind'
  else if(tab==='friends')packState.key=journal.friend||'gull'
  drawPack()
@@ -3399,6 +3488,330 @@ function drawRecords(key){
  },$('applyRow'),'wear').setAttribute('aria-pressed',journal.eventsOn)
 }
 
+// studio
+// This display case has its own camera, lighting and time. A fitting cannot
+// change the flight camera, the current weather, or the paused game clock.
+let studio=null
+function newStudio(){
+ const render=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})
+ const world=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.15,600)
+ const ambient=new T.HemisphereLight(0xf6fbff,0xcbd5e7,2.02)
+ const key=new T.DirectionalLight(0xffecd2,2.05),rim=new T.DirectionalLight(0xb5dff6,1.25)
+ key.position.set(4,7,-5);rim.position.set(-5,4,5)
+ world.add(ambient,key,rim)
+ const surface=render.domElement
+ surface.id='modelView'
+ surface.tabIndex=0
+ surface.setAttribute('aria-label','拖动旋转模型，滚轮缩放，双击回正')
+ const tmp=V()
+ const card={render,world,camera,surface,object:null,kind:'',pointer:null,at:0,width:0,height:0,
+  yaw:0,pitch:0,zoom:1,clock:0,baseZoom:1}
+ function defaults(){
+  const bird=card.kind==='bird'
+  card.yaw=bird?2.32:.53
+  card.pitch=bird?.53:.37
+  card.zoom=1
+ }
+ const draw=()=>{
+  if(!surface.isConnected||!card.object||pack.hidden)return
+  const w=surface.clientWidth,h=surface.clientHeight
+  if(!w||!h)return
+  if(card.width!==w||card.height!==h){
+   render.setPixelRatio(min(devicePixelRatio||1,1.6));render.setSize(w,h,false)
+   card.width=w;card.height=h
+  }
+  const aspect=w/h,angle=card.yaw,pitch=card.pitch
+  camera.position.set(160*sin(angle)*cos(pitch),160*sin(pitch),160*cos(angle)*cos(pitch))
+  camera.lookAt(0,0,0)
+  camera.updateMatrixWorld()
+  world.updateMatrixWorld()
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity
+  // Fit the projected, visible silhouette, including bent tails. Bounding
+  // box corners leave too much padding on long, diagonal wings.
+  card.object.traverseVisible(node=>{
+   if(!node.isMesh)return
+   const p=node.geometry.attributes.position
+   for(let k=0;k<p.count;k++){
+    tmp.fromBufferAttribute(p,k).applyMatrix4(node.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+    minX=min(tmp.x,minX);minY=min(tmp.y,minY);maxX=max(tmp.x,maxX);maxY=max(tmp.y,maxY)
+   }
+  })
+  const r=.56*max(maxY-minY,(maxX-minX)/aspect,.5)/card.zoom
+  const centerX=(maxX+minX)*.5,centerY=(maxY+minY)*.5
+  if(!Number.isFinite(r+centerX+centerY))return
+  camera.left=centerX-r*aspect;camera.right=centerX+r*aspect
+  camera.bottom=centerY-r;camera.top=centerY+r
+  camera.updateProjectionMatrix()
+  render.render(world,camera)
+ }
+ function rotate(dx,dy){
+  card.yaw-=dx*.012
+  card.pitch=min(1.51,max(-1.2,card.pitch+dy*.009))
+  draw()
+ }
+ surface.onpointerdown=e=>{
+  if(e.button!==0)return
+  e.stopPropagation();e.preventDefault()
+  card.pointer={x:e.clientX,y:e.clientY,id:e.pointerId}
+  surface.setPointerCapture(e.pointerId)
+ }
+ surface.onpointermove=e=>{
+  const p=card.pointer
+  if(!p||p.id!==e.pointerId)return
+  rotate(e.clientX-p.x,e.clientY-p.y)
+  p.x=e.clientX;p.y=e.clientY
+ }
+ surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=()=>card.pointer=null
+ surface.onwheel=e=>{
+  e.preventDefault();e.stopPropagation()
+  card.zoom=min(2.5,max(.68,card.zoom*Math.exp(-e.deltaY*.0011)))
+  draw()
+ }
+ surface.ondblclick=()=>{defaults();draw()}
+ surface.onkeydown=e=>{
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return
+  e.preventDefault();e.stopPropagation()
+  if(e.key==='Home'){defaults();draw();return}
+  rotate((e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0)*18,(e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0)*18)
+ }
+ card.draw=draw
+ card.show=(object,kind)=>{
+  if(card.object)world.remove(card.object)
+  if(card.kind!==kind){card.kind=kind;defaults()}
+  card.object=object
+  card.pointer=null
+  world.add(object)
+  const disk=document.createElement('i')
+  $('art').replaceChildren(disk,surface)
+  draw()
+ }
+ window.addEventListener('resize',draw)
+ return card
+}
+function showModel(object,kind){
+ try{
+  if(!studio)studio=newStudio()
+  studio.show(object,kind)
+ }catch{
+  $('art').textContent='此设备暂时无法预览模型'
+ }
+}
+function previewFrame(now){
+ if(!studio||pack.hidden||!studio.surface.isConnected||studio.kind!=='bird')return
+ if(now-studio.at<48||studio.pointer)return
+ studio.at=now
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
+ const time=now*.001
+ for(const {wing,s} of portrait.rows)wing.rotation.z=s*(.14+sin(time*2.32)*.054)
+ moveTrims(portrait,time,0,0)
+ studio.draw()
+}
+
+// plumage
+// A preview and the live bird have separate geometry. Track the exact
+// original inks on every triangle to keep repeated dye changes lossless.
+const garmentBase=[ink,blue,jade,snow,cream,red,wine,amber,0xff5932,0xb5aa97,0xd9cdb6,0xe0d3b8,0xd7c8aa,0xd6c8b0]
+function dyedPalette(id){
+ const c=garments[id].tones.map(v=>new T.Color(v))
+ const tmp=garmentBase.slice(8).map(v=>new T.Color(v))
+ if(id==='cinnabar')return [...c,...tmp]
+ return [...c,c[5].clone().lerp(c[3],.15),c[4].clone().multiplyScalar(.74),
+  c[4].clone().lerp(c[3],.13),c[4].clone().lerp(c[3],.18),c[4].clone().multiplyScalar(.91),c[4].clone().multiplyScalar(.96)]
+}
+function prepareWardrobe(model,crown){
+ const surfaces=[],color=new T.Color()
+ model.traverse(o=>{
+  const attr=o.geometry?.getAttribute('color')
+  if(!attr)return
+  const inks=new Int8Array(attr.count)
+  for(let i=0;i<inks.length;i++)inks[i]=garmentBase.indexOf(color.fromBufferAttribute(attr,i).getHex())
+  surfaces.push({attr,inks})
+ })
+ const trims=makeTrims(model,crown)
+ return {surfaces,trims,model}
+}
+function applyDye(target,id,slots){
+ const colors=dyedPalette(id)
+ for(const {attr,inks} of target.surfaces){
+  for(let i=0;i<inks.length;i++){
+   const c=colors[inks[i]]
+   if(c)attr.setXYZ(i,c.r,c.g,c.b)
+  }
+  attr.needsUpdate=true
+ }
+ for(const [key,tag] of Object.entries(target.trims))tag.node.visible=slots[trimmings[key].place]===key
+}
+function makeTrims(model,crown){
+ const parts={}
+ const gilded=0xf2c074,sunlit=0xffeaad,shadow=0x86603b
+ function bead(parent,x,y,z,w,h,d,light,deep){
+  const a=[x-w,y,z],b=[x,y,z+d],c=[x+w,y,z],e=[x,y,z-d]
+  const u=[x,y+h,z],l=[x,y-h,z]
+  paper(parent,[[light,a,b,u],[deep,b,c,u],[light,c,e,u],[sunlit,e,a,u],
+   [deep,l,a,b],[deep,l,b,c],[deep,l,c,e],[light,l,e,a]])
+ }
+ for(const key of ['plume','branch']){
+  const node=group(crown)
+  const white=key==='plume'
+  const lo=white?0x6299b0:0xb27947,hi=white?0xe3faff:sunlit
+  for(const side of [-1,1]){
+   const point=(x,y,z)=>[x*side,y,z]
+   const a=point(.09,.336,-.19),b=point(.211,.203,-.12),c=point(.227,.137,.055)
+   const d=point(.274,.309,.259),tip=point(.384,.53,.569)
+   paper(node,[[gilded,a,b,d],[shadow,b,d,c],[hi,tip,d,b],[lo,c,d,tip]])
+   for(let j=0;j<(white?3:2);j++){
+    const x=.224+.05*j,y=.24+.078*j,z=.024+.143*j
+    const end=white?point(.607-j*.166,.308+.185*j,.794+.14*j):point(.536-.18*j,.483+.23*j,.53+.1*j)
+    const root=point(x,y,z),outer=point(x+.136-.019*j,y+.14,z+.244),inner=point(x-.015,y+.025,z+.209)
+    const top=point(x+.088,y+.124,z+.254)
+    paper(node,[[lo,root,inner,top],[hi,outer,top,root],[hi,outer,end,top],[lo,inner,end,top]])
+   }
+   bead(node,.218*side,.232,.061,.066,.086,.072,white?0x91e0e1:sunlit,white?0x52849e:0xb14f2c)
+  }
+  folded(node)
+  parts[key]={node}
+ }
+ const jadeNode=group(model,0,.2,.14)
+ for(const side of [-1,1]){
+  const p=(x,y,z)=>[x*side,y,z]
+  const a=p(0,.142,-.237),b=p(.197,.078,-.026),c=p(0,.069,.355)
+  const d=p(.46,.167,-.119),e=p(.716,.183,.016)
+  paper(jadeNode,[[gilded,a,b,c],[shadow,b,c,p(.09,0,.302)],
+   [0x2d9c88,b,d,e],[0x80b8a6,p(.1,.125,-.163),b,d],
+   [sunlit,p(.1,.125,-.163),d,p(.325,.16,-.19)],
+   [gilded,d,p(.54,.178,-.156),e],[shadow,b,c,p(.298,.081,.127)]])
+ }
+ bead(jadeNode,0,.137,.019,.143,.081,.229,0x76cbb5,0x197177)
+ folded(jadeNode)
+ parts.jadePin={node:jadeNode}
+ // A tassel is a continuous strip, resting on the ground when perched.
+ for(const key of ['ribbon','pennant']){
+  const node=group(model,0,.02,.695),strips=[]
+  const long=key==='ribbon',segments=long?13:11
+  for(const s of [-1,1]){
+   const vertices=[]
+   for(let i=0;i<=segments;i++){
+    const row=[[],[],[]]
+    if(i>0){
+     const [a,b,c]=vertices[i-1],[A,B,C]=row
+     const bright=long?0xec4a32:0xffedd1,dark=long?0xa71621:0xdea054
+     const band=i===segments-2||i===3
+     paper(node,[[band?sunlit:bright,a,A,B,b],[band?gilded:dark,b,B,C,c]])
+    }
+    vertices.push(row)
+   }
+   strips.push({s,vertices})
+  }
+  const shape=(time,turn,fold)=>{
+   for(const {s,vertices} of strips)for(let i=0;i<=segments;i++){
+    const q=i/segments,wave=sin(q*6.2-time*4.2+s*.73)
+    const z=q*(long?3.31:2.96)*(1-fold*.25)
+    const y=(.17-q*.29+wave*q*.143)*(1-fold)+(.19-.57*q+.04*q*wave)*fold
+    const x=s*(.084+.68*q-.11*q*q+(long?.09:.22)*wave*q)-.81*q*q*turn
+    const w=(.052+(long?.017:.117)*q)*(1-.6*(i===segments))
+    const twist=.64*cos(q*6.8-time*4.2)
+    const row=vertices[i]
+    for(let j=-1;j<=1;j++){
+     const v=row[j+1]
+     v[0]=x+s*j*w*cos(twist)
+     v[1]=y+j*w*sin(twist)+(j===0?.019:0)
+     v[2]=z+(i===segments&&j===0?(long?.126:-.22):0)
+    }
+   }
+  }
+  shape(.75,0,0)
+  node.userData.flexible=true
+  folded(node)
+  parts[key]={node,animate(time,turn,fold){shape(time,turn,fold);node.userData.fold()}}
+ }
+ return parts
+}
+function moveTrims(target,time,turn,fold){
+ for(const part of Object.values(target.trims))if(part.node.visible&&part.animate)part.animate(time,turn,fold)
+}
+// Capture the open-wing silhouette once, before applying any saved dye.
+function portraitCopy(){
+ const refs=new Map()
+ function copy(src){
+  const o=src.clone(false)
+  if(o.geometry)o.geometry=src.geometry.clone()
+  refs.set(src,o)
+  for(const child of src.children)if(child!==pebble)o.add(copy(child))
+  return o
+ }
+ const dummy=copy(body)
+ const replica=prepareWardrobe(dummy,refs.get(head))
+ for(const {wing,s} of wings)refs.get(wing).rotation.z=.143*s
+ replica.rows=wings.map(w=>({wing:refs.get(w.wing),tip:refs.get(w.tip),s:w.s,point:w.feathers[0].end.slice()}))
+ return replica
+}
+const portrait=portraitCopy(),heroSuit=prepareWardrobe(body,head)
+function setPlumage(){
+ const {color,slots}=journal.dress
+ applyDye(heroSuit,color,slots)
+ uniforms.plumeInk.value.set(...(slots.trail==='star'?[1,.778,.376]:[.827,.90,.933]))
+ frozenImage=''
+}
+function plumageMark(key){
+ if(garments[key]){
+  const color=garments[key].tones.map(v=>'#'+v.toString(16).padStart(6,'0'))
+  return '<svg class="paperMark" viewBox="0 0 80 66">'+
+   [[0,'7,3 24,32 14,33 37,52 64,45'],[1,'7,3 29,12 56,47 24,32'],[2,'7,3 43,14 68,43 29,24'],
+    [3,'22,29 45,22 68,43 49,45'],[4,'22,29 49,45 30,44'],[0,'49,45 68,43 77,65'],
+    [5,'7,3 22,16 28,29 19,22'],[5,'31,21 54,27 43,27'],[5,'43,35 68,43 55,44']].map(([i,p])=>'<polygon fill="'+color[i]+'" points="'+p+'"/>').join('')+'</svg>'
+ }
+ const part=trimmings[key],tint=part.tint
+ const polys={
+  tail:['22,5 38,17 25,52 9,62','49,5 35,17 43,48 63,59','22,5 49,5 37,20'],
+  crown:['5,14 22,21 37,57 19,51','37,57 55,19 71,14 55,51','26,26 37,4 49,26 37,56'],
+  back:['9,26 36,6 65,26 36,59','36,6 65,26 36,59','36,6 9,26 36,30'],
+  trail:['35,8 45,34 37,55 26,33','16,28 23,44 16,59 11,42','61,22 66,34 60,42 54,31']
+ }
+ return '<svg class="paperMark" viewBox="0 0 76 66">'+polys[part.place].map((p,i)=>'<polygon fill="'+tint+'" opacity="'+[.91,.64,1][i]+'" points="'+p+'"/>').join('')+'</svg>'
+}
+const showThreads=portrait.rows.map(({tip,s,point})=>{
+ const node=group(tip,...point)
+ folded(node,[
+  [0xffeab8,[0,0,0],[.062*s,-.05,.69],[.057*s,.14,2.1]],
+  [0xebb056,[0,0,0],[-.052*s,-.06,.68],[.057*s,.14,2.1]]
+ ],signalStock)
+ return node
+})
+function drawCloset(key,cloth){
+ const options=cloth?garments:trimmings
+ const look=journal.dress
+ const wearing=id=>cloth?look.color===id:look.slots[options[id].place]===id
+ for(const [id,spec] of Object.entries(options)){
+  const active=wearing(id)
+  let state=active?'使用中':hasDress(id)?'已收下':spec.event?'完成「'+encounters[spec.event].name+'」':spec.price+' 海贝'
+  if(!cloth)state=spec.label+' · '+state
+  packRow(id,spec.name,state,active,plumageMark(id))
+ }
+ const data=options[key],active=wearing(key),unlocked=hasDress(key)
+ const fee=unlocked?0:data.price
+ const slots={...look.slots}
+ if(!cloth)slots[data.place]=key
+ const id=cloth?key:look.color
+ applyDye(portrait,id,slots)
+ for(const thread of showThreads)thread.visible=slots.trail==='star'
+ $('itemName').textContent=data.name
+ $('rank').textContent=active?'使用中':unlocked?'可使用':data.event?'奇遇所得':'试穿'
+ $('itemText').textContent=data.blurb
+ $('benefit').textContent=cloth?'拖动旋转　·　双击回正':'佩戴于'+data.label+'　·　同一位置可选一件'
+ $('packNote').textContent=cloth?'羽衣只改变外观，换下的羽衣会留在行囊中。':'冠、背、尾、翼迹可分别搭配。拖动模型查看细节。'
+ if(!unlocked&&data.event){
+  smallButton('完成「'+encounters[data.event].name+'」解锁　›',()=>{
+   packState.tab='records';packState.key=data.event;drawPack()
+  },$('applyRow'),'wear')
+ }else if(active&&cloth){
+  smallButton('已穿上',()=>{},$('applyRow'),'wear').disabled=true
+ }else{
+  const label=active?'卸下':unlocked?cloth?'穿上':'佩戴':cloth?'换取并穿上':'换取并佩戴'
+  tradeButton(label,fee,()=>wearDress(key))
+ }
+ showModel(portrait.model,'bird')
+}
+
 // trails
 // World-space wakes keep the path of the last second, even when looking back.
 const wake=uniforms.wash.value
@@ -3412,6 +3825,7 @@ function sampleWake(){
  wake[0].set(pos.x,pos.z,t,max(0,min(1,(4.1-pos.y)*.39))*min(1,speed/20))
  uniforms.glide.value.z=wake.some(p=>p.w>.01&&p.z>t-1.02)?1:0
 }
+uniforms.plumeInk={value:V(.827,.90,.933)}
 const plumes=[],plumeBody=new T.ShaderMaterial({
  transparent:true,depthWrite:false,side:T.DoubleSide,uniforms,
  vertexShader:`
@@ -3419,8 +3833,8 @@ const plumes=[],plumeBody=new T.ShaderMaterial({
   void main(){alpha=weight;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}
  `,
  fragmentShader:`
-  varying float alpha;
-  void main(){gl_FragColor=vec4(.827,.90,.933,alpha);}
+  varying float alpha;uniform vec3 plumeInk;
+  void main(){gl_FragColor=vec4(plumeInk,alpha);}
  `
 })
 for(const w of wings){
@@ -3437,7 +3851,8 @@ for(const w of wings){
 }
 const wingPoint=V()
 function leaveTrails(){
- const strength=min(1,max(0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))
+ const gold=journal.dress.slots.trail==='star'
+ const strength=min(1,max(gold?min(.62,speed/23):0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))
  for(const item of plumes){
   const {w,ribbon,points,alpha,steps,stamps}=item
   const active=strength>.02&&!first&&flying
@@ -3460,7 +3875,7 @@ function leaveTrails(){
    const size=.016+.031*age
    points.setXYZ(i*2,x-size*cos(yaw),y+.013,z+size*sin(yaw))
    points.setXYZ(i*2+1,x+size*cos(yaw),y-.013,z-size*sin(yaw))
-   const weight=.38*sample.amount*(1-age)**1.55
+   const weight=(gold?.74:.38)*sample.amount*(1-age)**1.55
    alpha.setX(i*2,weight);alpha.setX(i*2+1,weight)
    i++
   }
@@ -3521,6 +3936,7 @@ function frame(now){
  const dt=max(0,min(.08,(now-last)/1000))
  last=now
  if(graphicsLost)return
+ previewFrame(now)
  tuneResolution(dt,flying&&!pending&&!paused)
  weather(dt)
  if(paused||pending){
@@ -3571,6 +3987,7 @@ function frame(now){
  }
 
  restPose()
+ moveTrims(heroSuit,t,tailBank,coast.fold)
  animateCompanion(dt)
  if(flying)encounterFrame(dt)
  leaveTrails()
@@ -3578,6 +3995,7 @@ function frame(now){
  if(flying)hud()
  r.render(scene,cam)
 }
+setPlumage()
 requestAnimationFrame(frame)
 
 </script></html>

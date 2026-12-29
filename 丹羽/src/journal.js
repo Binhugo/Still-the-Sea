@@ -15,6 +15,7 @@ const friends={
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
  const book={
+  dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
   throws:data?natural(data.throws):legacy,
   assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),

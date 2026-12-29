@@ -21,6 +21,7 @@ function frame(now){
  const dt=max(0,min(.08,(now-last)/1000))
  last=now
  if(graphicsLost)return
+ previewFrame(now)
  tuneResolution(dt,flying&&!pending&&!paused)
  weather(dt)
  if(paused||pending){
@@ -71,6 +72,7 @@ function frame(now){
  }
 
  restPose()
+ moveTrims(heroSuit,t,tailBank,coast.fold)
  animateCompanion(dt)
  if(flying)encounterFrame(dt)
  leaveTrails()
@@ -78,4 +80,5 @@ function frame(now){
  if(flying)hud()
  r.render(scene,cam)
 }
+setPlumage()
 requestAnimationFrame(frame)

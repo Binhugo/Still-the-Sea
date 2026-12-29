@@ -24,8 +24,15 @@
 
 ![金潮的投石时机](画面/金潮.jpg)
 
+### 羽衣
+
+在行囊里挑选六种配色，按冠、背、尾、翼迹分别搭配佩饰。可拖动模型转动视角、滚轮放大、双击回正。完成鲸息可以换上鲸蓝，其他三种奇遇也各有一件纪念品。
+
+![青瓷羽衣与双绶](画面/青瓷.jpg)
+
 ### 版本
 
+- [v1.4.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.4.0)　六套羽衣、六件佩饰和可旋转的试穿模型。
 - [v1.3.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.3.0)　穿云、一叶舟、鲸息、金潮和潮石散投。
 - [v1.2.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.2.0)　行囊、三种可升级的器具、两位同行伙伴，兼容旧版进度。
 - [v1.1.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.1.0)　《海未平》　岛岸扩建、环飞、栖息和再次起飞。

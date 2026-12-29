@@ -10,6 +10,7 @@ function sampleWake(){
  wake[0].set(pos.x,pos.z,t,max(0,min(1,(4.1-pos.y)*.39))*min(1,speed/20))
  uniforms.glide.value.z=wake.some(p=>p.w>.01&&p.z>t-1.02)?1:0
 }
+uniforms.plumeInk={value:V(.827,.90,.933)}
 const plumes=[],plumeBody=new T.ShaderMaterial({
  transparent:true,depthWrite:false,side:T.DoubleSide,uniforms,
  vertexShader:`
@@ -17,8 +18,8 @@ const plumes=[],plumeBody=new T.ShaderMaterial({
   void main(){alpha=weight;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}
  `,
  fragmentShader:`
-  varying float alpha;
-  void main(){gl_FragColor=vec4(.827,.90,.933,alpha);}
+  varying float alpha;uniform vec3 plumeInk;
+  void main(){gl_FragColor=vec4(plumeInk,alpha);}
  `
 })
 for(const w of wings){
@@ -35,7 +36,8 @@ for(const w of wings){
 }
 const wingPoint=V()
 function leaveTrails(){
- const strength=min(1,max(0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))
+ const gold=journal.dress.slots.trail==='star'
+ const strength=min(1,max(gold?min(.62,speed/23):0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))
  for(const item of plumes){
   const {w,ribbon,points,alpha,steps,stamps}=item
   const active=strength>.02&&!first&&flying
@@ -58,7 +60,7 @@ function leaveTrails(){
    const size=.016+.031*age
    points.setXYZ(i*2,x-size*cos(yaw),y+.013,z+size*sin(yaw))
    points.setXYZ(i*2+1,x+size*cos(yaw),y-.013,z-size*sin(yaw))
-   const weight=.38*sample.amount*(1-age)**1.55
+   const weight=(gold?.74:.38)*sample.amount*(1-age)**1.55
    alpha.setX(i*2,weight);alpha.setX(i*2+1,weight)
    i++
   }
