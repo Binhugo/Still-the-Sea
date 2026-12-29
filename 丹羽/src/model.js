@@ -64,6 +64,18 @@ perchShade.scale.set(.53,1.06,1)
 perchShade.position.set(0,-.531,.035)
 rig.add(perchShade)
 feet.visible=perchShade.visible=false
+// Groups of vertices share an ankle or toe. Flex each contact separately
+// so both feet can plant on different faces of the same paper fold.
+const sole=feet.children[0].geometry.attributes.position
+sole.setUsage(T.DynamicDrawUsage)
+const plantPoints=[]
+for(let i=0;i<sole.count;i++){
+ const x=sole.getX(i),z=sole.getZ(i),y=sole.getY(i)
+ if(y>-.29)continue
+ let point=plantPoints.find(p=>p.x===x&&p.z===z)
+ if(!point){point={x,z,vertices:[]};plantPoints.push(point)}
+ point.vertices.push([i,y])
+}
 sheets.clear()
 const joint=V()
 function flexWings(w,phase,sweep,effort,beat,t){

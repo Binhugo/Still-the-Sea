@@ -13,7 +13,7 @@ function reefSize(n){
 }
 const reefHeight=n=>1.55+1.35*(1-exp(-.14*(n-1)))+.86*(1-exp(-.023*(n-1)))
 const reefName=n=>n<3?'礁石':n<5?'浅滩':n<8?'新岛':n<20?'松屿':n<50?'青岬':n<120?'云洲':n<300?'长汀':'山海'
-const reefRadius=reef=>reef.extent||reefSize(reef.n)*1.18
+const reefRadius=reef=>reef.extent?reef.extent*max(1,reef.mesh?.scale.x||1):reefSize(reef.n)*1.18
 const reachOf=reef=>max(growRadius,reefRadius(reef)+13)+(hasPlace(reef,'tower')?18:0)
 const approachOf=reef=>reachOf(reef)+20
 const siteName=reef=>reef.name||reefName(reef.n)+' '+String(isles.indexOf(reef)+1).padStart(2,'0')
@@ -47,12 +47,12 @@ function coastRadius(reef,angle){
 function landY(reef,x,z){
  const s=reef.mesh?.scale.x||1
  const dx=x-reef.x,dz=z-reef.z,l=Math.hypot(dx,dz)
- if(l>reefRadius(reef)*1.16*s)return -2
+ if(l>(reef.extent||reefRadius(reef))*1.16*s)return -2
  const u=l/(s*coastRadius(reef,Math.atan2(dx,dz)))
  for(let i=1;i<terrace.length;i++){
   if(u<=terrace[i]){
    const w=(u-terrace[i-1])/(terrace[i]-terrace[i-1])
-   return peakSurface(reef.levels[i-1]*(1-w)+reef.levels[i]*w,reef,dx/s,dz/s)*s
+   return peakSurface(reef.levels[i-1]*(1-w)+reef.levels[i]*w,reef,dx/s,dz/s)*(reef.mesh?.scale.y||1)
   }
  }
  return -2
@@ -206,6 +206,7 @@ function reefMesh(reef,display=false){
  mesh.position.set(x,0,z)
  installPlaces(reef,mesh,display)
  if(!display){
+  reef.baseSize=rad
   scene.add(mesh)
   const foam=laceShore(reef,mesh);foam.position.copy(mesh.position);scene.add(foam)
  }
@@ -221,10 +222,22 @@ function detachLand(reef){
  reef.lots=null
 }
 function rebuildLand(reef,oldN){
+ // Beyond the last habitat change tiny additions would regenerate tens of
+ // thousands of vertices. Grow the existing shore in XZ, including its props,
+ // until the next full contour. Directed fills are a separate, exact surface.
+ const next=reefSize(reef.n),growth=next/reef.baseSize
+ const prior=reef.mesh?.scale
+ if(prior&&oldN>=500&&reef.n>oldN&&growth<=1.012&&prior.y===1){
+  prior.set(growth,1,growth)
+  const lace=reef.mesh.userData.foam
+  if(lace)lace.scale.copy(prior)
+  return
+ }
+ const start=prior?.y||1
  detachLand(reef)
  reef.mesh=reefMesh(reef)
  if(oldN===0)reef.mesh.scale.setScalar(.035)
- else if(oldN>0)reef.mesh.scale.setScalar(max(.88,reefSize(oldN)/reefSize(reef.n)))
+ else if(oldN>0&&oldN<reef.n)reef.mesh.scale.setScalar(start*max(.88,reefSize(oldN)/next))
 }
 function findReef(point,items=isles){
  let found=null,best=Infinity
@@ -285,15 +298,15 @@ function clearance(x,z){
   if(!reef.mesh)continue
   const s=reef.mesh.scale.x,dx=x-reef.x,dz=z-reef.z
   const d=Math.hypot(dx,dz)
-  if(d>reefRadius(reef)*s+9)continue
+  if(d>reef.extent*s+9)continue
   const shore=coastRadius(reef,Math.atan2(dx,dz))*s
   const u=max(0,min(1,(d-shore*.5)/(shore*.56+4.6)))
   // Cushion the shoreline, but only lift over a tree when actually near it.
-  floor=max(floor,landY(reef,x,z),reefHeight(reef.n)*s*(1-u*u*(3-2*u)))
+  floor=max(floor,landY(reef,x,z),reefHeight(reef.n)*reef.mesh.scale.y*(1-u*u*(3-2*u)))
   for(const o of reef.obstacles){
    const gap=Math.hypot(dx-o.x*s,dz-o.z*s)
    const w=min(1,max(0,(gap-o.r*s*.76)/(o.r*s+5.2)))
-   floor=max(floor,o.h*s*(1-w*w*(3-2*w)))
+   floor=max(floor,o.h*reef.mesh.scale.y*(1-w*w*(3-2*w)))
   }
  }
  return floor

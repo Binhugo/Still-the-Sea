@@ -1,33 +1,57 @@
 // Smooth overflight. The nominal flight height is unchanged by the temporary lift.
-const aero={glide:0,wind:0,thermal:0,viewLift:0,roll:0,rollSide:1,lean:0}
+const aero={glide:0,wind:0,thermal:0,roll:0,rollSide:1,lean:0,left:0,right:0}
 const ease01=x=>smooth(min(1,max(0,x)))
 const bell=(gap,span)=>1-ease01(gap/span)
-function overflight(x,z){
- let y=signFloor(x,z)
+function overflight(x,z,line=false){
+ let y=signFloor(x,z),left=0,right=0
+ const sx=sin(yaw),sz=cos(yaw)
  if(shelf.edits.length){
   for(const a of [0,1.571,3.142,4.713])for(const d of [0,4,8,12])y=max(y,(shoalFloor(x+d*sin(a),z+d*cos(a))+1.5)*bell(d-4,11))
  }
  for(const island of nearReefs){
   const s=island.mesh.scale.x,dx=x-island.x,dz=z-island.z,d=Math.hypot(dx,dz)
-  const gap=d-reefRadius(island)*s
+  const gap=d-island.extent*s
   if(gap>40)continue
-  y=max(y,(reefHeight(island.n)*s+1.75)*bell(gap-3,18))
+  y=max(y,(reefHeight(island.n)*island.mesh.scale.y+(line?1.09:1.75))*bell(gap-3,18))
   for(const o of island.obstacles){
-   const outside=Math.hypot(dx-o.x*s,dz-o.z*s)-o.r*s
-   if(outside<34)y=max(y,(o.h*s+1.92)*bell(outside-4.2,13+o.h*1.16))
+   const ax=dx-o.x*s,az=dz-o.z*s
+   const outside=Math.hypot(ax,az)-o.r*s
+   if(outside>42)continue
+   const top=o.h*island.mesh.scale.y
+   const rise=(top+1.92)*bell(outside-4.2,13+o.h*1.16)
+   if(!line||o.rock){y=max(y,rise);continue}
+   // Test the flight corridor, not a disc around every crown. Leave a soft
+   // radial envelope for sudden changes of heading near a tree.
+   const side=az*sx-ax*sz,lateral=Math.abs(side)-o.r*s
+   const along=ax*sx+az*sz
+   const lane=bell(lateral-1.42,2.03)
+   const cushion=top*bell(outside-.18,4.84+o.r*s)
+   y=max(y,rise*lane*bell(-along-o.r*s-1.9,12),cushion)
+   const brush=bell(outside-4.75,8.5)*bell(lateral-3,1.55)*bell(pos.y-top-1.6,2)
+   if(side<0)left=max(left,brush)
+   else right=max(right,brush)
   }
  }
+ if(line){aero.requestL=left;aero.requestR=right}
  return y
 }
 function avoidLand(dt,nominal,prior){
- const target=max(0,overflight(pos.x,pos.z)+1.55-nominal)
+ const target=max(0,overflight(pos.x,pos.z,true)+1.55-nominal)
  // A broad spatial ramp starts before the wing tips arrive. Dampen retreat,
  // even after passing from one treetop to the next, without ever accumulating lift.
- const lift=prior+(target-prior)*(1-exp(-(target>prior?15:4.3)*dt))
+ const gain=(a,b)=>a+(b-a)*(1-exp(-dt*(b>a?15:4.8)))
+ aero.left=gain(aero.left,aero.requestL);aero.right=gain(aero.right,aero.requestR)
+ let lift=gain(prior,target)
+ // Smoothly exhaust the last centimetres instead of leaving a residual bias.
+ if(target===0&&prior<.53)lift=max(0,Math.sqrt(prior)-1.75*dt)**2
  const hard=clearance(pos.x,pos.z)+1.55
+ // A sudden mouse turn changes the look-ahead cone in one frame. Limit the
+ // response to that change while retaining a strict physical clearance.
+ const response=dt*max(9,speed*.94)
+ lift=max(prior-response,min(prior+response,lift))
  pos.y=max(nominal+lift,hard)
  terrainLift=pos.y-nominal
- if(terrainLift<.0001)terrainLift=0
+ if(terrainLift<.0001&&nominal>=hard){terrainLift=0;pos.y=nominal}
  const slope=Math.atan2(terrainLift-prior,max(.0001,dt*speed))
  aero.lean+=((terrainLift>.004?slope:0)-aero.lean)*(1-exp(-7*dt))
 }
@@ -44,37 +68,28 @@ function approachProfile(c){
    if(Math.hypot(x-u*dx,z-u*dz)<o.r+4.1)crown=max(crown,o.h+2.55)
   }
  }
- c.crown=max(crown,perchY(c.reef)+1.04)
+ c.direct=len<7
+ c.crown=c.direct?perchY(c.reef)+.72:max(crown,perchY(c.reef)+1.04)
+ c.finalYaw=len>19?Math.atan2(-dx,-dz):c.startYaw
+ surveyView(c)
 }
 function approachPoint(c,u){
  const start=c.entry,floor=perchY(c.reef)
+ if(c.direct){
+  const v=ease01(u/.59)
+  pos.x=start.x+(c.site.x-start.x)*v;pos.z=start.z+(c.site.z-start.z)*v
+  pos.y=start.y+(floor-start.y)*ease01((u-.173)/.827)+.23*sin(PI*u)**2
+  return
+ }
  const needRise=c.crown>start.y+.01
- const glide=ease01((u-(needRise?.19:0))/(needRise?.51:.7))
+ const glide=ease01((u-(needRise?.19:0))/(needRise?.42:.6))
  const cruise=max(start.y,c.crown)
  pos.x=start.x+(c.site.x-start.x)*glide
  pos.z=start.z+(c.site.z-start.z)*glide
- const join=ease01(u/.24),land=ease01((u-.62)/.38)
+ const join=ease01(u/.24),land=ease01((u-.55)/.45)
  const high=start.y+(cruise-start.y)*join
  const lift=max(0,high-c.crown)*(1-ease01(u/.83))
  pos.y=(min(high,c.crown)+lift)*(1-land)+floor*land+.27*sin(PI*u)**2
-}
-function viewClearance(x,z,back,desired,dt){
- // Check the segment between bird and viewer, not just its far endpoint.
- let target=0,limit=0
- if(nearReefs.length){
-  for(let j=1;j<=8;j++){
-   const u=j/8,px=pos.x+(x-pos.x)*u,pz=pos.z+(z-pos.z)*u
-   const y=pos.y+(desired-pos.y)*u
-   const ground=groundSurface(px,pz)
-   const needed=(ground+.34-y)/u
-   limit=max(limit,needed)
-   if(j>=2)target=max(target,(clearance(px,pz)+.54-y)/u)
-  }
- }
- target=min(back*1.43+1.6,max(limit,target))
- aero.viewLift+=(target-aero.viewLift)*(1-exp(-(target>aero.viewLift?8:4.8)*dt))
- if(aero.viewLift<.0001)aero.viewLift=0
- return desired+max(aero.viewLift,limit)
 }
 const windThreads=new T.Group()
 scene.add(windThreads)
@@ -115,6 +130,7 @@ function startRoll(){
 }
 function flightPose(dt){
  if(boundToCoast()){
+  aero.left*=exp(-dt*6);aero.right*=exp(-dt*6)
   windThreads.visible=false;aero.glide*=exp(-7*dt);aero.lean*=exp(-7*dt)
  }
  if(aero.roll){

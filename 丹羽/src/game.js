@@ -83,6 +83,7 @@ onkeydown=e=>{
  keys[e.code]=true
  if(e.code==='Space'||e.code==='Enter')e.preventDefault()
  if(e.repeat)return
+ queueStep(e.code)
  if(e.code==='Enter'&&paused){play();return}
  if(e.code==='Space'){
   if(!flying||paused||pending)keys.Space=false

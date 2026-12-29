@@ -18,7 +18,7 @@ function toggleShaping(){
  shelf.mode=!shelf.mode
  if(shelf.mode){shelf.cruise=speed;guide=false}
  else if(shelf.cruise)speed=shelf.cruise
- showLine(shelf.mode?'筑堤　·　滚轮调整落点，按住空格铺岸':'自由投石',3.3)
+ showLine(shelf.mode?(isTouch()?'轻触距离键调整落点，按住投石铺岸':'筑堤　·　滚轮调整落点，按住空格铺岸'):'自由投石',3.3)
 }
 function aimShoal(){
  const dist=max(4,shelf.range+sin(tilt)*9)

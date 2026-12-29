@@ -38,7 +38,7 @@
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
 <div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
-<div id="touch"><button id="touchSpeed" aria-label="切换速度">调速</button><button id="landButton" hidden>栖息</button><button id="orbitButton" hidden>绕岛</button><button id="drop">投石</button><button id="peek">环视</button></div>
+<div id="touch"><button id="touchBank" aria-label="切换定点筑堤">筑堤</button><button id="touchSail" aria-label="按住滑翔">滑翔</button><button id="touchSpeed" aria-label="切换速度">调速</button><button id="landButton" hidden>栖息</button><button id="orbitButton" hidden>绕岛</button><button id="drop">投石</button><button id="peek">环视</button></div>
 <div id="center">
  <div id="actions"><button id="start">展翅</button><button id="fallback" hidden>自由飞行</button></div>
  <div id="msg"></div>
@@ -86,7 +86,7 @@
    <div>E<span>行囊</span></div><div>X<span>潮石散投</span></div><div>WASD<span>地面跳行</span></div>
    <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>N<span>环境声</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
-  <div class="touchHelp">滑动转向，轻触「调速」变速。按住「环视」并滑动可观察四周，松开回正。暂停后可拖动取景。</div>
+  <div class="touchHelp">滑动转向，按住「环视」观察四周。点「筑堤」后用距离键调整落点，按住「投石」铺岸。停在陆地上时，左侧滑动跳行，右侧滑动环视。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>

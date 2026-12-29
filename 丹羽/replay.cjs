@@ -5,9 +5,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const output=path.resolve('实机画面')
 fs.mkdirSync(output,{recursive:true})
 fs.mkdirSync('测试记录',{recursive:true})
-const showcase=process.argv.includes('--sea')
-const width=showcase?1280:1024,height=showcase?720:576,fps=30,seconds=showcase?22:10
-const file=path.join(output,showcase?'海未平-飞行与归栖.mp4':'丹羽-环视与回正.mp4')
+const shore=process.argv.includes('--shore'),showcase=shore||process.argv.includes('--sea')
+const width=showcase?1280:1024,height=showcase?720:576,fps=30,seconds=shore?16:showcase?22:10
+const file=path.join(output,shore?'海未平-越塔与跳行.mp4':showcase?'海未平-飞行与归栖.mp4':'丹羽-环视与回正.mp4')
 const frames=[],keys=[]
 let desc
 const cat=(...a)=>Buffer.concat(a)
@@ -47,7 +47,7 @@ function save(){
    frames.push(Buffer.from(data,'base64'))
    if(frames.length%60===0)console.log(frames.length)
   })
-  const result=await p.evaluate(async({fps,seconds,width,height,showcase})=>{
+  const result=await p.evaluate(async({fps,seconds,width,height,showcase,shore})=>{
    const encode=bytes=>{
     const data=new Uint8Array(bytes)
     let s=''
@@ -63,6 +63,56 @@ function save(){
    },error:e=>{fault=e}})
    writer.configure({codec:'avc1.42001f',width,height,framerate:fps,bitrate:showcase?9700000:6700000,latencyMode:'realtime',avc:{format:'avc'}})
    manual=true;play();setQuality('detail');document.body.classList.add('hide')
+   if(shore){
+   // One continuous climb, alight, hop and launch from the live simulation.
+   Math.random=seeded(4385)
+   journal.eventsOn=false
+   changeSky(4,true);almanac=339
+   for(let i=0;i<65;i++)weather(1/60)
+   const home=impact(V(0,0,0),null,86)
+   home.decor=['plum','lamp','nest','vane','tower','pier','mill','lamp'].map((key,slot)=>({slot,turn:0,key}))
+   rebuildLand(home,86);arrangeReefs(2)
+   yaw=tilt=0;speed=18;t=15.6;pos.set(0,1.85,72)
+   az=-.43;el=-.119;zoom=lens.distance=1.34
+   const originalYaw=yaw
+   let top=0,touch=false,perch,steps=0,walked=0,drift=0
+   const sceneFrame=i=>{
+    const seconds=i/fps
+    if(i===fps*4)landOrFly()
+    if(i===fps*7)keys.KeyD=true
+    if(i===fps*9.5)keys.KeyD=false
+    if(i===fps*12){walked=metersTo(perch,pos);steps=stride.count;landOrFly()}
+    if(seconds<4){
+     az=-.43-.43*ease01((seconds-.3)/3.55)
+     el=-.119-.108*ease01((seconds-1.1)/2.8)
+     zoom=1.34+.32*ease01((seconds-.65)/3.25)
+     top=max(top,pos.y);drift=max(drift,Math.abs(yaw-originalYaw))
+    }
+    if(seconds>=4&&seconds<7){
+     const u=ease01((seconds-4)/2.88)
+     zoom=1.66-.68*u
+     el=-.227+.237*u
+     az=-.86*(1-u)
+    }
+    if(seconds>=7&&seconds<12){
+     if(!touch){perch=pos.clone();touch=settled()}
+     az=.4*ease01((seconds-9.6)/2.36)
+     el=.01+.135*ease01((seconds-7)/3.2)
+     zoom=.98+.144*ease01((seconds-8.5)/3.44)
+    }
+    if(seconds>=12)zoom=1.124+.344*ease01((seconds-12)/3.94)
+    frame(last+1000/fps)
+   }
+   for(let i=0;i<seconds*fps;i++){
+    sceneFrame(i)
+    const vf=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)})
+    writer.encode(vf,{keyFrame:i%60===0});vf.close()
+    if(writer.encodeQueueSize>4||i%12===11){await writer.flush();await sent}
+    if(fault)throw fault
+   }
+   await writer.flush();await sent;writer.close()
+   return {touch,top,steps,walked,drift,departed:coast.mode==='free'}
+   }
    if(showcase){
    // Four cuts from the live simulation. A prepared island is introduced
    // halfway through to show what can be built during a longer voyage.
@@ -164,9 +214,10 @@ function save(){
    }
    await writer.flush();await sent;writer.close()
    return {drift:yaw-angle,meters:Math.hypot(pos.x-x,pos.z-z),az,el,count}
-  },{fps,width,height,seconds,showcase})
+  },{fps,width,height,seconds,showcase,shore})
   console.log(result)
-  if(showcase)assert(result.lightSeen&&result.firstShore===3&&result.home>=78&&result.settled&&result.tall===8)
+  if(shore)assert(result.touch&&result.top>13&&result.drift<.001&&result.steps===6&&result.walked>5&&result.departed)
+  else if(showcase)assert(result.lightSeen&&result.firstShore===3&&result.home>=78&&result.settled&&result.tall===8)
   else {assert.equal(result.drift,0);assert.equal(result.az,0);assert.equal(result.el,0)}
   assert.deepEqual(errors,[]);assert(desc);assert.equal(frames.length,fps*seconds)
   save()
@@ -178,10 +229,10 @@ function save(){
   await test.waitForFunction(()=>!document.querySelector('video').seeking)
   await test.screenshot({path:path.join('测试记录','回放检查.jpg'),quality:96})
   if(showcase){
-   for(const n of [3.7,7.8,10.3,13.4,16.1,20.7]){
+   for(const n of (shore?[1.8,2.9,5.9,7.6,8.5,11,12.35,14.4]:[3.7,7.8,10.3,13.4,16.1,20.7])){
     await test.evaluate(n=>{document.querySelector('video').currentTime=n},n)
     await test.waitForFunction(()=>!document.querySelector('video').seeking)
-    await test.screenshot({path:path.join('测试记录','剪影-'+n+'.jpg'),quality:93})
+    await test.screenshot({path:path.join('测试记录',(shore?'越塔-':'剪影-')+n+'.jpg'),quality:93})
    }
   }
   console.log('playback checked',info)

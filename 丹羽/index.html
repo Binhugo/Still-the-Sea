@@ -394,7 +394,18 @@ body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #h
  #options #bindings{padding:2px 0;row-gap:3px}
 }
 @media(pointer:coarse){#shellKey{display:none} .flying #line{top:14.5%}}
-
+@media(pointer:coarse){
+ .flying #touch{max-width:94vw;gap:clamp(4px,1.7vw,8px)}
+ .flying #touch button{width:clamp(41px,13.6vw,55px);height:clamp(41px,13.6vw,55px);white-space:nowrap;letter-spacing:0}
+ .flying #touch #touchSail:active{background:#f8e6bf55}
+ .flying #touch #touchBank{border-radius:50% 50% 12% 50%}
+}
+@media(max-width:470px) and (pointer:coarse){
+ nav{left:10px;right:10px;gap:0;justify-content:space-between}
+ nav button{padding:6px 3px;min-width:0;letter-spacing:0;white-space:nowrap;font-size:13px}
+ nav button svg{width:18px;height:18px}
+ #touch #touchSpeed,#touch #touchBank{font-size:13px}
+}
 
 /* A small horizon cue stays clear of the central flight reticle. */
 #encounter,#eventPointer,#currentCharge{position:fixed;color:#fff1c8;font-size:16px;pointer-events:none;text-shadow:var(--shadow)}
@@ -641,7 +652,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
 <div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
-<div id="touch"><button id="touchSpeed" aria-label="切换速度">调速</button><button id="landButton" hidden>栖息</button><button id="orbitButton" hidden>绕岛</button><button id="drop">投石</button><button id="peek">环视</button></div>
+<div id="touch"><button id="touchBank" aria-label="切换定点筑堤">筑堤</button><button id="touchSail" aria-label="按住滑翔">滑翔</button><button id="touchSpeed" aria-label="切换速度">调速</button><button id="landButton" hidden>栖息</button><button id="orbitButton" hidden>绕岛</button><button id="drop">投石</button><button id="peek">环视</button></div>
 <div id="center">
  <div id="actions"><button id="start">展翅</button><button id="fallback" hidden>自由飞行</button></div>
  <div id="msg"></div>
@@ -689,7 +700,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
    <div>E<span>行囊</span></div><div>X<span>潮石散投</span></div><div>WASD<span>地面跳行</span></div>
    <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>N<span>环境声</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
-  <div class="touchHelp">滑动转向，轻触「调速」变速。按住「环视」并滑动可观察四周，松开回正。暂停后可拖动取景。</div>
+  <div class="touchHelp">滑动转向，按住「环视」观察四周。点「筑堤」后用距离键调整落点，按住「投石」铺岸。停在陆地上时，左侧滑动跳行，右侧滑动环视。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
@@ -1118,6 +1129,18 @@ perchShade.scale.set(.53,1.06,1)
 perchShade.position.set(0,-.531,.035)
 rig.add(perchShade)
 feet.visible=perchShade.visible=false
+// Groups of vertices share an ankle or toe. Flex each contact separately
+// so both feet can plant on different faces of the same paper fold.
+const sole=feet.children[0].geometry.attributes.position
+sole.setUsage(T.DynamicDrawUsage)
+const plantPoints=[]
+for(let i=0;i<sole.count;i++){
+ const x=sole.getX(i),z=sole.getZ(i),y=sole.getY(i)
+ if(y>-.29)continue
+ let point=plantPoints.find(p=>p.x===x&&p.z===z)
+ if(!point){point={x,z,vertices:[]};plantPoints.push(point)}
+ point.vertices.push([i,y])
+}
 sheets.clear()
 const joint=V()
 function flexWings(w,phase,sweep,effort,beat,t){
@@ -1231,6 +1254,7 @@ onkeydown=e=>{
  keys[e.code]=true
  if(e.code==='Space'||e.code==='Enter')e.preventDefault()
  if(e.repeat)return
+ queueStep(e.code)
  if(e.code==='Enter'&&paused){play();return}
  if(e.code==='Space'){
   if(!flying||paused||pending)keys.Space=false
@@ -1300,7 +1324,7 @@ const canvas=r.domElement
 
 let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
 const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
-function stopInput(){keys={};cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
+function stopInput(){keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
 const fallback=$('fallback'),normalHint=$('hint').textContent
 let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
 let previewBlocked=false,touchInput=false,usesPromise=false
@@ -1426,8 +1450,21 @@ function releasePointer(e){
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=releasePointer
 
+$('touchBank').onclick=()=>{toggleShaping();coastHud()}
+$('touchSail').onpointerdown=e=>{
+ if(!flying||paused||pending||groundMode())return
+ e.preventDefault()
+ $('touchSail').setPointerCapture(e.pointerId)
+ keys.ShiftRight=true
+}
+$('touchSail').onlostpointercapture=$('touchSail').onpointerup=$('touchSail').onpointercancel=()=>{keys.ShiftRight=false}
 $('touchSpeed').onclick=()=>{
  if(!flying||paused||pending||groundMode())return
+ if(shelf.mode){
+  shelf.range=[6,12,17,25,37,49,57].find(r=>r>shelf.range+.4)||6
+  coastHud()
+  return
+ }
  speed=speed<15?16:speed<24?26:speed<33?36:9
  showLine('飞行速度　'+speed+' m/s',1.4)
 }
@@ -1513,7 +1550,7 @@ let last=performance.now()
 
 // camera
 // az and el are camera offsets. The flight vector never depends on either.
-const lens={held:false,home:null,distance:1,shoreAngle:0}
+const lens={held:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0}
 const wrapAngle=a=>Math.atan2(sin(a),cos(a))
 function beginLook(){
  if(paused||pending||!flying||lens.held)return
@@ -1563,20 +1600,21 @@ function advanceLens(dt){
 function updateCamera(dt){
  advanceLens(dt)
  if(!paused&&!pending)orbit+=((keys.KeyC&&!first?1:0)-orbit)*(1-exp(-5*dt))
- const wantsCircle=coast.mode==='circle'&&!first?coast.sign:0
+ const wantsCircle=coast.mode==='circle'&&!first?coast.sign*(coast.lifting?ease01((coast.elapsed/coast.duration-.1)/.67):1):0
  if(!paused&&!pending)lens.shoreAngle+=(wantsCircle-lens.shoreAngle)*(1-exp(-4.35*dt))
  const noise=settled()?stride.offset:0
- const angle=yaw+az+(first?0:orbit*1.38+lens.shoreAngle*.91+coast.fold*.94)
+ const footing=trackLand(dt)
+ const angle=yaw+az+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
   cam.position.set(pos.x-.91*sin(yaw)*cos(tilt),max(1.32,pos.y+.5+.91*sin(tilt)-noise*.75),pos.z-.91*cos(yaw)*cos(tilt))
   cam.rotation.set(max(-1.52,min(1.52,tilt+el)),angle,-bank*.12,'YXZ')
  }else{
-  const radius=max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*coast.fold)
-  const pitch=flying?tilt*(1-orbit)*cos(az)-Math.abs(lens.shoreAngle)*.216-coast.fold*.158:-.212
+  const radius=max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*lens.settle)
+  const pitch=flying?tilt*(1-orbit)*cos(az)-Math.abs(lens.shoreAngle)*.216-lens.settle*.158:-.212
   const elevation=min(1.45,max(Math.asin(max(-.99,(1.38-pos.y)/radius)),.135-pitch-el))
-  const back=radius*cos(elevation)
+  let back=radius*cos(elevation)
   cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation)-noise*.91,pos.z+cos(angle)*back)
-  cam.position.y=viewClearance(cam.position.x,cam.position.z,back,cam.position.y,dt)
+  back=adjustBoom(cam.position.x,cam.position.z,back,cam.position.y,dt)
   if(coast.fold>.1)cam.position.y=max(cam.position.y,pos.y+coast.fold*.65)
   cam.rotation.set(.135-Math.atan2(cam.position.y-pos.y+noise*.91,back),angle,-bank*.075,'YXZ')
  }
@@ -1630,7 +1668,7 @@ function reefSize(n){
 }
 const reefHeight=n=>1.55+1.35*(1-exp(-.14*(n-1)))+.86*(1-exp(-.023*(n-1)))
 const reefName=n=>n<3?'礁石':n<5?'浅滩':n<8?'新岛':n<20?'松屿':n<50?'青岬':n<120?'云洲':n<300?'长汀':'山海'
-const reefRadius=reef=>reef.extent||reefSize(reef.n)*1.18
+const reefRadius=reef=>reef.extent?reef.extent*max(1,reef.mesh?.scale.x||1):reefSize(reef.n)*1.18
 const reachOf=reef=>max(growRadius,reefRadius(reef)+13)+(hasPlace(reef,'tower')?18:0)
 const approachOf=reef=>reachOf(reef)+20
 const siteName=reef=>reef.name||reefName(reef.n)+' '+String(isles.indexOf(reef)+1).padStart(2,'0')
@@ -1664,12 +1702,12 @@ function coastRadius(reef,angle){
 function landY(reef,x,z){
  const s=reef.mesh?.scale.x||1
  const dx=x-reef.x,dz=z-reef.z,l=Math.hypot(dx,dz)
- if(l>reefRadius(reef)*1.16*s)return -2
+ if(l>(reef.extent||reefRadius(reef))*1.16*s)return -2
  const u=l/(s*coastRadius(reef,Math.atan2(dx,dz)))
  for(let i=1;i<terrace.length;i++){
   if(u<=terrace[i]){
    const w=(u-terrace[i-1])/(terrace[i]-terrace[i-1])
-   return peakSurface(reef.levels[i-1]*(1-w)+reef.levels[i]*w,reef,dx/s,dz/s)*s
+   return peakSurface(reef.levels[i-1]*(1-w)+reef.levels[i]*w,reef,dx/s,dz/s)*(reef.mesh?.scale.y||1)
   }
  }
  return -2
@@ -1823,6 +1861,7 @@ function reefMesh(reef,display=false){
  mesh.position.set(x,0,z)
  installPlaces(reef,mesh,display)
  if(!display){
+  reef.baseSize=rad
   scene.add(mesh)
   const foam=laceShore(reef,mesh);foam.position.copy(mesh.position);scene.add(foam)
  }
@@ -1838,10 +1877,22 @@ function detachLand(reef){
  reef.lots=null
 }
 function rebuildLand(reef,oldN){
+ // Beyond the last habitat change tiny additions would regenerate tens of
+ // thousands of vertices. Grow the existing shore in XZ, including its props,
+ // until the next full contour. Directed fills are a separate, exact surface.
+ const next=reefSize(reef.n),growth=next/reef.baseSize
+ const prior=reef.mesh?.scale
+ if(prior&&oldN>=500&&reef.n>oldN&&growth<=1.012&&prior.y===1){
+  prior.set(growth,1,growth)
+  const lace=reef.mesh.userData.foam
+  if(lace)lace.scale.copy(prior)
+  return
+ }
+ const start=prior?.y||1
  detachLand(reef)
  reef.mesh=reefMesh(reef)
  if(oldN===0)reef.mesh.scale.setScalar(.035)
- else if(oldN>0)reef.mesh.scale.setScalar(max(.88,reefSize(oldN)/reefSize(reef.n)))
+ else if(oldN>0&&oldN<reef.n)reef.mesh.scale.setScalar(start*max(.88,reefSize(oldN)/next))
 }
 function findReef(point,items=isles){
  let found=null,best=Infinity
@@ -1902,15 +1953,15 @@ function clearance(x,z){
   if(!reef.mesh)continue
   const s=reef.mesh.scale.x,dx=x-reef.x,dz=z-reef.z
   const d=Math.hypot(dx,dz)
-  if(d>reefRadius(reef)*s+9)continue
+  if(d>reef.extent*s+9)continue
   const shore=coastRadius(reef,Math.atan2(dx,dz))*s
   const u=max(0,min(1,(d-shore*.5)/(shore*.56+4.6)))
   // Cushion the shoreline, but only lift over a tree when actually near it.
-  floor=max(floor,landY(reef,x,z),reefHeight(reef.n)*s*(1-u*u*(3-2*u)))
+  floor=max(floor,landY(reef,x,z),reefHeight(reef.n)*reef.mesh.scale.y*(1-u*u*(3-2*u)))
   for(const o of reef.obstacles){
    const gap=Math.hypot(dx-o.x*s,dz-o.z*s)
    const w=min(1,max(0,(gap-o.r*s*.76)/(o.r*s+5.2)))
-   floor=max(floor,o.h*s*(1-w*w*(3-2*w)))
+   floor=max(floor,o.h*reef.mesh.scale.y*(1-w*w*(3-2*w)))
   }
  }
  return floor
@@ -1951,6 +2002,7 @@ function assignCoast(mode,reef){
  if(settled()){yaw+=stride.facing;az=wrapAngle(az-stride.facing);fixFeet()}
  if(!boundToCoast())coast.cruise=speed
  coast.mode=mode;coast.reef=reef;coast.elapsed=0
+ coast.openFold=coast.fold
  coast.entry.copy(pos)
  coast.startYaw=yaw;coast.startTilt=tilt
  coast.turn=bank
@@ -1960,7 +2012,7 @@ function assignCoast(mode,reef){
 function perchY(reef){
  const s=coast.site
  if(s&&coast.mode==='approach')return max(.54,groundSurface(s.x,s.z)+.54)
- return (reef.mesh?.scale.x||1)*reefHeight(reef.n)+.54
+ return (reef.mesh?.scale.y||1)*reefHeight(reef.n)+.54
 }
 function landOrFly(selected=null){
  if(!flying||pending||paused)return
@@ -1971,8 +2023,10 @@ function landOrFly(selected=null){
  if(!reef)return showLine(isles.length?'靠近岛岸后再栖息　·　G 寻礁':'先投一石，给自己一处落脚的地方',2.6)
  assignCoast('approach',reef)
  coast.site=choosePerch(reef)
- coast.duration=min(3.85,max(1.08,.62+Math.hypot(metersTo(pos,coast.site),pos.y-perchY(reef))/21))
  approachProfile(coast)
+ const horizontal=metersTo(pos,coast.site),down=Math.abs(pos.y-perchY(reef))
+ const via=coast.direct?0:max(0,coast.crown-perchY(reef))
+ coast.duration=min(5.1,max(1.32+.28*Math.abs(coast.viewTurn),.59+Math.hypot(horizontal,down)/21,.89+via*.14))
  coast.startSpeed=speed
  cargo.held=false
  keys.Space=false
@@ -1984,7 +2038,7 @@ function riseFromLand(){
  const reef=coast.reef
  assignCoast('leave',reef)
  coast.takeoffYaw=null;coast.depart=0
- coast.duration=1.18
+ coast.duration=1.52
  coast.rested=0
  keys.Space=false;cargo.held=false
 }
@@ -2000,7 +2054,7 @@ function circleIsland(selected=null){
  assignCoast('circle',reef)
  coast.duration=start?min(4.8,1.45+reefRadius(reef)/38):1.35
  coast.radius=metersTo(pos,reef)
- coast.bearing=coast.radius<1?yaw+PI:Math.atan2(pos.x-reef.x,pos.z-reef.z)
+ coast.bearing=coast.radius<.0001?yaw+PI:Math.atan2(pos.x-reef.x,pos.z-reef.z)
  const across=sin(coast.bearing-yaw)
  coast.sign=across<0?-1:1
  coast.targetHeight=reefHeight(reef.n)+5.8
@@ -2020,10 +2074,10 @@ function guidedFlight(dt){
   if(u<1)c.radius=metersTo(c.entry,reef)*(1-arc)+target*arc
   else c.radius+=(target-c.radius)*(1-exp(-2.4*dt))
   const rate=c.sign*min(1.18,speed/max(9,c.radius))
-  c.bearing=wrapAngle(c.bearing+dt*rate*(.4+.6*ease))
+  c.bearing=wrapAngle(c.bearing+dt*rate*(c.lifting?ease01((u-.28)/.4):.4+.6*ease))
   const cx=reef.x+sin(c.bearing)*c.radius,cz=reef.z+cos(c.bearing)*c.radius
   pos.x=cx;pos.z=cz
-  const gate=c.lifting?ease01(u/.42):1
+  const gate=c.lifting?ease01(u/.39):1
   const desired=max(c.targetHeight+.44*sin(t*1.12),overflight(cx,cz)+1.55)
   if(c.elapsed<=dt)c.pathHeight=desired
   c.pathHeight+=(desired-c.pathHeight)*(1-exp(-dt*(desired>c.pathHeight?11:3)))
@@ -2031,14 +2085,13 @@ function guidedFlight(dt){
   const launch=c.entry.y+(requested-c.entry.y)*(c.lifting?gate:ease)
   pos.y=max(launch,gate*(1.55+clearance(cx,cz)))
   const tangent=c.bearing-c.sign*PI*.5
-  yaw+=wrapAngle(tangent-yaw)*(1-exp(-(3.3+6*ease)*dt))
+  const change=wrapAngle(tangent-yaw)*(1-exp(-(3.3+6*ease)*dt))
+  yaw+=min(2.65*dt,max(-2.65*dt,change))
   tilt=c.startTilt*(1-ease)
   targetBank=-rate*.51
   c.cruise=speed
  }else if(c.mode==='approach'){
-  const dx=c.site.x-c.entry.x,dz=c.site.z-c.entry.z
-  const target=Math.hypot(dx,dz)>.6?Math.atan2(-dx,-dz):c.startYaw
-  yaw=c.startYaw+wrapAngle(target-c.startYaw)*smooth(min(1,u*2.5))
+  yaw=c.startYaw+wrapAngle(c.finalYaw-c.startYaw)*ease01(u/.84)
   const floor=perchY(reef)
   approachPoint(c,u)
   speed=c.startSpeed*(1-u)
@@ -2063,8 +2116,8 @@ function guidedFlight(dt){
   const d=max(9,c.cruise*.72)*ease01((u-.35)/.9)
   pos.x=c.entry.x-sin(yaw)*d;pos.z=c.entry.z-cos(yaw)*d
   if(u<.2||!c.depart)c.depart=max(c.entry.y+3.2,overflight(pos.x,pos.z)+1.55)
-  pos.y=c.entry.y+(c.depart-c.entry.y)*ease01(u/.65)
-  pos.y=max(pos.y,(1.55+overflight(pos.x,pos.z))*ease01(u/.65))
+  pos.y=c.entry.y+(c.depart-c.entry.y)*ease01(u/.78)
+  pos.y=max(pos.y,(1.55+overflight(pos.x,pos.z))*ease01(u/.78))
   speed=c.cruise*smooth(u)
   tilt=.32*sin(PI*u)
   if(u>=1)freeCoast()
@@ -2076,8 +2129,10 @@ function guidedFlight(dt){
  tripDistance+=Math.hypot(pos.x-x0,pos.z-z0)
 }
 function updatePerch(dt){
- const slow=coast.mode==='approach'?smooth(min(1,max(0,(coast.elapsed/coast.duration-.68)/.32))):0
- const target=settled()?1:slow
+ const u=coast.elapsed/max(.01,coast.duration)
+ const approaching=coast.mode==='approach'?ease01((u-.53)/.4):0
+ const leaving=coast.mode==='leave'||(coast.mode==='circle'&&coast.lifting)
+ const target=settled()?1:leaving?(coast.openFold||0)*(1-ease01((u-.08)/.22)):approaching
  coast.fold+=(target-coast.fold)*(1-exp(-dt*(target>coast.fold?6:10)))
  if(coast.fold<.0005&&target===0)coast.fold=0
 }
@@ -2091,6 +2146,15 @@ function coastHud(){
  const preparing=!active&&falls.some(v=>v.source==='player')
  const c=coast
  const free=c.mode==='free'
+ $('touchBank').hidden=!free
+ $('touchSail').hidden=!free||active||shelf.mode
+ const tapRange=shelf.mode?Math.round(shelf.range)+'米':'调速'
+ if($('touchSpeed').textContent!==tapRange){
+  $('touchSpeed').textContent=tapRange
+  $('touchSpeed').setAttribute('aria-label',shelf.mode?'变更投石距离，当前'+tapRange:'切换速度')
+ }
+ const action=shelf.mode?'收堤':'筑堤'
+ if($('touchBank').textContent!==action)$('touchBank').textContent=action
  $('touchSpeed').hidden=$('drop').hidden=groundMode()
  $('closeToLand').hidden=!active
  $('landButton').hidden=(!active&&!preparing)||c.mode==='leave'
@@ -2145,7 +2209,7 @@ function restPose(){
  head.rotation.z*=1-q
  for(const {tail,s} of tails){
   tail.rotation.y=tail.rotation.y*(1-q)-q*.12*s
-  tail.rotation.x=tail.rotation.x*(1-q)-.09*q
+  tail.rotation.x=tail.rotation.x*(1-q)-.166*q
  }
 }
 
@@ -2887,6 +2951,55 @@ function stoneTarget(from,land){
  if(guide&&goal&&metersTo(land,goal)<reachOf(goal))return goal
  return findReef(land)
 }
+// The stone's vertical curve is a straight chord plus 7*t²*u*(1-u).
+// At a roof, checking entry and exit suffices, since the arc is concave.
+// Avoid landing inside a tree or house by moving along the same coast.
+function roofArc(origin,end,seconds,land){
+ const dx=end.x-origin.x,dz=end.z-origin.z,dd=dx*dx+dz*dz
+ if(dd<.001||!land.mesh)return seconds
+ const s=land.mesh.scale.x,y=land.mesh.scale.y
+ let time=seconds
+ function check(x,z,r,top){
+  const u=land.x+x*s-origin.x,v=land.z+z*s-origin.z
+  const rad=r*s+.23,dist=u*u+v*v,proj=(u*dx+v*dz)/dd
+  const chord=rad*rad-dist+proj*proj*dd
+  if(chord<=0)return
+  const half=Math.sqrt(chord/dd),a=proj-half,b=proj+half
+  if(a>=1||b<=0)return
+  const height=top*y+.24
+  if(b>=1&&end.y<height){time=Infinity;return}
+  if(a<=0&&origin.y<height)return // e.g. the mill launches from its own wheel
+  for(const w of [a,b]){
+   if(w<=0||w>=1)continue
+   const gap=height-origin.y-w*(end.y-origin.y)
+   if(gap>0)time=max(time,Math.sqrt(gap/(7*w*(1-w))))
+  }
+ }
+ for(const o of land.obstacles){
+  if(o.rock)continue
+  if(o.grove)for(const tree of o.grove)check(tree.u,tree.v,tree.r,o.h)
+  else check(o.x,o.z,o.r,o.h)
+ }
+ return time
+}
+function shoreShot(origin,land,bearing,fraction,target){
+ let best=Infinity,chosen=0
+ const point=V()
+ const unit=max(3.4,reefSize(land.n)*fraction)
+ for(let i=0;i<=20;i++){
+  const delta=(i%2===1?1:-1)*Math.ceil(i/2)*min(.24,2.9/unit)
+  const angle=bearing+delta
+  const r=coastRadius(land,angle)*fraction*max(1,land.mesh?.scale.x||1)
+  point.set(land.x+r*sin(angle),0,land.z+r*cos(angle))
+  point.y=max(.06,landY(land,point.x,point.z),shoalFloor(point.x,point.z))
+  const base=max(.4,metersTo(origin,point)/36,(1.4+Math.sqrt(1.96+28*max(0,origin.y-point.y)))/14)
+  const safe=roofArc(origin,point,base,land)
+  const score=safe+Math.abs(delta)*.73
+  if(score<best||i===0){target.copy(point);best=score;chosen=Number.isFinite(safe)?safe:base}
+  if(score<=base+.24)break
+ }
+ return chosen
+}
 function shotPlan(origin,v,selected=null,offset=0){
  let seconds=castStone(origin,v)
  const projected=origin.clone().addScaledVector(v,seconds)
@@ -2897,17 +3010,14 @@ function shotPlan(origin,v,selected=null,offset=0){
  const above=range<reefSize(reef.n)*.73
  const a=(above?yaw+PI:Math.atan2(dx,dz))+offset
  const fraction=above?.68:.9
- const r=coastRadius(reef,a)*fraction
- const target=V(reef.x+r*sin(a),0,reef.z+r*cos(a))
+ const target=V()
+ seconds=shoreShot(origin,reef,a,fraction,target)
  const dist=metersTo(origin,target)
- target.y=max(.06,landY(reef,target.x,target.z))
- // Resolve a short ballistic arc to the near shore, not through the hill.
- seconds=max(.4,dist/36,(1.4+Math.sqrt(1.96+28*max(0,origin.y-target.y)))/14)
  v.copy(target).sub(origin).divideScalar(seconds)
  v.y+=7*seconds
  function clear(s){
   const x=origin.x+v.x*s,z=origin.z+v.z*s
-  return origin.y+s*(v.y-7*s)>max(0,landY(reef,x,z),swell(x,z,t+s))
+  return origin.y+s*(v.y-7*s)>max(0,landY(reef,x,z),shoalFloor(x,z),swell(x,z,t+s))
  }
  let lo=0
  const samples=max(10,Math.ceil(dist*1.4))
@@ -5306,35 +5416,59 @@ function recenterSea(){
 
 // soar
 // Smooth overflight. The nominal flight height is unchanged by the temporary lift.
-const aero={glide:0,wind:0,thermal:0,viewLift:0,roll:0,rollSide:1,lean:0}
+const aero={glide:0,wind:0,thermal:0,roll:0,rollSide:1,lean:0,left:0,right:0}
 const ease01=x=>smooth(min(1,max(0,x)))
 const bell=(gap,span)=>1-ease01(gap/span)
-function overflight(x,z){
- let y=signFloor(x,z)
+function overflight(x,z,line=false){
+ let y=signFloor(x,z),left=0,right=0
+ const sx=sin(yaw),sz=cos(yaw)
  if(shelf.edits.length){
   for(const a of [0,1.571,3.142,4.713])for(const d of [0,4,8,12])y=max(y,(shoalFloor(x+d*sin(a),z+d*cos(a))+1.5)*bell(d-4,11))
  }
  for(const island of nearReefs){
   const s=island.mesh.scale.x,dx=x-island.x,dz=z-island.z,d=Math.hypot(dx,dz)
-  const gap=d-reefRadius(island)*s
+  const gap=d-island.extent*s
   if(gap>40)continue
-  y=max(y,(reefHeight(island.n)*s+1.75)*bell(gap-3,18))
+  y=max(y,(reefHeight(island.n)*island.mesh.scale.y+(line?1.09:1.75))*bell(gap-3,18))
   for(const o of island.obstacles){
-   const outside=Math.hypot(dx-o.x*s,dz-o.z*s)-o.r*s
-   if(outside<34)y=max(y,(o.h*s+1.92)*bell(outside-4.2,13+o.h*1.16))
+   const ax=dx-o.x*s,az=dz-o.z*s
+   const outside=Math.hypot(ax,az)-o.r*s
+   if(outside>42)continue
+   const top=o.h*island.mesh.scale.y
+   const rise=(top+1.92)*bell(outside-4.2,13+o.h*1.16)
+   if(!line||o.rock){y=max(y,rise);continue}
+   // Test the flight corridor, not a disc around every crown. Leave a soft
+   // radial envelope for sudden changes of heading near a tree.
+   const side=az*sx-ax*sz,lateral=Math.abs(side)-o.r*s
+   const along=ax*sx+az*sz
+   const lane=bell(lateral-1.42,2.03)
+   const cushion=top*bell(outside-.18,4.84+o.r*s)
+   y=max(y,rise*lane*bell(-along-o.r*s-1.9,12),cushion)
+   const brush=bell(outside-4.75,8.5)*bell(lateral-3,1.55)*bell(pos.y-top-1.6,2)
+   if(side<0)left=max(left,brush)
+   else right=max(right,brush)
   }
  }
+ if(line){aero.requestL=left;aero.requestR=right}
  return y
 }
 function avoidLand(dt,nominal,prior){
- const target=max(0,overflight(pos.x,pos.z)+1.55-nominal)
+ const target=max(0,overflight(pos.x,pos.z,true)+1.55-nominal)
  // A broad spatial ramp starts before the wing tips arrive. Dampen retreat,
  // even after passing from one treetop to the next, without ever accumulating lift.
- const lift=prior+(target-prior)*(1-exp(-(target>prior?15:4.3)*dt))
+ const gain=(a,b)=>a+(b-a)*(1-exp(-dt*(b>a?15:4.8)))
+ aero.left=gain(aero.left,aero.requestL);aero.right=gain(aero.right,aero.requestR)
+ let lift=gain(prior,target)
+ // Smoothly exhaust the last centimetres instead of leaving a residual bias.
+ if(target===0&&prior<.53)lift=max(0,Math.sqrt(prior)-1.75*dt)**2
  const hard=clearance(pos.x,pos.z)+1.55
+ // A sudden mouse turn changes the look-ahead cone in one frame. Limit the
+ // response to that change while retaining a strict physical clearance.
+ const response=dt*max(9,speed*.94)
+ lift=max(prior-response,min(prior+response,lift))
  pos.y=max(nominal+lift,hard)
  terrainLift=pos.y-nominal
- if(terrainLift<.0001)terrainLift=0
+ if(terrainLift<.0001&&nominal>=hard){terrainLift=0;pos.y=nominal}
  const slope=Math.atan2(terrainLift-prior,max(.0001,dt*speed))
  aero.lean+=((terrainLift>.004?slope:0)-aero.lean)*(1-exp(-7*dt))
 }
@@ -5351,37 +5485,28 @@ function approachProfile(c){
    if(Math.hypot(x-u*dx,z-u*dz)<o.r+4.1)crown=max(crown,o.h+2.55)
   }
  }
- c.crown=max(crown,perchY(c.reef)+1.04)
+ c.direct=len<7
+ c.crown=c.direct?perchY(c.reef)+.72:max(crown,perchY(c.reef)+1.04)
+ c.finalYaw=len>19?Math.atan2(-dx,-dz):c.startYaw
+ surveyView(c)
 }
 function approachPoint(c,u){
  const start=c.entry,floor=perchY(c.reef)
+ if(c.direct){
+  const v=ease01(u/.59)
+  pos.x=start.x+(c.site.x-start.x)*v;pos.z=start.z+(c.site.z-start.z)*v
+  pos.y=start.y+(floor-start.y)*ease01((u-.173)/.827)+.23*sin(PI*u)**2
+  return
+ }
  const needRise=c.crown>start.y+.01
- const glide=ease01((u-(needRise?.19:0))/(needRise?.51:.7))
+ const glide=ease01((u-(needRise?.19:0))/(needRise?.42:.6))
  const cruise=max(start.y,c.crown)
  pos.x=start.x+(c.site.x-start.x)*glide
  pos.z=start.z+(c.site.z-start.z)*glide
- const join=ease01(u/.24),land=ease01((u-.62)/.38)
+ const join=ease01(u/.24),land=ease01((u-.55)/.45)
  const high=start.y+(cruise-start.y)*join
  const lift=max(0,high-c.crown)*(1-ease01(u/.83))
  pos.y=(min(high,c.crown)+lift)*(1-land)+floor*land+.27*sin(PI*u)**2
-}
-function viewClearance(x,z,back,desired,dt){
- // Check the segment between bird and viewer, not just its far endpoint.
- let target=0,limit=0
- if(nearReefs.length){
-  for(let j=1;j<=8;j++){
-   const u=j/8,px=pos.x+(x-pos.x)*u,pz=pos.z+(z-pos.z)*u
-   const y=pos.y+(desired-pos.y)*u
-   const ground=groundSurface(px,pz)
-   const needed=(ground+.34-y)/u
-   limit=max(limit,needed)
-   if(j>=2)target=max(target,(clearance(px,pz)+.54-y)/u)
-  }
- }
- target=min(back*1.43+1.6,max(limit,target))
- aero.viewLift+=(target-aero.viewLift)*(1-exp(-(target>aero.viewLift?8:4.8)*dt))
- if(aero.viewLift<.0001)aero.viewLift=0
- return desired+max(aero.viewLift,limit)
 }
 const windThreads=new T.Group()
 scene.add(windThreads)
@@ -5422,6 +5547,7 @@ function startRoll(){
 }
 function flightPose(dt){
  if(boundToCoast()){
+  aero.left*=exp(-dt*6);aero.right*=exp(-dt*6)
   windThreads.visible=false;aero.glide*=exp(-7*dt);aero.lean*=exp(-7*dt)
  }
  if(aero.roll){
@@ -5458,7 +5584,7 @@ function toggleShaping(){
  shelf.mode=!shelf.mode
  if(shelf.mode){shelf.cruise=speed;guide=false}
  else if(shelf.cruise)speed=shelf.cruise
- showLine(shelf.mode?'筑堤　·　滚轮调整落点，按住空格铺岸':'自由投石',3.3)
+ showLine(shelf.mode?(isTouch()?'轻触距离键调整落点，按住投石铺岸':'筑堤　·　滚轮调整落点，按住空格铺岸'):'自由投石',3.3)
 }
 function aimShoal(){
  const dist=max(4,shelf.range+sin(tilt)*9)
@@ -5611,7 +5737,7 @@ function traceShoals(track,X,Z,scale){
 // foot
 // A short, two-footed hop. The camera follows the body centre along the
 // ground, while knees and feathers absorb the small vertical impulse.
-const stride={hop:null,offset:0,air:0,crouch:0,facing:0,cool:0,turn:0,tip:0,count:0}
+const stride={hop:null,offset:0,air:0,crouch:0,facing:0,cool:0,turn:0,tip:0,count:0,press:null,planted:false}
 function safeFoot(x,z,pad=.79){
  const y=groundSurface(x,z)
  if(y<1.21)return false
@@ -5636,25 +5762,34 @@ function choosePerch(reef){
  if(onShoal||over){
   for(let d=0;d<=8;d+=1.05)for(let j=0;j<(d?12:1);j++){
    const x=pos.x-d*sin(yaw+j*PI/6),z=pos.z-d*cos(yaw+j*PI/6)
-   if(safeFoot(x,z,1.22))return V(x,groundSurface(x,z)+.54,z)
+   if(safeFoot(x,z,2.64))return V(x,groundSurface(x,z)+.54,z)
   }
  }
- return V(reef.x,max(groundSurface(reef.x,reef.z),reefHeight(reef.n)*(reef.mesh?.scale.x||1))+.54,reef.z)
+ return V(reef.x,max(groundSurface(reef.x,reef.z),reefHeight(reef.n)*(reef.mesh?.scale.y||1))+.54,reef.z)
 }
 function fixFeet(){
- stride.hop=null;stride.air=0;stride.crouch=0;stride.offset=0;stride.facing=0;stride.cool=0
+ stride.press=null;stride.hop=null;stride.air=0;stride.crouch=0;stride.offset=0;stride.facing=0;stride.cool=0
+}
+function queueStep(code){
+ if(!settled()||paused||pending||!/^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(code))return
+ const x=code==='KeyA'||code==='ArrowLeft'?-1:code==='KeyD'||code==='ArrowRight'?1:0
+ const z=code==='KeyW'||code==='ArrowUp'?1:code==='KeyS'||code==='ArrowDown'?-1:0
+ stride.press={x,z,long:keys.ShiftLeft||keys.ShiftRight,until:t+.21}
 }
 function hopMove(dt){
  const f=stride
- const along=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)
- const side=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)
+ let along=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)
+ let side=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)
+ if(f.press&&t>f.press.until)f.press=null
+ if(f.press&&!along&&!side){along=f.press.z;side=f.press.x}
  const input=Math.hypot(along,side)
  f.cool-=dt
  if(!f.hop&&input){
-  const dir=yaw+az+(first?0:.94*coast.fold)-Math.atan2(side,along)
+  const dir=yaw+az+(first?0:.94*lens.settle+lens.parallax)-Math.atan2(side,along)
   f.facing+=wrapAngle(dir-yaw-f.facing)*(1-exp(-dt*17))
   if(f.cool<=0){
-   const distance=(keys.ShiftLeft||keys.ShiftRight)?1.48:1.02
+   const distance=(f.press?.long||keys.ShiftLeft||keys.ShiftRight)?1.48:1.02
+   f.press=null
    for(const turn of [0,.31,-.31,.65,-.65]){
     const a=dir+turn
     const x=pos.x-sin(a)*distance,z=pos.z-cos(a)*distance
@@ -5687,21 +5822,63 @@ function hopMove(dt){
  f.offset=.275*f.air-.091*f.crouch
  pos.y=floor+.54+f.offset
 }
+function plantToes(a,air){
+ const sx=cos(a),sz=sin(a),y=groundSurface(pos.x,pos.z)
+ for(const p of plantPoints){
+  const front=groundSurface(pos.x+sx*p.x+sz*p.z,pos.z+sx*p.z-sz*p.x)
+  const diff=(front-y)*(1-air)/feet.scale.y
+  for(const [i,rest] of p.vertices){
+   const sy=feet.scale.y,rx=feet.rotation.x,cy=cos(rx),sn=sin(rx)
+   let local=rest+diff*(rest>-.44?.42:1)
+   // The toe swings forward on landing. Sample its rotated location too.
+   for(let pass=0;pass<2;pass++){
+    const z=p.z*cy+local*sy*sn
+    const bed=groundSurface(pos.x+sx*p.x+sz*z,pos.z+sx*z-sz*p.x)
+    const lift=(bed+.003-pos.y+p.z*sn)/(cy*sy)-local
+    if(lift<=.00005)break
+    local+=lift
+   }
+   sole.setY(i,local)
+  }
+ }
+ sole.needsUpdate=true
+ stride.planted=true
+}
 function footPose(){
- if(!settled()){perchShade.rotation.x=-PI*.5;return}
- const f=stride
- rig.rotation.y=yaw+f.facing
- feet.scale.y=1-.25*f.air-.17*f.crouch
- feet.rotation.x=.31*f.air
- body.rotation.x-=.19*f.crouch+.104*f.air
- head.rotation.x+=.14*f.crouch-.09*f.air
- body.position.y+=.018*sin(t*3.5)
- perchShade.position.y=-.528-f.offset
- perchShade.material.opacity*=1-.53*f.air
- const a=yaw+f.facing,dx=.18*sin(a),dz=.18*cos(a)
- const lean=clamp((groundSurface(pos.x+dx,pos.z+dz)-groundSurface(pos.x-dx,pos.z-dz))/.36)
- feet.rotation.x-=Math.atan(lean)*(1-f.air)
- perchShade.rotation.x=-PI*.5-Math.atan(lean)
+ const f=stride,rest=settled()
+ if(rest){
+  rig.rotation.y=yaw+f.facing
+  feet.scale.y=1-.25*f.air-.17*f.crouch
+  feet.rotation.x=.31*f.air
+  body.rotation.x-=.19*f.crouch+.104*f.air
+  head.rotation.x+=.14*f.crouch-.09*f.air
+  body.position.y+=.018*sin(t*3.5)
+  perchShade.position.y=-.528-f.offset
+  perchShade.material.opacity*=1-.53*f.air
+ }
+ const a=rig.rotation.y
+ const weight=rest?1:coast.fold>.02?bell(pos.y-groundSurface(pos.x,pos.z)-.57,1.66):0
+ if(!weight){
+  if(f.planted){
+   for(const p of plantPoints)for(const [i,base] of p.vertices)sole.setY(i,base)
+   sole.needsUpdate=true;f.planted=false
+  }
+  return
+ }
+ // The body tracks a longer section of slope than the toes. Retain that
+ // pitch through the first wingbeat, then blend back into the flight pose.
+ const dx=.48*sin(a),dz=.48*cos(a)
+ const lean=clamp((groundSurface(pos.x+dx,pos.z+dz)-groundSurface(pos.x-dx,pos.z-dz))/.96)
+ const across=clamp((groundSurface(pos.x+dz,pos.z-dx)-groundSurface(pos.x-dz,pos.z+dx))/.96)
+ const pitch=Math.atan(lean),roll=Math.atan(across)
+ const air=rest?f.air:1-weight
+ plantToes(a,air)
+ perchShade.rotation.set(-PI*.5-pitch,roll,0,'ZXY')
+ const balance=weight*(1-.19*air)
+ body.rotation.z+=roll*.83*balance
+ body.rotation.x-=pitch*.94*balance
+ head.rotation.x+=pitch*.61*balance
+ head.rotation.z-=roll*.69*balance
 }
 function moveTouch(e){
  if(!settled()||!look)return false
@@ -6591,6 +6768,104 @@ function afterword(){
  emberMat.opacity=.45+.38*uniforms.air.value.x
 }
 
+// horizon
+// Preflight the camera boom at the eventual touchdown. Approach with a view
+// of the chosen perch rather than jumping over a tree on the last frame.
+function scoreView(point,a,r){
+ let score=0
+ const sx=sin(a),sz=cos(a)
+ for(const land of nearReefs){
+  const s=land.mesh.scale.x
+  const test=(cx,cz,radius,top)=>{
+   const dx=land.x+cx*s-point.x,dz=land.z+cz*s-point.z
+   const along=dx*sx+dz*sz
+   if(along<=0||along>r+radius+2)return
+   const side=Math.abs(dx*sz-dz*sx)
+   const over=top-point.y-.16*along
+   if(over<-.5)return
+   score=max(score,bell(side-radius-.32,1.64)*bell(along-radius-r,.93)*min(1,.63+.33*over))
+  }
+  for(const o of land.obstacles){
+   if(o.rock)continue
+   if(o.grove)for(const p of o.grove)test(p.u,p.v,p.r*s,o.h)
+   else test(o.x,o.z,o.r*s,o.h)
+  }
+ }
+ for(let j=1;j<=6;j++){
+  const d=r*j/6
+  const g=groundSurface(point.x+d*sx,point.z+d*sz)-point.y-.16*d
+  score=max(score,ease01((g+.41)/.75))
+ }
+ return score
+}
+function surveyView(c){
+ const face=c.finalYaw+.94,len=max(5.5,4/cam.aspect)*max(1,zoom)
+ let best=scoreView(c.site,face,len),choice=0
+ if(best>.045){
+  for(let i=1;i<=14;i++)for(const s of [1,-1]){
+   const angle=i*s*.207,score=scoreView(c.site,face+angle,len)+i*.034
+   if(score<best){choice=angle;best=score}
+  }
+ }
+ c.viewTurn=choice
+}
+function trackLand(dt){
+ if(!paused&&!pending){
+  const incoming=coast.mode==='approach'
+  const leaving=coast.mode==='leave'||(coast.mode==='circle'&&coast.lifting)
+  const fraction=coast.elapsed/max(.01,coast.duration)
+  const close=settled()?1:incoming?ease01(fraction/(coast.direct?.61:.8)):leaving?1-ease01((fraction-.19)/.75):0
+  const alpha=1-exp(-dt*(incoming||leaving?8:4.65))
+  lens.settle+=(close-lens.settle)*alpha
+  const extra=close*(coast.viewTurn||0)
+  lens.parallax+=(extra-lens.parallax)*alpha
+ }
+ return .94*lens.settle+lens.parallax
+}
+function adjustBoom(x,z,back,desired,dt){
+ let target=-Infinity,limit=0
+ if(nearReefs.length||shelf.edits.length){
+  const sx=(x-pos.x)/max(.001,back),sz=(z-pos.z)/max(.001,back)
+  for(let j=1;j<=8;j++){
+   const u=j/8,px=pos.x+(x-pos.x)*u,pz=pos.z+(z-pos.z)*u
+   const floor=groundSurface(px,pz)
+   const need=(floor+.25-pos.y)/u
+   limit=max(limit,need)
+   target=max(target,(floor+.45-pos.y)/u)
+  }
+  for(const land of nearReefs){
+   const s=land.mesh.scale.x
+   const test=(cx,cz,rad,h)=>{
+    const dx=land.x+cx*s-pos.x,dz=land.z+cz*s-pos.z
+    const along=sx*dx+sz*dz,side=Math.abs(dx*sz-dz*sx)
+    if(h<pos.y-.4||along<0||along>back+rad+2.5||side>rad+2.75)return
+    const influence=bell(side-rad-.07,2.51)*bell(along-back-rad,2.28)*ease01(along/max(1,rad*.5))
+    const required=back*(h+.36-pos.y)/max(.61,along-rad)
+    target=max(target,min(back*3.2,required)*influence)
+   }
+   for(const o of land.obstacles){
+    if(o.rock)continue
+    if(o.grove)for(const p of o.grove)test(p.u,p.v,s*p.r,o.h)
+    else test(o.x,o.z,s*o.r,o.h)
+   }
+  }
+ }
+ const initial=Math.atan2(desired-pos.y,back)
+ const wanted=max(0,Math.atan2(target,back)-initial)
+ const cap=(wanted>lens.climb?2.3:1.65)*dt
+ const delta=(wanted-lens.climb)*(1-exp(-dt*(wanted>lens.climb?10:4.3)))
+ lens.climb+=min(cap,max(-cap,delta))
+ if(lens.climb<.00001)lens.climb=0
+ // Arc the boom rather than turning a six metre camera into a thirty metre one.
+ const angle=min(1.458,max(initial+lens.climb,limit>0?Math.atan2(limit,back):initial))
+ const distance=Math.hypot(back,desired-pos.y)
+ const horizontal=distance*cos(angle),ratio=horizontal/max(.00001,back)
+ cam.position.x=pos.x+(x-pos.x)*ratio
+ cam.position.z=pos.z+(z-pos.z)*ratio
+ cam.position.y=max(1.31,pos.y+distance*sin(angle))
+ return horizontal
+}
+
 // frame
 let frozenImage='',graphicsLost=false
 canvas.addEventListener('webglcontextlost',e=>{
@@ -6638,8 +6913,10 @@ function frame(now){
  if(flying)sampleWake()
  // Lift the outer feathers above the crests during the skim.
  const skim=max(0,min(1,(4-pos.y+groundSurface(pos.x,pos.z))/2.4))
+ const gale=uniforms.climate.value.y
+ const skimmingBank=skim*(1-coast.fold)*(Math.abs(bank)+.31*gale)
  let boost=keys.KeyW&&!groundMode()
- let urge=max(boost?1:0,min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
+ let urge=max(boost?1:0,min(1,max(0,aero.lean*2)), min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
  urge*=1-.974*aero.glide
  effort+=(urge-effort)*(1-exp(-5*dt))
  sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
@@ -6648,21 +6925,23 @@ function frame(now){
  if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
  rig.rotation.y=yaw
  body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*sin(t*1.7),'XZY')
- body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)
+ body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank
  nod*=exp(-4.3*dt)
  head.rotation.set(-.38*posePitch-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
  for(const w of wings){
   const {s,wing,tip}=w
   const downstroke=.66*effort*stroke
-  const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*.58)
+  const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*(.85+gale*.17)+.066*gale)
   wing.rotation.z=s*(.133+downstroke+.064*sin(t*2.1)-s*bank*.072+spanLift)
   tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
-  tip.rotation.y=-s*(.49*sweep+.19*effort*recovery)
+  const tuck=s<0?aero.left:aero.right
+  tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck)
+  wing.rotation.z+=s*tuck*.19
   tip.rotation.x=.15*effort*cos(phase-.5)
   if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
  }
  for(let {s,tail} of tails){
-  tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)
+  tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)-skim*(.144+.114*gale+.107*max(0,bank*s))
   tail.rotation.z=s*.025-.14*(bank-tailBank);tail.rotation.y=tailBank*.31+s*(.135*sweep-.049*sin(t*1.35)-.13*Math.abs(bank))
  }
 

@@ -1,5 +1,5 @@
 // az and el are camera offsets. The flight vector never depends on either.
-const lens={held:false,home:null,distance:1,shoreAngle:0}
+const lens={held:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0}
 const wrapAngle=a=>Math.atan2(sin(a),cos(a))
 function beginLook(){
  if(paused||pending||!flying||lens.held)return
@@ -49,20 +49,21 @@ function advanceLens(dt){
 function updateCamera(dt){
  advanceLens(dt)
  if(!paused&&!pending)orbit+=((keys.KeyC&&!first?1:0)-orbit)*(1-exp(-5*dt))
- const wantsCircle=coast.mode==='circle'&&!first?coast.sign:0
+ const wantsCircle=coast.mode==='circle'&&!first?coast.sign*(coast.lifting?ease01((coast.elapsed/coast.duration-.1)/.67):1):0
  if(!paused&&!pending)lens.shoreAngle+=(wantsCircle-lens.shoreAngle)*(1-exp(-4.35*dt))
  const noise=settled()?stride.offset:0
- const angle=yaw+az+(first?0:orbit*1.38+lens.shoreAngle*.91+coast.fold*.94)
+ const footing=trackLand(dt)
+ const angle=yaw+az+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
   cam.position.set(pos.x-.91*sin(yaw)*cos(tilt),max(1.32,pos.y+.5+.91*sin(tilt)-noise*.75),pos.z-.91*cos(yaw)*cos(tilt))
   cam.rotation.set(max(-1.52,min(1.52,tilt+el)),angle,-bank*.12,'YXZ')
  }else{
-  const radius=max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*coast.fold)
-  const pitch=flying?tilt*(1-orbit)*cos(az)-Math.abs(lens.shoreAngle)*.216-coast.fold*.158:-.212
+  const radius=max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*lens.settle)
+  const pitch=flying?tilt*(1-orbit)*cos(az)-Math.abs(lens.shoreAngle)*.216-lens.settle*.158:-.212
   const elevation=min(1.45,max(Math.asin(max(-.99,(1.38-pos.y)/radius)),.135-pitch-el))
-  const back=radius*cos(elevation)
+  let back=radius*cos(elevation)
   cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation)-noise*.91,pos.z+cos(angle)*back)
-  cam.position.y=viewClearance(cam.position.x,cam.position.z,back,cam.position.y,dt)
+  back=adjustBoom(cam.position.x,cam.position.z,back,cam.position.y,dt)
   if(coast.fold>.1)cam.position.y=max(cam.position.y,pos.y+coast.fold*.65)
   cam.rotation.set(.135-Math.atan2(cam.position.y-pos.y+noise*.91,back),angle,-bank*.075,'YXZ')
  }

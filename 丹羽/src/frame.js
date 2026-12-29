@@ -44,8 +44,10 @@ function frame(now){
  if(flying)sampleWake()
  // Lift the outer feathers above the crests during the skim.
  const skim=max(0,min(1,(4-pos.y+groundSurface(pos.x,pos.z))/2.4))
+ const gale=uniforms.climate.value.y
+ const skimmingBank=skim*(1-coast.fold)*(Math.abs(bank)+.31*gale)
  let boost=keys.KeyW&&!groundMode()
- let urge=max(boost?1:0,min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
+ let urge=max(boost?1:0,min(1,max(0,aero.lean*2)), min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
  urge*=1-.974*aero.glide
  effort+=(urge-effort)*(1-exp(-5*dt))
  sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
@@ -54,21 +56,23 @@ function frame(now){
  if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
  rig.rotation.y=yaw
  body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*sin(t*1.7),'XZY')
- body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)
+ body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank
  nod*=exp(-4.3*dt)
  head.rotation.set(-.38*posePitch-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
  for(const w of wings){
   const {s,wing,tip}=w
   const downstroke=.66*effort*stroke
-  const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*.58)
+  const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*(.85+gale*.17)+.066*gale)
   wing.rotation.z=s*(.133+downstroke+.064*sin(t*2.1)-s*bank*.072+spanLift)
   tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
-  tip.rotation.y=-s*(.49*sweep+.19*effort*recovery)
+  const tuck=s<0?aero.left:aero.right
+  tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck)
+  wing.rotation.z+=s*tuck*.19
   tip.rotation.x=.15*effort*cos(phase-.5)
   if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
  }
  for(let {s,tail} of tails){
-  tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)
+  tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)-skim*(.144+.114*gale+.107*max(0,bank*s))
   tail.rotation.z=s*.025-.14*(bank-tailBank);tail.rotation.y=tailBank*.31+s*(.135*sweep-.049*sin(t*1.35)-.13*Math.abs(bank))
  }
 

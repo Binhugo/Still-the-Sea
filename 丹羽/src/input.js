@@ -2,7 +2,7 @@ const canvas=r.domElement
 
 let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
 const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
-function stopInput(){keys={};cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
+function stopInput(){keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
 const fallback=$('fallback'),normalHint=$('hint').textContent
 let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
 let previewBlocked=false,touchInput=false,usesPromise=false
@@ -128,8 +128,21 @@ function releasePointer(e){
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=releasePointer
 
+$('touchBank').onclick=()=>{toggleShaping();coastHud()}
+$('touchSail').onpointerdown=e=>{
+ if(!flying||paused||pending||groundMode())return
+ e.preventDefault()
+ $('touchSail').setPointerCapture(e.pointerId)
+ keys.ShiftRight=true
+}
+$('touchSail').onlostpointercapture=$('touchSail').onpointerup=$('touchSail').onpointercancel=()=>{keys.ShiftRight=false}
 $('touchSpeed').onclick=()=>{
  if(!flying||paused||pending||groundMode())return
+ if(shelf.mode){
+  shelf.range=[6,12,17,25,37,49,57].find(r=>r>shelf.range+.4)||6
+  coastHud()
+  return
+ }
  speed=speed<15?16:speed<24?26:speed<33?36:9
  showLine('飞行速度　'+speed+' m/s',1.4)
 }

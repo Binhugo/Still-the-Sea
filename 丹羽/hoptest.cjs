@@ -35,6 +35,11 @@ const hops=await p.evaluate(()=>{
 console.log('hops',hops)
 assert(hops[0]>.4&&hops[1]>.78&&hops[2]>=5&&hops[3]>=4&&hops[4])
 await shot('栖行')
+// A quick press may finish between two animation frames. It should still move once.
+const before=await p.evaluate(()=>stride.count)
+await p.keyboard.press('ArrowDown')
+await p.evaluate(()=>step(50))
+assert.equal(await p.evaluate(()=>stride.count),before+1)
 await p.keyboard.press('e')
 await p.click('[data-pick=nest]')
 await p.click('.lotScale')

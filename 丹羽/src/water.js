@@ -98,6 +98,55 @@ function stoneTarget(from,land){
  if(guide&&goal&&metersTo(land,goal)<reachOf(goal))return goal
  return findReef(land)
 }
+// The stone's vertical curve is a straight chord plus 7*t²*u*(1-u).
+// At a roof, checking entry and exit suffices, since the arc is concave.
+// Avoid landing inside a tree or house by moving along the same coast.
+function roofArc(origin,end,seconds,land){
+ const dx=end.x-origin.x,dz=end.z-origin.z,dd=dx*dx+dz*dz
+ if(dd<.001||!land.mesh)return seconds
+ const s=land.mesh.scale.x,y=land.mesh.scale.y
+ let time=seconds
+ function check(x,z,r,top){
+  const u=land.x+x*s-origin.x,v=land.z+z*s-origin.z
+  const rad=r*s+.23,dist=u*u+v*v,proj=(u*dx+v*dz)/dd
+  const chord=rad*rad-dist+proj*proj*dd
+  if(chord<=0)return
+  const half=Math.sqrt(chord/dd),a=proj-half,b=proj+half
+  if(a>=1||b<=0)return
+  const height=top*y+.24
+  if(b>=1&&end.y<height){time=Infinity;return}
+  if(a<=0&&origin.y<height)return // e.g. the mill launches from its own wheel
+  for(const w of [a,b]){
+   if(w<=0||w>=1)continue
+   const gap=height-origin.y-w*(end.y-origin.y)
+   if(gap>0)time=max(time,Math.sqrt(gap/(7*w*(1-w))))
+  }
+ }
+ for(const o of land.obstacles){
+  if(o.rock)continue
+  if(o.grove)for(const tree of o.grove)check(tree.u,tree.v,tree.r,o.h)
+  else check(o.x,o.z,o.r,o.h)
+ }
+ return time
+}
+function shoreShot(origin,land,bearing,fraction,target){
+ let best=Infinity,chosen=0
+ const point=V()
+ const unit=max(3.4,reefSize(land.n)*fraction)
+ for(let i=0;i<=20;i++){
+  const delta=(i%2===1?1:-1)*Math.ceil(i/2)*min(.24,2.9/unit)
+  const angle=bearing+delta
+  const r=coastRadius(land,angle)*fraction*max(1,land.mesh?.scale.x||1)
+  point.set(land.x+r*sin(angle),0,land.z+r*cos(angle))
+  point.y=max(.06,landY(land,point.x,point.z),shoalFloor(point.x,point.z))
+  const base=max(.4,metersTo(origin,point)/36,(1.4+Math.sqrt(1.96+28*max(0,origin.y-point.y)))/14)
+  const safe=roofArc(origin,point,base,land)
+  const score=safe+Math.abs(delta)*.73
+  if(score<best||i===0){target.copy(point);best=score;chosen=Number.isFinite(safe)?safe:base}
+  if(score<=base+.24)break
+ }
+ return chosen
+}
 function shotPlan(origin,v,selected=null,offset=0){
  let seconds=castStone(origin,v)
  const projected=origin.clone().addScaledVector(v,seconds)
@@ -108,17 +157,14 @@ function shotPlan(origin,v,selected=null,offset=0){
  const above=range<reefSize(reef.n)*.73
  const a=(above?yaw+PI:Math.atan2(dx,dz))+offset
  const fraction=above?.68:.9
- const r=coastRadius(reef,a)*fraction
- const target=V(reef.x+r*sin(a),0,reef.z+r*cos(a))
+ const target=V()
+ seconds=shoreShot(origin,reef,a,fraction,target)
  const dist=metersTo(origin,target)
- target.y=max(.06,landY(reef,target.x,target.z))
- // Resolve a short ballistic arc to the near shore, not through the hill.
- seconds=max(.4,dist/36,(1.4+Math.sqrt(1.96+28*max(0,origin.y-target.y)))/14)
  v.copy(target).sub(origin).divideScalar(seconds)
  v.y+=7*seconds
  function clear(s){
   const x=origin.x+v.x*s,z=origin.z+v.z*s
-  return origin.y+s*(v.y-7*s)>max(0,landY(reef,x,z),swell(x,z,t+s))
+  return origin.y+s*(v.y-7*s)>max(0,landY(reef,x,z),shoalFloor(x,z),swell(x,z,t+s))
  }
  let lo=0
  const samples=max(10,Math.ceil(dist*1.4))
