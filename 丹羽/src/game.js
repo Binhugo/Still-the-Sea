@@ -40,15 +40,28 @@ function view(){
 function drop(){
  if(!flying)return play()
  if(paused||pending)return
- if(!pebble.visible){
-  if(!falls.length)showLine('飞至 2.7 米以下，贴海掠过再衔石',2.5)
+ if(groundMode()){
+  if(settled())showLine(isTouch()?'轻触起飞或绕岛，继续筑岛':'F 起飞　·　Q 环飞筑岛',1.9)
   return
  }
- pebble.visible=false;low=0;nod=1
- releaseStone()
+ if(t<cargo.cooldown)return
+ if(!pebble.visible){
+  if(!falls.length&&!shorelineSupply())showLine('贴海低飞，或靠近岛岸补石',2.2)
+  return
+ }
+ pebble.visible=false;low=0;nod=1;cargo.cooldown=t+.26
+ const extra=coast.boost>0?1:0
+ coast.boost-=extra
+ releaseStone(1+extra)
 }
 start.onclick=()=>{manual=false;play()}
-$('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{if(e.button===0){e.preventDefault();drop()}}
+$('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{
+ if(e.button!==0)return
+ e.preventDefault()
+ $('drop').setPointerCapture(e.pointerId)
+ cargo.held=true;drop()
+}
+$('drop').onpointerup=$('drop').onpointercancel=$('drop').onlostpointercapture=()=>{cargo.held=false}
 $('drop').onclick=e=>{if(e.detail===0)drop()}
 $('guideBtn').onclick=()=>toggleGuide()
 onkeydown=e=>{
@@ -59,8 +72,13 @@ onkeydown=e=>{
  keys[e.code]=true
  if(e.code==='Space'||e.code==='Enter')e.preventDefault()
  if(e.repeat)return
- if(e.code==='Enter'&&paused)play()
- if(e.code==='Space')drop()
+ if(e.code==='Enter'&&paused){play();return}
+ if(e.code==='Space'){
+  if(!flying||paused||pending)keys.Space=false
+  drop()
+ }
+ if(e.code==='KeyF')landOrFly()
+ if(e.code==='KeyQ')circleIsland()
  if(e.code==='KeyG')toggleGuide()
  if(e.code==='KeyM'&&flying)openMap()
  if(e.code==='KeyK')takePhoto()

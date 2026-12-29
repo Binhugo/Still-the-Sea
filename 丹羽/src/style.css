@@ -202,3 +202,33 @@ body:not(.paused) #pauseTitle{display:none}
  #options .tune output{font-size:12px}
  #options .tune input{min-width:0}
 }
+
+/* The cover stays quiet. Route and landing information appear only near land. */
+header{display:block;top:9.4%;font-size:clamp(48px,min(5.5vw,10.5vh),96px)}
+header .booktitle{letter-spacing:.16em}
+.roman{position:absolute;left:.1em;top:100%;white-space:nowrap;font:italic clamp(16px,1.42vw,24px)/1.2 Georgia,'Times New Roman',serif;letter-spacing:.06em;color:#f0f3ef}
+.seal{position:absolute;top:0;left:105%;width:.39em;height:.39em;stroke:var(--paper);stroke-width:1.6;opacity:.86}
+#closeToLand{position:fixed;left:50%;transform:translateX(-50%);bottom:5.4%;pointer-events:none;text-align:center;white-space:nowrap;transition:opacity .22s}
+#landName{font-size:17px;color:#f7f1d9;letter-spacing:.13em}
+#landActions{font-size:14px;margin-top:5px;color:#e1f0f4}
+#landActions:empty{display:none}
+body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #hint{display:none}
+.flying:has(#closeToLand:not([hidden])) #hint{display:none}
+@media(pointer:coarse){
+ #closeToLand{bottom:auto;top:20%}
+ #touch{max-width:93vw}
+ #touch #landButton,#touch #orbitButton{background:#294755b0}
+}
+@media(max-width:670px){
+ #landName{font-size:14px}
+ #closeToLand{bottom:12%}
+ header{top:12%;font-size:clamp(38px,9vw,56px)}
+}
+@media(max-height:550px){
+ #closeToLand{bottom:5%}
+ #landActions{font-size:13px}
+ header{font-size:9.6vh}
+}
+@media(min-width:741px) and (max-height:820px) and (pointer:fine){
+ #bindings{font-size:15px;gap:6px 20px}
+}

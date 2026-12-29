@@ -32,6 +32,7 @@ const url=require('url').pathToFileURL(require('path').resolve('精卫填海-丹
    const lowFps=[15,30,60,120]
    for(let j=0;j<104;j++){
     const dt=1/lowFps[j%4]
+    t+=.35 // Allow the previous throw to finish its 260 ms release animation.
     pos.set(240+j*272,1.55+rand()*60,49*rand())
     tilt=rand()*1.9-.95;speed=5+rand()*31;yaw=rand()*6.28
     rig.rotation.y=yaw
@@ -43,13 +44,14 @@ const url=require('url').pathToFileURL(require('path').resolve('精卫填海-丹
     point.y-=7*eta*eta
     const gap=Math.abs(point.y-max(0,swell(point.x,point.z,t+eta)))
     if(gap>.002)throw Error('water crossing '+gap)
-    const temp={x:point.x+((j%2)?23.95:24.05),z:point.z}
+    const temp={x:point.x+((j%2)?23.95:24.05),z:point.z,n:1}
     goal=temp
     const cue=inRange()
-    if(cue!==!!(j%2))throw Error('prediction boundary')
-    if(cue)cues++
+    if(cue!==(!!(j%2)||metersTo(origin,temp)<reachOf(temp)))throw Error('prediction boundary '+j)
+    if(cue&&j%2)cues++
     goal=isles[0];guide=false
     drop()
+    if(!falls.length)throw Error('drop was not dispatched '+j)
     for(let i=0;falls.length&&i<800;i++){t+=dt;advanceStones(dt)}
     if(falls.length)throw Error('unresolved fall')
     error=max(error,metersTo(goal,point))
@@ -64,7 +66,8 @@ const url=require('url').pathToFileURL(require('path').resolve('精卫填海-丹
    return {highest,after,error,total,cues,idle,redraw:r.info.render.frame-renders}
   })
   console.log(result)
-  assert(result.highest>7&&Math.abs(result.after-1.55)<1e-6)
+  // A central pass should clear the plateau and stay below the offset crown.
+  assert(result.highest>4&&result.highest<6&&Math.abs(result.after-1.55)<1e-6)
   assert(result.error<1e-5&&result.total===104&&result.cues===52)
   assert.equal(result.idle,0);assert.equal(result.redraw,1)
   assert.deepEqual(errors,[])

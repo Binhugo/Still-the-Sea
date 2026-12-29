@@ -1,5 +1,5 @@
-// Each impact belongs to one patch of sea. All reefs are generated locally
-// from their initial location and stone count, so revisiting costs no save mesh.
+// Relief is made of concentric, irregular paper terraces. The geometry and
+// the collision sampler share the same radii, heights and angular wedges.
 const growRadius=24
 const reefStock=new T.MeshStandardMaterial({flatShading:true,side:T.DoubleSide,vertexColors:true,roughness:1})
 reefStock.onBeforeCompile=paperStock.onBeforeCompile
@@ -7,50 +7,99 @@ scene.fog=new T.Fog(0x879eab,38,245)
 const nearReefs=[]
 let nearestReef=null,goal=null,guide=false,keptDistance=0,tripDistance=0
 const metersTo=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const reefSize=n=>.86+min(13,Math.pow(n-1,.76)*1.58)
-const reefHeight=n=>1.39+min(2.75,(n-1)*.29)
-const reefName=n=>n<3?'礁石':n<5?'浅滩':n<8?'新岛':'松屿'
+function reefSize(n){
+ const m=max(1,min(n||1,256))
+ return 1.83+2.42*Math.sqrt(m-1)+1.12*Math.log2(m)+22*Math.log2(max(1,(n||1)/256))
+}
+const reefHeight=n=>1.55+1.35*(1-exp(-.14*(n-1)))+.86*(1-exp(-.023*(n-1)))
+const reefName=n=>n<3?'礁石':n<5?'浅滩':n<8?'新岛':n<20?'松屿':n<50?'青岬':n<120?'云洲':n<300?'长汀':'山海'
+const reefRadius=reef=>reef.extent||reefSize(reef.n)*1.18
+const reachOf=reef=>max(growRadius,reefRadius(reef)+13)
+const approachOf=reef=>reachOf(reef)+20
+const siteName=reef=>reef.name||reefName(reef.n)+' '+String(isles.indexOf(reef)+1).padStart(2,'0')
+const shoreAngles=32,shoreStep=2*PI/shoreAngles
+const terrace=[0,.33,.56,.78,1,1.16]
 function seeded(seed){
  let x=seed|0
  return function(){x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
 }
+function shapeCoast(reef){
+ const rand=seeded(reef.seed),rad=reefSize(reef.n),h=reefHeight(reef.n)
+ const a=rand()*6.28,b=rand()*6.28
+ reef.radii=[]
+ for(let i=0;i<shoreAngles;i++){
+  const theta=i*shoreStep
+  // A stone deposited along a coast leaves that side slightly fuller.
+  const index=Math.floor(i/4),frac=(i%4)/4
+  const local=Math.sqrt(reef.rim?.[index]||0)*(1-frac)+Math.sqrt(reef.rim?.[(index+1)%8]||0)*frac
+  const shore=.962+.073*sin(theta*3+a)+.051*sin(theta*5+b)+.047*(rand()-.5)
+  reef.radii.push(rad*shore+min(rad*.11,local*.4))
+ }
+ reef.extent=Math.max(...reef.radii)
+ reef.levels=[h,h,.91*h,.58*h,.16,-1.66]
+}
+function coastRadius(reef,angle){
+ if(!reef.radii)shapeCoast(reef)
+ const s=((angle/(2*PI))%1+1)%1*shoreAngles
+ const i=Math.floor(s)%shoreAngles,a=(s-Math.floor(s))*shoreStep
+ return sin(shoreStep)/(sin(shoreStep-a)/reef.radii[i]+sin(a)/reef.radii[(i+1)%shoreAngles])
+}
+function landY(reef,x,z){
+ const s=reef.mesh?.scale.x||1
+ const dx=x-reef.x,dz=z-reef.z,l=Math.hypot(dx,dz)
+ if(l>reefRadius(reef)*1.16*s)return -2
+ const u=l/(s*coastRadius(reef,Math.atan2(dx,dz)))
+ for(let i=1;i<terrace.length;i++){
+  if(u<=terrace[i]){
+   const w=(u-terrace[i-1])/(terrace[i]-terrace[i-1])
+   return (reef.levels[i-1]*(1-w)+reef.levels[i]*w)*s
+  }
+ }
+ return -2
+}
 function reefMesh(reef){
- const {x,z,n}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed)
- let points=[],colors=[]
+ shapeCoast(reef)
+ const {n,x,z}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
+ const points=[],colors=[]
+ reef.obstacles=[]
  function face(color,a,b,c){
   const rgb=new T.Color(color)
-  points.push(...a,...b,...c)
-  for(let j=0;j<3;j++)colors.push(rgb.r,rgb.g,rgb.b)
+  for(const p of [a,b,c]){points.push(...p);colors.push(rgb.r,rgb.g,rgb.b)}
  }
+ function pick(tints){return tints[Math.floor(rnd()*tints.length)]}
  function shell(bottom,top,tints){
   for(let i=0;i<bottom.length;i++){
-   let j=(i+1)%bottom.length
-   let tint=()=>tints[Math.floor(rnd()*tints.length)]
-   face(tint(),bottom[i],top[i],bottom[j])
-   face(tint(),bottom[j],top[i],top[j])
+   const j=(i+1)%bottom.length
+   face(pick(tints),bottom[i],top[i],bottom[j])
+   face(pick(tints),bottom[j],top[i],top[j])
   }
  }
- function shelf(cx,cz,r,y,steps,bias){
-  const base=[],low=[],high=[],cap=[]
-  for(let i=0;i<steps;i++){
-   const a=(i+.28*rnd())*2*PI/steps
-   const l=(.8+.42*rnd())*r,u=sin(a)*l,v=cos(a)*l*.79
-   const mid=.34+rnd()*.31
-   base.push([cx+u*1.34,-1.44,cz+v*1.34])
-   low.push([cx+u,.2*y+rnd()*.22,cz+v])
-   high.push([cx+u*mid,(.67+rnd()*.26)*y,cz+v*mid])
-   cap.push([cx+u*.235,(.94+.05*rnd())*y,cz+v*.235])
-  }
-  const cliff=[0x283e50,0x475e6a,0x374f60,0x22394a,0x4c6875]
-  shell(base,low,cliff)
-  shell(low,high,[0x526875,0x52626c,0x344857,0x657681,0x829098])
-  shell(high,cap,bias?[0x637b76,0x597674,0x708884,0x96a093]:[0x81929a,0xabb1b0,0x647983])
-  for(let i=0;i<steps;i++)face(bias?0x8a9b84:0xabb5b6,[cx,y,cz],cap[i],cap[(i+1)%steps])
+ function spot(angle,fraction){
+  const radius=coastRadius(reef,angle)*fraction
+  const u=radius*sin(angle),v=radius*cos(angle)
+  return [u,landY(reef,x+u,z+v),v]
  }
- shelf(0,0,rad,h,n===1?6:13,n>=4)
- for(let i=0;i<min(14,n*2);i++){
-  let a=rnd()*PI*2,l=rad*(.83+.6*rnd())
-  shelf(l*sin(a),.8*l*cos(a),(.12+rnd()*.26)*rad,h*(.19+.43*rnd()),5,false)
+ const spring=n>=5
+ const grass=spring?[0x6a857c,0x778e7c,0x829984,0x819986,0x7b9284,0x6c887d]:[0x7c9098,0x8da0a7,0x88989b,0x8297a0]
+ const layers=[grass,grass,spring?[0x627e72,0x55766e,0x6f8d7f,0x657f77,0x57766e]:[0x627782,0x859398,0x86979d],
+  [0x889292,0x627986,0x506980,0xb1b2a0,0x80959e],[0x2d4858,0x384f60,0x405566,0x486475]]
+ const rings=terrace.map((f,k)=>reef.radii.map((r,i)=>[r*f*sin(shoreStep*i),reef.levels[k],r*f*cos(shoreStep*i)]))
+ for(let k=1;k<rings.length;k++){
+  if(k===1)for(let i=0;i<shoreAngles;i++)face(pick(grass),[0,h,0],rings[k][i],rings[k][(i+1)%shoreAngles])
+  else shell(rings[k],rings[k-1],layers[k-1])
+ }
+ // Cliff blocks, with a broad flat top instead of a single high peak.
+ const shale=[0x4c6470,0x526e7a,0x405b6d,0x374f63]
+ for(let j=0;j<min(32,3+n);j++){
+  const a=rnd()*2*PI,r=coastRadius(reef,a)*(.85+.24*rnd()),q=(.08+.13*rnd())*min(rad,18)
+  const u=sin(a)*r,v=cos(a)*r,edge=[],top=[],y=.42+rnd()*min(.49*h,q)
+  for(let k=0;k<6;k++){
+   const theta=2*PI*k/6,scale=q*(.72+.38*rnd())
+   edge.push([u+sin(theta)*scale,-1.44,v+cos(theta)*scale])
+   top.push([u+sin(theta)*scale*.6,y*(.66+.3*rnd()),v+cos(theta)*scale*.57])
+  }
+  shell(edge,top,shale)
+  for(let k=0;k<6;k++)face(k%3?0x7e928f:0x93a4a8,top[k],top[(k+1)%6],[u,y,v])
  }
  // A wind-bent tree grows in folded fans, facing the prevailing east wind.
  function pine(x,y,z,s){
@@ -84,62 +133,123 @@ function reefMesh(reef){
    tuft(u,v,w,width)
   }
  }
- if(n>=5)pine(0,h-.08,0,min(2.27,.51+(n-5)*.324))
- if(n>=12)pine(rad*.37,h*.72,.49,1.1)
- if(n>=16)pine(-rad*.36,h*.78,-1.18,.74)
+ const trees=[[-1.1,.48,min(2.38,.56+(n-5)*.284),5],[2.42,.56,1.19,12],[2.1,.61,.73,16],[-2.43,.68,1.53,24]]
+ for(let i=0;i<min(12,Math.floor(n/26));i++)trees.push([-.72-i*.51,.54+.16*rnd(),.7+1.23*rnd(),0])
+ for(const [a,r,size,when] of trees){
+  if(n<when)continue
+  const [u,y,v]=spot(a,r)
+  pine(u,y-.08,v,size)
+  reef.obstacles.push({x:u-.38*size,z:v,h:y+2.25*size,r:1.18*size})
+  // Thin folded shadow on the ground below the tree.
+  const center=[u,y+.025,v]
+  for(let i=0;i<7;i++){
+   const rim=theta=>{
+    const X=u+size*(sin(theta)-.44)*.96,Z=v+size*(cos(theta)+.32)*.63
+    return [X,landY(reef,x+X,z+Z)+.026,Z]
+   }
+   face(0x506d62,center,rim(i*2*PI/7),rim((i+1)*2*PI/7))
+  }
+ }
+ if(n>=3){
+  const rank=min(75,3+n*2)
+  for(let i=0;i<rank;i++){
+   const a=rnd()*PI*2,[u,y,v]=spot(a,.335+.405*rnd())
+   const scale=.14+.42*rnd()
+   for(let leaf=0;leaf<4;leaf++){
+    const dx=sin(a+leaf*1.6)*scale,dz=cos(a+leaf*1.6)*scale
+    const root=[u,y-.06,v],end=[u+dx*.84,y+scale*(.55+.75*rnd()),v+dz*.84]
+    face(pick([0x44645c,0x7e9679,0x91a67c]),root,[u+dx*.35+dz*.16,y+scale*.4,v+dz*.35-dx*.16],end)
+    face(pick([0x55745b,0x879d7f,0xa8b193]),root,end,[u+dx*.35-dz*.14,y+scale*.38,v+dz*.35+dx*.14])
+   }
+  }
+ }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  geo.computeVertexNormals()
  const mesh=new T.Mesh(geo,reefStock)
- mesh.position.set(x,0,z);mesh.rotation.y=reef.seed*.0001
+ mesh.position.set(x,0,z)
  scene.add(mesh)
  return mesh
 }
-function impact(point){
- count++
- let reef=null,best=growRadius
- for(const island of isles){
+function detachLand(reef){
+ if(!reef.mesh)return
+ scene.remove(reef.mesh)
+ reef.mesh.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
+ reef.mesh=null
+}
+function rebuildLand(reef,oldN){
+ detachLand(reef)
+ reef.mesh=reefMesh(reef)
+ if(oldN===0)reef.mesh.scale.setScalar(.035)
+ else if(oldN>0)reef.mesh.scale.setScalar(max(.88,reefSize(oldN)/reefSize(reef.n)))
+}
+function findReef(point,items=isles){
+ let found=null,best=Infinity
+ for(const island of items){
   const distance=metersTo(point,island)
-  if(distance<best){reef=island;best=distance}
+  if(distance<best&&distance<reachOf(island)){found=island;best=distance}
  }
+ return found
+}
+function impact(point,preferred=null,amount=1,source='player'){
+ let reef=preferred||findReef(point)
+ count+=amount
  if(!reef){
   reef={x:point.x,z:point.z,n:0,seed:(Math.floor(point.x*271)+Math.floor(point.z*83)+count*991)|0}
   isles.push(reef)
  }
- reef.n++
+ const was=reef.n
+ reef.n+=amount
+ if(was&&metersTo(point,reef)>.1){
+  const sector=(Math.round(Math.atan2(point.x-reef.x,point.z-reef.z)*4/PI)+8)%8
+  if(!reef.rim)reef.rim=Array(8).fill(0)
+  reef.rim[sector]+=amount
+ }
+ const onLand=was>0&&landY(reef,point.x,point.z)>max(.1,swell(point.x,point.z))
  reef.time=t
- if(reef.mesh){scene.remove(reef.mesh);reef.mesh.geometry.dispose()}
- reef.mesh=reefMesh(reef)
- reef.mesh.scale.setScalar(reef.n===1?.02:max(.5,reefSize(reef.n-1)/reefSize(reef.n)))
+ rebuildLand(reef,was)
  if(!goal||!guide)goal=reef
- splashAt(point)
- reefChanged(reef)
+ if(onLand)scatterChips(point)
+ else splashAt(point)
+ reefChanged(reef,was,amount,source)
+ return reef
 }
 function arrangeReefs(dt){
  nearReefs.length=0
  nearestReef=null
  let distance=Infinity
  for(const reef of isles){
-  const d=metersTo(pos,reef)
-  if(d<distance){nearestReef=reef;distance=d}
-  if(d>280){
-   if(reef.mesh){scene.remove(reef.mesh);reef.mesh.geometry.dispose();reef.mesh=null}
-   continue
-  }
+  const d=metersTo(pos,reef),gap=max(0,d-reefRadius(reef))
+  if(gap<distance){nearestReef=reef;distance=gap}
+  if(gap>280){detachLand(reef);continue}
   if(!reef.mesh)reef.mesh=reefMesh(reef)
   const scale=reef.mesh.scale.x
-  if(scale<1)reef.mesh.scale.setScalar(scale>.999?1:scale+(1-scale)*(1-exp(-dt*4)))
-  if(d<60)nearReefs.push(reef)
+  if(scale<1)reef.mesh.scale.setScalar(scale>.999?1:scale+(1-scale)*(1-exp(-dt*5.2)))
+  if(gap<86)nearReefs.push(reef)
  }
 }
+function groundSurface(x,z){
+ let floor=0
+ for(const reef of nearReefs)floor=max(floor,landY(reef,x,z))
+ return floor
+}
 function clearance(x,z){
- let h=0
+ let floor=0
  for(const reef of nearReefs){
-  let r=reefSize(reef.n),l=Math.hypot(reef.x-x,reef.z-z)
-  let top=reefHeight(reef.n)+(reef.n>=5?min(5.4,1.2+(reef.n-5)*.78):0)
-  let q=min(1,max(0,(l-r*.25)/(6+r*1.2+top)))
-  h=max(h,top*(1-q*q*(3-2*q))*reef.mesh.scale.x)
+  if(!reef.mesh)continue
+  const s=reef.mesh.scale.x,dx=x-reef.x,dz=z-reef.z
+  const d=Math.hypot(dx,dz)
+  if(d>reefRadius(reef)*s+9)continue
+  const shore=coastRadius(reef,Math.atan2(dx,dz))*s
+  const u=max(0,min(1,(d-shore*.5)/(shore*.56+4.6)))
+  // Cushion the shoreline, but only lift over a tree when actually near it.
+  floor=max(floor,landY(reef,x,z),reefHeight(reef.n)*s*(1-u*u*(3-2*u)))
+  for(const o of reef.obstacles){
+   const gap=Math.hypot(dx-o.x*s,dz-o.z*s)
+   const w=min(1,max(0,(gap-o.r*s*.76)/(o.r*s+5.2)))
+   floor=max(floor,o.h*s*(1-w*w*(3-2*w)))
+  }
  }
- return h
+ return floor
 }

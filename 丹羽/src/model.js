@@ -38,7 +38,32 @@ function crease(parent){
 const ambient=new T.HemisphereLight(0xf5f6ff,0xb7aabc,1.86);scene.add(ambient)
 let light=new T.DirectionalLight(0xf4faff,2.3);light.position.set(5,8,-4);scene.add(light)
 // @bird
+// Two folded legs, with a rear toe and two splayed front toes.
+const feet=group(rig)
+for(const sign of [-1,1]){
+ const X=sign*.142,ankle=[X,-.493,-.037],knee=[X,-.30,.102]
+ const connect=(a,b,width,root,tip)=>{
+  const ring=(v,w)=>[0,1,2,3].map(i=>[v[0]+w*cos(PI*.5*i),v[1],v[2]+w*sin(PI*.5*i)])
+  const upper=ring(a,width),lower=ring(b,width*.69)
+  for(let j=0;j<4;j++){
+   const k=(j+1)%4
+   paper(feet,[[j<2?root:tip,upper[j],lower[j],lower[k],upper[k]]])
+  }
+ }
+ connect([X,-.1,.012],knee,.048,0x684036,0x975d3c)
+ connect(knee,ankle,.035,0xae683c,0xe8b567)
+ for(const [dx,dz] of [[-.103,-.16],[.089,-.185],[.018,.14]]){
+  const tip=[X+dx,-.537,-.037+dz],l=[X-.044,-.534,-.041],h=[X+.044,-.534,-.041]
+  paper(feet,[[0xc69656,ankle,l,tip],[0x8e5643,ankle,tip,h],[0x714438,l,h,tip]])
+ }
+}
 for(const sheet of sheets.keys())crease(sheet)
+const perchShade=new T.Mesh(new T.CircleGeometry(1,17),new T.MeshBasicMaterial({color:0x102328,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide}))
+perchShade.rotation.x=-PI*.5
+perchShade.scale.set(.53,1.06,1)
+perchShade.position.set(0,-.531,.035)
+rig.add(perchShade)
+feet.visible=perchShade.visible=false
 sheets.clear()
 const joint=V()
 function flexWings(w,phase,sweep,effort,beat,t){

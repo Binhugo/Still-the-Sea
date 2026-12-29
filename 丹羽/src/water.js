@@ -80,15 +80,77 @@ function castStone(origin,v){
  }
  return end
 }
-function releaseStone(){
- const o=rock(scene,.218,0xaba698)
- pebble.getWorldPosition(o.position)
- const v=V(),left=castStone(o.position,v)
- falls.push({o,v,left})
+function scatterChips(point){
+ for(let i=0;i<19;i++){
+  const a=2*PI*i/19,f=.72+Math.random()*2.7
+  sprayBit(point.x,point.y+.19,point.z,f*sin(a),1+Math.random()*3,f*cos(a),.025+.047*Math.random(),.26+Math.random()*.34)
+ }
+}
+function stoneTarget(from,land){
+ // A player above an island can always add to its coast, even at the
+ // altitude ceiling. In open water the original forward throw is unchanged.
+ if(coast.mode==='circle')return coast.reef
+ if(guide&&goal&&metersTo(from,goal)<reachOf(goal))return goal
+ const here=findReef(from,nearReefs)
+ if(here)return here
+ if(guide&&goal&&metersTo(land,goal)<reachOf(goal))return goal
+ return findReef(land)
+}
+function shotPlan(origin,v,selected=null,offset=0){
+ let seconds=castStone(origin,v)
+ const projected=origin.clone().addScaledVector(v,seconds)
+ projected.y-=7*seconds*seconds
+ const reef=selected||stoneTarget(origin,projected)
+ if(!reef)return {seconds,reef,point:projected}
+ const dx=origin.x-reef.x,dz=origin.z-reef.z,range=Math.hypot(dx,dz)
+ const above=range<reefSize(reef.n)*.73
+ const a=(above?yaw+PI:Math.atan2(dx,dz))+offset
+ const fraction=above?.68:.9
+ const r=coastRadius(reef,a)*fraction
+ const target=V(reef.x+r*sin(a),0,reef.z+r*cos(a))
+ const dist=metersTo(origin,target)
+ target.y=max(.06,landY(reef,target.x,target.z))
+ // Resolve a short ballistic arc to the near shore, not through the hill.
+ seconds=max(.4,dist/36,(1.4+Math.sqrt(1.96+28*max(0,origin.y-target.y)))/14)
+ v.copy(target).sub(origin).divideScalar(seconds)
+ v.y+=7*seconds
+ function clear(s){
+  const x=origin.x+v.x*s,z=origin.z+v.z*s
+  return origin.y+s*(v.y-7*s)>max(0,landY(reef,x,z),swell(x,z,t+s))
+ }
+ let lo=0
+ const samples=max(10,Math.ceil(dist*1.4))
+ for(let i=1;i<=samples;i++){
+  let hi=i/samples*seconds
+  if(!clear(hi)){
+   for(let k=0;k<9;k++){
+    const middle=(lo+hi)*.5
+    if(clear(middle))lo=middle
+    else hi=middle
+   }
+   seconds=hi
+   break
+  }
+  lo=hi
+ }
+ target.copy(origin).addScaledVector(v,seconds)
+ target.y-=7*seconds*seconds
+ return {seconds,reef,point:target}
+}
+function tossFrom(origin,amount,preferred=null,source='player',offset=0){
+ const o=rock(scene,.211+.039*(Math.sqrt(amount)-1),amount>1?0xdfb45c:0xaba698)
+ o.position.copy(origin)
+ const v=V()
+ const {seconds,reef}=shotPlan(o.position,v,preferred,offset)
+ falls.push({o,v,left:seconds,reef,amount,source})
+}
+function releaseStone(amount=1){
+ const point=pebble.getWorldPosition(V())
+ tossFrom(point,amount)
 }
 function advanceStones(dt){
  for(let i=falls.length-1;i>=0;i--){
-  const {o,v,left}=falls[i]
+  const {o,v,left,reef,amount,source}=falls[i]
   const p=o.position,step=min(left,dt)
   p.addScaledVector(v,step)
   p.y-=7*step*step
@@ -96,7 +158,7 @@ function advanceStones(dt){
   o.rotation.x+=step*6
   falls[i].left-=step
   if(left<=dt){
-   impact(p)
+   impact(p,reef,amount,source)
    scene.remove(o);o.geometry.dispose();o.material.dispose()
    falls.splice(i,1)
   }

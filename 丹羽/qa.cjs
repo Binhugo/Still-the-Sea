@@ -3,7 +3,7 @@ const {spawnSync}=require('node:child_process')
 const fs=require('node:fs'),path=require('node:path')
 const out=path.resolve(__dirname,'测试记录','回归')
 fs.mkdirSync(out,{recursive:true})
-const plan=[['build'],['test'],['stress'],['mouse'],['locktest'],['banktest'],['flight'],['previewtest','chrome'],['archivetest'],['layouttest'],['qualitytest'],['recoverytest'],['charttest','海图'],['reeftest','筑岛'],['soundtest'],['longflight','长途'],['screencheck','界面']]
+const plan=[['build'],['test'],['stress'],['mouse'],['locktest'],['banktest'],['flight'],['previewtest','chrome'],['archivetest'],['layouttest'],['qualitytest'],['recoverytest'],['coasttest','岛岸'],['charttest','海图'],['reeftest','筑岛'],['soundtest'],['longflight','长途'],['screencheck','界面']]
 let failed=0
 for(const [file,folder] of plan){
  const args=[file+'.cjs']

@@ -18,7 +18,7 @@ function syncArchive(){
 function inspectVoyage(data){
  if(!data){
   syncArchive()
-  archiveState.textContent='无法读取，请选择丹羽导出的 JSON 备份'
+  archiveState.textContent='无法读取，请选择游戏导出的 JSON 备份'
   return
  }
  candidate=data
@@ -32,7 +32,7 @@ $('exportSea').onclick=()=>{
  if(!isles.length)return
  const blob=new Blob([voyageText()],{type:'application/json'})
  const a=document.createElement('a'),url=URL.createObjectURL(blob)
- a.href=url;a.download='丹羽-东海-'+count+'石-'+Date.now()+'.json'
+ a.href=url;a.download='海未平-东海-'+count+'石-'+Date.now()+'.json'
  a.click()
  setTimeout(()=>URL.revokeObjectURL(url),10000)
  archiveState.textContent='已生成备份，含 '+count+' 石'

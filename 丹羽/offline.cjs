@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs')
 const folder='测试记录/离线解压'
-const url=require('url').pathToFileURL(require('path').resolve(folder,'精卫填海-丹羽.html')).href
+const url=require('url').pathToFileURL(require('path').resolve(folder,'海未平.html')).href
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{

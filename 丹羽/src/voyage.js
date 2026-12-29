@@ -18,7 +18,12 @@ function readVoyage(raw){
    if(cells.has(key))return null
    cells.set(key,true)
   }
-  return {version:1,reefs:v.reefs,last:v.last,distance:v.distance}
+  const rim={}
+  for(const [key,row] of Object.entries(v.rim||{})){
+   if(!/^\d+$/.test(key)||+key>=v.reefs.length||!Array.isArray(row)||row.length!==8||!row.every(k=>Number.isInteger(k)&&k>=0&&k<=1e8))return null
+   rim[key]=row
+  }
+  return {version:1,reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -30,7 +35,7 @@ function loadSea(){
 }
 function voyageText(){
  return JSON.stringify({
-  version:1,reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:1,boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -52,13 +57,14 @@ function saveSea(){
 function restoreSea(){
  if(!saved)return
  for(const [x,z,n,seed] of saved.reefs){
-  isles.push({x,z,n,seed,time:-10});count+=n
+  isles.push({x,z,n,seed,time:-10,rim:saved.rim[isles.length]});count+=n
  }
  keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
  goal=isles[saved.last]||isles[isles.length-1]
  guide=false
  // Approach the most recent reef from open water, with room to see it.
- pos.set(goal.x,10,goal.z+85)
+ coast.boost=saved.boost
+ pos.set(goal.x,10,goal.z+max(85,reefSize(goal.n)+60))
  yaw=tilt=0
  arrangeReefs(0)
  saved=null
@@ -69,13 +75,13 @@ function showLine(text,duration=3.4){
  lineEnd=t+duration
 }
 let lineEnd=0
-function reefChanged(reef){
- if(count===1)showLine(isTouch()?'第一颗石落入东海　·　轻触「寻礁」':'第一颗石落入东海　·　按 G 寻回',5)
- else if(reef.n===3)showLine('积石成滩　·　再投两石，静候新芽',4)
- else if(reef.n===5)showLine('海上，第一抹青',4)
- else if(reef.n===8)showLine('松立潮间',4)
+function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
+ if(count===1)showLine(isTouch()?'第一处礁石　·　靠近后轻触「栖息」':'第一处礁石　·　F 栖息　 Q 绕岛　 G 寻回',5)
+ else if(was<3&&reef.n>=3)showLine('积石成滩　·　择一处栖息',3.2)
+ else if(was<5&&reef.n>=5)showLine('海上，第一抹青',4)
+ else if(was<8&&reef.n>=8)showLine('松立潮间',4)
  else if(reef.n===2)showLine('礁石渐长　·　再投一石成滩')
- else if(reef.n>2)showLine(reefName(reef.n)+'　·　'+reef.n+' 石',1.8)
+ else if(amount>1)showLine('岸线延伸　·　+'+amount+' 石',1.3)
  saveSea()
 }
 function toggleGuide(){
@@ -83,7 +89,7 @@ function toggleGuide(){
  if(!goal){showLine(isTouch()?'轻触「投石」，投下第一颗石':'先按空格，投下一颗石');return}
  guide=!guide
  $('guideBtn').textContent=guide?'收起航标':'寻礁'
- if(guide)showLine('循白菱返航　·　落在礁石周围 24 米内可筑岛',4.4)
+ if(guide)showLine('循白菱返航　·　靠近岛岸后可在任意高度补石',4.4)
  else showLine('已收起航标',1.6)
 }
 // Predict a drop with the same muzzle height, lift and horizontal speed as flight.
@@ -92,15 +98,11 @@ function inRange(){
  if(!pebble.visible||!goal)return false
  pebble.getWorldPosition(forecast)
  const seconds=castStone(forecast,launchVelocity)
- forecast.addScaledVector(launchVelocity,seconds)
- const distance=metersTo(goal,forecast)
- if(distance>=growRadius)return false
- // Overlapping target circles award a stone to the closest reef.
- for(const reef of isles)if(reef!==goal&&metersTo(reef,forecast)<distance)return false
- return true
+ projected.copy(forecast).addScaledVector(launchVelocity,seconds)
+ return stoneTarget(forecast,projected)===goal
 }
 function plotGoal(){
- const hidden=!flying||paused||pending||!goal||!guide||lens.held||!!lens.home
+ const hidden=!flying||paused||pending||!goal||!guide||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
  beacon.hidden=hidden
  if(hidden)return
  const d=metersTo(pos,goal)
@@ -128,17 +130,18 @@ function plotGoal(){
  if($('range').textContent!==info)$('range').textContent=info
 }
 function hud(){
+ coastHud()
  plotGoal()
  if(t>lineEnd)$('line').classList.remove('show')
- const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low/.65)+'%':'贴海衔石'))
+ const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low)+'%':'贴海或近岸'))
  function label(id,value){
   const node=$(id)
   if(node.textContent!==value)node.textContent=value
  }
- label('carry',status)
+ label('carry',status+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已投 '+count+' 石')
  label('height',String(Math.round(pos.y)))
- label('velocity',String(Math.round(speed)))
+ label('velocity',String(Math.round(coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
  $('guideBtn').hidden=!goal||!flying

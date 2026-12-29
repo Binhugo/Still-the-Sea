@@ -19,3 +19,6 @@ Thumbs.db
 # Per-player JSON exports
 丹羽-东海-*.json
 .env*
+
+海未平-东海-*.json
+!/画面/*.jpg

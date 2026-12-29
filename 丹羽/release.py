@@ -5,12 +5,12 @@ import zipfile
 
 base=Path(__file__).resolve().parent
 subprocess.run(['node','build.cjs'],cwd=base,check=True)
-game=base/'精卫填海-丹羽.html'
+game=base.parent/'海未平.html'
 assets=[game,base/'试玩说明.txt',base.parent/'three.LICENSE']
 code=game.read_text(encoding='utf-8')
 assert '<script src=' not in code and 'function beginLook()' in code
 assert 'function castStone(' in code and 'function tuneResolution(' in code
-bundle=base.parent/'丹羽自由飞行-分享包.zip'
+bundle=base.parent/'海未平-Still-the-Sea.zip'
 with zipfile.ZipFile(bundle,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
     for item in assets:
         z.write(item,arcname=item.name)

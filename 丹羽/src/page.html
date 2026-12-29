@@ -2,11 +2,15 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>精卫填海 · 丹羽</title>
+<title>海未平 · Still the Sea</title>
 <style>/* @styles */</style></head>
 <body class="title">
 <div class="shade"></div>
-<header><div class="booktitle">精卫填海</div><b>丹羽</b></header>
+<header aria-label="海未平 · Still the Sea">
+ <div class="booktitle">海未平</div>
+ <div class="roman" lang="en">Still the Sea</div>
+ <svg class="seal" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 2H34V34H2Z M6 8l10 11 1 9-5-4M16 19l8-11 5-1-6 8-4 2-2 11M16 19l-9-6M22 25h8m-9 4h6"/></svg>
+</header>
 <nav aria-label="飞行选项">
  <button id="sound" aria-label="环境声" title="开启环境声 (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="quiet" d="m16 9 6 6m-6 0 6-6"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
  <button id="view"><span>第一视角</span></button>
@@ -24,7 +28,8 @@
  <div id="meters"><div><small>高度</small><span id="height">8</span> m</div><i></i><div><small>速度</small><span id="velocity">16</span> m/s</div></div>
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
-<div id="touch"><button id="drop">投石</button><button id="peek">环视</button></div>
+<div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
+<div id="touch"><button id="landButton" hidden>栖息</button><button id="orbitButton" hidden>绕岛</button><button id="drop">投石</button><button id="peek">环视</button></div>
 <div id="center">
  <div id="actions"><button id="start">展翅</button><button id="fallback" hidden>自由飞行</button></div>
  <div id="msg"></div>
@@ -33,7 +38,7 @@
 <div id="veil" hidden>
  <section id="options" role="dialog" aria-modal="true" aria-label="操作与设置">
   <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
-  <p id="lesson">投石后，在 2.7 米以下贴海飞行，再衔一石。在同一片海域反复投石，三石成滩，五石生芽，八石成松。</p>
+  <p id="lesson">贴海或靠近岛岸可补石。在岛上方任意高度投石都能扩建。靠近后按 F 栖息或起飞，按 Q 绕岛，按住空格连投。</p>
   <div id="season" aria-label="选择天色">
    <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button>
   </div>
@@ -43,7 +48,8 @@
   </div>
   <div id="bindings">
    <div>移动鼠标<span>改变航向</span></div><div>按住左键<span>环视</span></div>
-   <div>W / S<span>加速 / 减速</span></div><div>空格<span>投石</span></div>
+   <div>W / S<span>加速 / 减速</span></div><div>空格<span>投石 / 连投</span></div>
+   <div>F<span>栖息 / 起飞</span></div><div>Q<span>绕岛 / 离开</span></div>
    <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
    <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
    <div>M<span>海图</span></div><div>↑ / ↓<span>升降</span></div><div>N<span>环境声</span></div><div>A / D<span>左右转向</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>

@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>精卫填海 · 丹羽</title>
+<title>海未平 · Still the Sea</title>
 <style>*{box-sizing:border-box;user-select:none;touch-action:none}
 :root{--paper:#f4f3e8;--tint:#d2e2e8;--hair:#dae7ed54;--pad:clamp(18px,4vw,92px);--shadow:0 2px 6px #031b2cc2,0 1px 16px #15293363}
 body{margin:0;overflow:hidden;color:var(--paper);background:#192933;font:17px/1.4 STKaiti,KaiTi,'Kaiti SC',STFangsong,serif;text-shadow:var(--shadow);letter-spacing:.06em}
@@ -207,10 +207,44 @@ body:not(.paused) #pauseTitle{display:none}
  #options .tune output{font-size:12px}
  #options .tune input{min-width:0}
 }
+
+/* The cover stays quiet. Route and landing information appear only near land. */
+header{display:block;top:9.4%;font-size:clamp(48px,min(5.5vw,10.5vh),96px)}
+header .booktitle{letter-spacing:.16em}
+.roman{position:absolute;left:.1em;top:100%;white-space:nowrap;font:italic clamp(16px,1.42vw,24px)/1.2 Georgia,'Times New Roman',serif;letter-spacing:.06em;color:#f0f3ef}
+.seal{position:absolute;top:0;left:105%;width:.39em;height:.39em;stroke:var(--paper);stroke-width:1.6;opacity:.86}
+#closeToLand{position:fixed;left:50%;transform:translateX(-50%);bottom:5.4%;pointer-events:none;text-align:center;white-space:nowrap;transition:opacity .22s}
+#landName{font-size:17px;color:#f7f1d9;letter-spacing:.13em}
+#landActions{font-size:14px;margin-top:5px;color:#e1f0f4}
+#landActions:empty{display:none}
+body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #hint{display:none}
+.flying:has(#closeToLand:not([hidden])) #hint{display:none}
+@media(pointer:coarse){
+ #closeToLand{bottom:auto;top:20%}
+ #touch{max-width:93vw}
+ #touch #landButton,#touch #orbitButton{background:#294755b0}
+}
+@media(max-width:670px){
+ #landName{font-size:14px}
+ #closeToLand{bottom:12%}
+ header{top:12%;font-size:clamp(38px,9vw,56px)}
+}
+@media(max-height:550px){
+ #closeToLand{bottom:5%}
+ #landActions{font-size:13px}
+ header{font-size:9.6vh}
+}
+@media(min-width:741px) and (max-height:820px) and (pointer:fine){
+ #bindings{font-size:15px;gap:6px 20px}
+}
 </style></head>
 <body class="title">
 <div class="shade"></div>
-<header><div class="booktitle">精卫填海</div><b>丹羽</b></header>
+<header aria-label="海未平 · Still the Sea">
+ <div class="booktitle">海未平</div>
+ <div class="roman" lang="en">Still the Sea</div>
+ <svg class="seal" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 2H34V34H2Z M6 8l10 11 1 9-5-4M16 19l8-11 5-1-6 8-4 2-2 11M16 19l-9-6M22 25h8m-9 4h6"/></svg>
+</header>
 <nav aria-label="飞行选项">
  <button id="sound" aria-label="环境声" title="开启环境声 (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="quiet" d="m16 9 6 6m-6 0 6-6"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
  <button id="view"><span>第一视角</span></button>
@@ -228,7 +262,8 @@ body:not(.paused) #pauseTitle{display:none}
  <div id="meters"><div><small>高度</small><span id="height">8</span> m</div><i></i><div><small>速度</small><span id="velocity">16</span> m/s</div></div>
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
-<div id="touch"><button id="drop">投石</button><button id="peek">环视</button></div>
+<div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
+<div id="touch"><button id="landButton" hidden>栖息</button><button id="orbitButton" hidden>绕岛</button><button id="drop">投石</button><button id="peek">环视</button></div>
 <div id="center">
  <div id="actions"><button id="start">展翅</button><button id="fallback" hidden>自由飞行</button></div>
  <div id="msg"></div>
@@ -237,7 +272,7 @@ body:not(.paused) #pauseTitle{display:none}
 <div id="veil" hidden>
  <section id="options" role="dialog" aria-modal="true" aria-label="操作与设置">
   <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
-  <p id="lesson">投石后，在 2.7 米以下贴海飞行，再衔一石。在同一片海域反复投石，三石成滩，五石生芽，八石成松。</p>
+  <p id="lesson">贴海或靠近岛岸可补石。在岛上方任意高度投石都能扩建。靠近后按 F 栖息或起飞，按 Q 绕岛，按住空格连投。</p>
   <div id="season" aria-label="选择天色">
    <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button>
   </div>
@@ -247,7 +282,8 @@ body:not(.paused) #pauseTitle{display:none}
   </div>
   <div id="bindings">
    <div>移动鼠标<span>改变航向</span></div><div>按住左键<span>环视</span></div>
-   <div>W / S<span>加速 / 减速</span></div><div>空格<span>投石</span></div>
+   <div>W / S<span>加速 / 减速</span></div><div>空格<span>投石 / 连投</span></div>
+   <div>F<span>栖息 / 起飞</span></div><div>Q<span>绕岛 / 离开</span></div>
    <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
    <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
    <div>M<span>海图</span></div><div>↑ / ↓<span>升降</span></div><div>N<span>环境声</span></div><div>A / D<span>左右转向</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
@@ -610,7 +646,32 @@ for(let s of [-1,1]){
  }
 }
 
+// Two folded legs, with a rear toe and two splayed front toes.
+const feet=group(rig)
+for(const sign of [-1,1]){
+ const X=sign*.142,ankle=[X,-.493,-.037],knee=[X,-.30,.102]
+ const connect=(a,b,width,root,tip)=>{
+  const ring=(v,w)=>[0,1,2,3].map(i=>[v[0]+w*cos(PI*.5*i),v[1],v[2]+w*sin(PI*.5*i)])
+  const upper=ring(a,width),lower=ring(b,width*.69)
+  for(let j=0;j<4;j++){
+   const k=(j+1)%4
+   paper(feet,[[j<2?root:tip,upper[j],lower[j],lower[k],upper[k]]])
+  }
+ }
+ connect([X,-.1,.012],knee,.048,0x684036,0x975d3c)
+ connect(knee,ankle,.035,0xae683c,0xe8b567)
+ for(const [dx,dz] of [[-.103,-.16],[.089,-.185],[.018,.14]]){
+  const tip=[X+dx,-.537,-.037+dz],l=[X-.044,-.534,-.041],h=[X+.044,-.534,-.041]
+  paper(feet,[[0xc69656,ankle,l,tip],[0x8e5643,ankle,tip,h],[0x714438,l,h,tip]])
+ }
+}
 for(const sheet of sheets.keys())crease(sheet)
+const perchShade=new T.Mesh(new T.CircleGeometry(1,17),new T.MeshBasicMaterial({color:0x102328,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide}))
+perchShade.rotation.x=-PI*.5
+perchShade.scale.set(.53,1.06,1)
+perchShade.position.set(0,-.531,.035)
+rig.add(perchShade)
+feet.visible=perchShade.visible=false
 sheets.clear()
 const joint=V()
 function flexWings(w,phase,sweep,effort,beat,t){
@@ -681,15 +742,28 @@ function view(){
 function drop(){
  if(!flying)return play()
  if(paused||pending)return
- if(!pebble.visible){
-  if(!falls.length)showLine('飞至 2.7 米以下，贴海掠过再衔石',2.5)
+ if(groundMode()){
+  if(settled())showLine(isTouch()?'轻触起飞或绕岛，继续筑岛':'F 起飞　·　Q 环飞筑岛',1.9)
   return
  }
- pebble.visible=false;low=0;nod=1
- releaseStone()
+ if(t<cargo.cooldown)return
+ if(!pebble.visible){
+  if(!falls.length&&!shorelineSupply())showLine('贴海低飞，或靠近岛岸补石',2.2)
+  return
+ }
+ pebble.visible=false;low=0;nod=1;cargo.cooldown=t+.26
+ const extra=coast.boost>0?1:0
+ coast.boost-=extra
+ releaseStone(1+extra)
 }
 start.onclick=()=>{manual=false;play()}
-$('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{if(e.button===0){e.preventDefault();drop()}}
+$('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{
+ if(e.button!==0)return
+ e.preventDefault()
+ $('drop').setPointerCapture(e.pointerId)
+ cargo.held=true;drop()
+}
+$('drop').onpointerup=$('drop').onpointercancel=$('drop').onlostpointercapture=()=>{cargo.held=false}
 $('drop').onclick=e=>{if(e.detail===0)drop()}
 $('guideBtn').onclick=()=>toggleGuide()
 onkeydown=e=>{
@@ -700,8 +774,13 @@ onkeydown=e=>{
  keys[e.code]=true
  if(e.code==='Space'||e.code==='Enter')e.preventDefault()
  if(e.repeat)return
- if(e.code==='Enter'&&paused)play()
- if(e.code==='Space')drop()
+ if(e.code==='Enter'&&paused){play();return}
+ if(e.code==='Space'){
+  if(!flying||paused||pending)keys.Space=false
+  drop()
+ }
+ if(e.code==='KeyF')landOrFly()
+ if(e.code==='KeyQ')circleIsland()
  if(e.code==='KeyG')toggleGuide()
  if(e.code==='KeyM'&&flying)openMap()
  if(e.code==='KeyK')takePhoto()
@@ -756,7 +835,7 @@ const canvas=r.domElement
 
 let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
 const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
-function stopInput(){keys={};look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
+function stopInput(){keys={};cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
 const fallback=$('fallback'),normalHint=$('hint').textContent
 let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
 let previewBlocked=false,touchInput=false,usesPromise=false
@@ -810,6 +889,10 @@ document.addEventListener('pointerlockchange',()=>{
 document.addEventListener('pointerlockerror',e=>{if(!usesPromise)lockFailed(e)})
 const sensitivity=.00185
 function turn(dx,dy){
+ if(boundToCoast()){
+  if(settled())panLook(dx,dy)
+  return
+ }
  dx*=preferences.steerGain/100;dy*=preferences.steerGain/100
  yaw-=dx*sensitivity
  tilt=max(-.97,min(.97,tilt-dy*sensitivity))
@@ -887,6 +970,26 @@ $('peek').onlostpointercapture=$('peek').onpointerup=$('peek').onpointercancel=e
 const clamp=x=>min(1,max(-1,x)),pos=rig.position
 let terrainLift=0
 function fly(dt){
+ if(boundToCoast()){
+  if(coast.mode==='circle')adjustSpeed(dt)
+  guidedFlight(dt)
+ }else flyFree(dt)
+ recenterSea()
+ traceFlight()
+ arrangeReefs(dt)
+ if(!boundToCoast()){
+  const floor=1.55+clearance(pos.x,pos.z)
+  terrainLift=max(0,floor-pos.y)
+  pos.y+=terrainLift
+ }
+ updatePerch(dt)
+ refill(dt)
+ advanceStones(dt)
+}
+function adjustSpeed(dt){
+ speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
+}
+function flyFree(dt){
  // The terrain only adds temporary clearance. A level pass over the pines
  // returns to the same height instead of permanently raising the flight path.
  pos.y=max(1.55,pos.y-terrainLift)
@@ -899,7 +1002,7 @@ function fly(dt){
  tilt=max(-.97,min(.97,tilt+lift*dt))
  // Blend into level flight only inside the final fraction of a second
  // before the ceiling or water. Avoid a one-frame pitch reset at the limit.
- speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
+ adjustSpeed(dt)
  const room=tilt<0?pos.y-1.55:64-pos.y
  const slopeLimit=Math.sqrt(max(0,room)*2.9/speed)
  tilt=Math.sign(tilt)*min(Math.abs(tilt),slopeLimit)
@@ -919,17 +1022,6 @@ function fly(dt){
  pos.y=min(64,max(1.55,pos.y+sin(tilt)*travel))
  if((pos.y===1.55&&tilt<0)||(pos.y===64&&tilt>0))tilt=0
  tripDistance+=travel
- recenterSea()
- traceFlight()
- arrangeReefs(dt)
- const floor=1.55+clearance(pos.x,pos.z)
- terrainLift=max(0,floor-pos.y)
- pos.y+=terrainLift
- if(!pebble.visible&&pos.y<2.7&&falls.length===0){
-  low+=dt
-  if(low>=.65){pebble.visible=true;notice=t+1.3;low=0;nod=.65}
- }else if(!pebble.visible)low=0
- advanceStones(dt)
 }
 
 // pose
@@ -950,7 +1042,7 @@ let last=performance.now()
 
 // camera
 // az and el are camera offsets. The flight vector never depends on either.
-const lens={held:false,home:null,distance:1}
+const lens={held:false,home:null,distance:1,shoreAngle:0}
 const wrapAngle=a=>Math.atan2(sin(a),cos(a))
 function beginLook(){
  if(paused||pending||!flying||lens.held)return
@@ -1000,17 +1092,21 @@ function advanceLens(dt){
 function updateCamera(dt){
  advanceLens(dt)
  if(!paused&&!pending)orbit+=((keys.KeyC&&!first?1:0)-orbit)*(1-exp(-5*dt))
- const angle=yaw+az+(first?0:orbit*1.38)
+ const wantsCircle=coast.mode==='circle'&&!first?coast.sign:0
+ if(!paused&&!pending)lens.shoreAngle+=(wantsCircle-lens.shoreAngle)*(1-exp(-4.35*dt))
+ const angle=yaw+az+(first?0:orbit*1.38+lens.shoreAngle*.91)
  if(first){
   cam.position.set(pos.x-.91*sin(yaw)*cos(tilt),max(1.32,pos.y+.5+.91*sin(tilt)),pos.z-.91*cos(yaw)*cos(tilt))
   cam.rotation.set(max(-1.52,min(1.52,tilt+el)),angle,-bank*.12,'YXZ')
  }else{
-  const radius=max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance
-  const pitch=flying?tilt*(1-orbit)*cos(az):-.212
+  const radius=max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*coast.fold)
+  const pitch=flying?tilt*(1-orbit)*cos(az)-Math.abs(lens.shoreAngle)*.216:-.212
   const elevation=min(1.45,max(Math.asin(max(-.99,(1.38-pos.y)/radius)),.135-pitch-el))
   const back=radius*cos(elevation)
   cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation),pos.z+cos(angle)*back)
-  cam.position.y=max(cam.position.y,1.38+clearance(cam.position.x,cam.position.z))
+  const y=clearance(cam.position.x,cam.position.z)
+  cam.position.y=max(cam.position.y,1.38+y,1.33+groundSurface(cam.position.x,cam.position.z))
+  if(coast.fold>.1)cam.position.y=max(cam.position.y,pos.y+coast.fold*.65)
   cam.rotation.set(.135-Math.atan2(cam.position.y-pos.y,back),angle,-bank*.075,'YXZ')
  }
 }
@@ -1034,7 +1130,7 @@ function takePhoto(){
  canvas.toBlob(blob=>{
   if(!blob)return report('无法生成画面，请重试')
   const url=URL.createObjectURL(blob),a=document.createElement('a')
-  a.download='丹羽-'+Date.now()+'.png'
+  a.download='海未平-'+Date.now()+'.png'
   a.href=url
   a.click()
   setTimeout(()=>URL.revokeObjectURL(url),10000)
@@ -1048,8 +1144,8 @@ function takePhoto(){
 $('photo').onclick=takePhoto
 
 // shore
-// Each impact belongs to one patch of sea. All reefs are generated locally
-// from their initial location and stone count, so revisiting costs no save mesh.
+// Relief is made of concentric, irregular paper terraces. The geometry and
+// the collision sampler share the same radii, heights and angular wedges.
 const growRadius=24
 const reefStock=new T.MeshStandardMaterial({flatShading:true,side:T.DoubleSide,vertexColors:true,roughness:1})
 reefStock.onBeforeCompile=paperStock.onBeforeCompile
@@ -1057,50 +1153,99 @@ scene.fog=new T.Fog(0x879eab,38,245)
 const nearReefs=[]
 let nearestReef=null,goal=null,guide=false,keptDistance=0,tripDistance=0
 const metersTo=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const reefSize=n=>.86+min(13,Math.pow(n-1,.76)*1.58)
-const reefHeight=n=>1.39+min(2.75,(n-1)*.29)
-const reefName=n=>n<3?'礁石':n<5?'浅滩':n<8?'新岛':'松屿'
+function reefSize(n){
+ const m=max(1,min(n||1,256))
+ return 1.83+2.42*Math.sqrt(m-1)+1.12*Math.log2(m)+22*Math.log2(max(1,(n||1)/256))
+}
+const reefHeight=n=>1.55+1.35*(1-exp(-.14*(n-1)))+.86*(1-exp(-.023*(n-1)))
+const reefName=n=>n<3?'礁石':n<5?'浅滩':n<8?'新岛':n<20?'松屿':n<50?'青岬':n<120?'云洲':n<300?'长汀':'山海'
+const reefRadius=reef=>reef.extent||reefSize(reef.n)*1.18
+const reachOf=reef=>max(growRadius,reefRadius(reef)+13)
+const approachOf=reef=>reachOf(reef)+20
+const siteName=reef=>reef.name||reefName(reef.n)+' '+String(isles.indexOf(reef)+1).padStart(2,'0')
+const shoreAngles=32,shoreStep=2*PI/shoreAngles
+const terrace=[0,.33,.56,.78,1,1.16]
 function seeded(seed){
  let x=seed|0
  return function(){x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
 }
+function shapeCoast(reef){
+ const rand=seeded(reef.seed),rad=reefSize(reef.n),h=reefHeight(reef.n)
+ const a=rand()*6.28,b=rand()*6.28
+ reef.radii=[]
+ for(let i=0;i<shoreAngles;i++){
+  const theta=i*shoreStep
+  // A stone deposited along a coast leaves that side slightly fuller.
+  const index=Math.floor(i/4),frac=(i%4)/4
+  const local=Math.sqrt(reef.rim?.[index]||0)*(1-frac)+Math.sqrt(reef.rim?.[(index+1)%8]||0)*frac
+  const shore=.962+.073*sin(theta*3+a)+.051*sin(theta*5+b)+.047*(rand()-.5)
+  reef.radii.push(rad*shore+min(rad*.11,local*.4))
+ }
+ reef.extent=Math.max(...reef.radii)
+ reef.levels=[h,h,.91*h,.58*h,.16,-1.66]
+}
+function coastRadius(reef,angle){
+ if(!reef.radii)shapeCoast(reef)
+ const s=((angle/(2*PI))%1+1)%1*shoreAngles
+ const i=Math.floor(s)%shoreAngles,a=(s-Math.floor(s))*shoreStep
+ return sin(shoreStep)/(sin(shoreStep-a)/reef.radii[i]+sin(a)/reef.radii[(i+1)%shoreAngles])
+}
+function landY(reef,x,z){
+ const s=reef.mesh?.scale.x||1
+ const dx=x-reef.x,dz=z-reef.z,l=Math.hypot(dx,dz)
+ if(l>reefRadius(reef)*1.16*s)return -2
+ const u=l/(s*coastRadius(reef,Math.atan2(dx,dz)))
+ for(let i=1;i<terrace.length;i++){
+  if(u<=terrace[i]){
+   const w=(u-terrace[i-1])/(terrace[i]-terrace[i-1])
+   return (reef.levels[i-1]*(1-w)+reef.levels[i]*w)*s
+  }
+ }
+ return -2
+}
 function reefMesh(reef){
- const {x,z,n}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed)
- let points=[],colors=[]
+ shapeCoast(reef)
+ const {n,x,z}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
+ const points=[],colors=[]
+ reef.obstacles=[]
  function face(color,a,b,c){
   const rgb=new T.Color(color)
-  points.push(...a,...b,...c)
-  for(let j=0;j<3;j++)colors.push(rgb.r,rgb.g,rgb.b)
+  for(const p of [a,b,c]){points.push(...p);colors.push(rgb.r,rgb.g,rgb.b)}
  }
+ function pick(tints){return tints[Math.floor(rnd()*tints.length)]}
  function shell(bottom,top,tints){
   for(let i=0;i<bottom.length;i++){
-   let j=(i+1)%bottom.length
-   let tint=()=>tints[Math.floor(rnd()*tints.length)]
-   face(tint(),bottom[i],top[i],bottom[j])
-   face(tint(),bottom[j],top[i],top[j])
+   const j=(i+1)%bottom.length
+   face(pick(tints),bottom[i],top[i],bottom[j])
+   face(pick(tints),bottom[j],top[i],top[j])
   }
  }
- function shelf(cx,cz,r,y,steps,bias){
-  const base=[],low=[],high=[],cap=[]
-  for(let i=0;i<steps;i++){
-   const a=(i+.28*rnd())*2*PI/steps
-   const l=(.8+.42*rnd())*r,u=sin(a)*l,v=cos(a)*l*.79
-   const mid=.34+rnd()*.31
-   base.push([cx+u*1.34,-1.44,cz+v*1.34])
-   low.push([cx+u,.2*y+rnd()*.22,cz+v])
-   high.push([cx+u*mid,(.67+rnd()*.26)*y,cz+v*mid])
-   cap.push([cx+u*.235,(.94+.05*rnd())*y,cz+v*.235])
-  }
-  const cliff=[0x283e50,0x475e6a,0x374f60,0x22394a,0x4c6875]
-  shell(base,low,cliff)
-  shell(low,high,[0x526875,0x52626c,0x344857,0x657681,0x829098])
-  shell(high,cap,bias?[0x637b76,0x597674,0x708884,0x96a093]:[0x81929a,0xabb1b0,0x647983])
-  for(let i=0;i<steps;i++)face(bias?0x8a9b84:0xabb5b6,[cx,y,cz],cap[i],cap[(i+1)%steps])
+ function spot(angle,fraction){
+  const radius=coastRadius(reef,angle)*fraction
+  const u=radius*sin(angle),v=radius*cos(angle)
+  return [u,landY(reef,x+u,z+v),v]
  }
- shelf(0,0,rad,h,n===1?6:13,n>=4)
- for(let i=0;i<min(14,n*2);i++){
-  let a=rnd()*PI*2,l=rad*(.83+.6*rnd())
-  shelf(l*sin(a),.8*l*cos(a),(.12+rnd()*.26)*rad,h*(.19+.43*rnd()),5,false)
+ const spring=n>=5
+ const grass=spring?[0x6a857c,0x778e7c,0x829984,0x819986,0x7b9284,0x6c887d]:[0x7c9098,0x8da0a7,0x88989b,0x8297a0]
+ const layers=[grass,grass,spring?[0x627e72,0x55766e,0x6f8d7f,0x657f77,0x57766e]:[0x627782,0x859398,0x86979d],
+  [0x889292,0x627986,0x506980,0xb1b2a0,0x80959e],[0x2d4858,0x384f60,0x405566,0x486475]]
+ const rings=terrace.map((f,k)=>reef.radii.map((r,i)=>[r*f*sin(shoreStep*i),reef.levels[k],r*f*cos(shoreStep*i)]))
+ for(let k=1;k<rings.length;k++){
+  if(k===1)for(let i=0;i<shoreAngles;i++)face(pick(grass),[0,h,0],rings[k][i],rings[k][(i+1)%shoreAngles])
+  else shell(rings[k],rings[k-1],layers[k-1])
+ }
+ // Cliff blocks, with a broad flat top instead of a single high peak.
+ const shale=[0x4c6470,0x526e7a,0x405b6d,0x374f63]
+ for(let j=0;j<min(32,3+n);j++){
+  const a=rnd()*2*PI,r=coastRadius(reef,a)*(.85+.24*rnd()),q=(.08+.13*rnd())*min(rad,18)
+  const u=sin(a)*r,v=cos(a)*r,edge=[],top=[],y=.42+rnd()*min(.49*h,q)
+  for(let k=0;k<6;k++){
+   const theta=2*PI*k/6,scale=q*(.72+.38*rnd())
+   edge.push([u+sin(theta)*scale,-1.44,v+cos(theta)*scale])
+   top.push([u+sin(theta)*scale*.6,y*(.66+.3*rnd()),v+cos(theta)*scale*.57])
+  }
+  shell(edge,top,shale)
+  for(let k=0;k<6;k++)face(k%3?0x7e928f:0x93a4a8,top[k],top[(k+1)%6],[u,y,v])
  }
  // A wind-bent tree grows in folded fans, facing the prevailing east wind.
  function pine(x,y,z,s){
@@ -1134,64 +1279,339 @@ function reefMesh(reef){
    tuft(u,v,w,width)
   }
  }
- if(n>=5)pine(0,h-.08,0,min(2.27,.51+(n-5)*.324))
- if(n>=12)pine(rad*.37,h*.72,.49,1.1)
- if(n>=16)pine(-rad*.36,h*.78,-1.18,.74)
+ const trees=[[-1.1,.48,min(2.38,.56+(n-5)*.284),5],[2.42,.56,1.19,12],[2.1,.61,.73,16],[-2.43,.68,1.53,24]]
+ for(let i=0;i<min(12,Math.floor(n/26));i++)trees.push([-.72-i*.51,.54+.16*rnd(),.7+1.23*rnd(),0])
+ for(const [a,r,size,when] of trees){
+  if(n<when)continue
+  const [u,y,v]=spot(a,r)
+  pine(u,y-.08,v,size)
+  reef.obstacles.push({x:u-.38*size,z:v,h:y+2.25*size,r:1.18*size})
+  // Thin folded shadow on the ground below the tree.
+  const center=[u,y+.025,v]
+  for(let i=0;i<7;i++){
+   const rim=theta=>{
+    const X=u+size*(sin(theta)-.44)*.96,Z=v+size*(cos(theta)+.32)*.63
+    return [X,landY(reef,x+X,z+Z)+.026,Z]
+   }
+   face(0x506d62,center,rim(i*2*PI/7),rim((i+1)*2*PI/7))
+  }
+ }
+ if(n>=3){
+  const rank=min(75,3+n*2)
+  for(let i=0;i<rank;i++){
+   const a=rnd()*PI*2,[u,y,v]=spot(a,.335+.405*rnd())
+   const scale=.14+.42*rnd()
+   for(let leaf=0;leaf<4;leaf++){
+    const dx=sin(a+leaf*1.6)*scale,dz=cos(a+leaf*1.6)*scale
+    const root=[u,y-.06,v],end=[u+dx*.84,y+scale*(.55+.75*rnd()),v+dz*.84]
+    face(pick([0x44645c,0x7e9679,0x91a67c]),root,[u+dx*.35+dz*.16,y+scale*.4,v+dz*.35-dx*.16],end)
+    face(pick([0x55745b,0x879d7f,0xa8b193]),root,end,[u+dx*.35-dz*.14,y+scale*.38,v+dz*.35+dx*.14])
+   }
+  }
+ }
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  geo.computeVertexNormals()
  const mesh=new T.Mesh(geo,reefStock)
- mesh.position.set(x,0,z);mesh.rotation.y=reef.seed*.0001
+ mesh.position.set(x,0,z)
  scene.add(mesh)
  return mesh
 }
-function impact(point){
- count++
- let reef=null,best=growRadius
- for(const island of isles){
+function detachLand(reef){
+ if(!reef.mesh)return
+ scene.remove(reef.mesh)
+ reef.mesh.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
+ reef.mesh=null
+}
+function rebuildLand(reef,oldN){
+ detachLand(reef)
+ reef.mesh=reefMesh(reef)
+ if(oldN===0)reef.mesh.scale.setScalar(.035)
+ else if(oldN>0)reef.mesh.scale.setScalar(max(.88,reefSize(oldN)/reefSize(reef.n)))
+}
+function findReef(point,items=isles){
+ let found=null,best=Infinity
+ for(const island of items){
   const distance=metersTo(point,island)
-  if(distance<best){reef=island;best=distance}
+  if(distance<best&&distance<reachOf(island)){found=island;best=distance}
  }
+ return found
+}
+function impact(point,preferred=null,amount=1,source='player'){
+ let reef=preferred||findReef(point)
+ count+=amount
  if(!reef){
   reef={x:point.x,z:point.z,n:0,seed:(Math.floor(point.x*271)+Math.floor(point.z*83)+count*991)|0}
   isles.push(reef)
  }
- reef.n++
+ const was=reef.n
+ reef.n+=amount
+ if(was&&metersTo(point,reef)>.1){
+  const sector=(Math.round(Math.atan2(point.x-reef.x,point.z-reef.z)*4/PI)+8)%8
+  if(!reef.rim)reef.rim=Array(8).fill(0)
+  reef.rim[sector]+=amount
+ }
+ const onLand=was>0&&landY(reef,point.x,point.z)>max(.1,swell(point.x,point.z))
  reef.time=t
- if(reef.mesh){scene.remove(reef.mesh);reef.mesh.geometry.dispose()}
- reef.mesh=reefMesh(reef)
- reef.mesh.scale.setScalar(reef.n===1?.02:max(.5,reefSize(reef.n-1)/reefSize(reef.n)))
+ rebuildLand(reef,was)
  if(!goal||!guide)goal=reef
- splashAt(point)
- reefChanged(reef)
+ if(onLand)scatterChips(point)
+ else splashAt(point)
+ reefChanged(reef,was,amount,source)
+ return reef
 }
 function arrangeReefs(dt){
  nearReefs.length=0
  nearestReef=null
  let distance=Infinity
  for(const reef of isles){
-  const d=metersTo(pos,reef)
-  if(d<distance){nearestReef=reef;distance=d}
-  if(d>280){
-   if(reef.mesh){scene.remove(reef.mesh);reef.mesh.geometry.dispose();reef.mesh=null}
-   continue
-  }
+  const d=metersTo(pos,reef),gap=max(0,d-reefRadius(reef))
+  if(gap<distance){nearestReef=reef;distance=gap}
+  if(gap>280){detachLand(reef);continue}
   if(!reef.mesh)reef.mesh=reefMesh(reef)
   const scale=reef.mesh.scale.x
-  if(scale<1)reef.mesh.scale.setScalar(scale>.999?1:scale+(1-scale)*(1-exp(-dt*4)))
-  if(d<60)nearReefs.push(reef)
+  if(scale<1)reef.mesh.scale.setScalar(scale>.999?1:scale+(1-scale)*(1-exp(-dt*5.2)))
+  if(gap<86)nearReefs.push(reef)
  }
 }
+function groundSurface(x,z){
+ let floor=0
+ for(const reef of nearReefs)floor=max(floor,landY(reef,x,z))
+ return floor
+}
 function clearance(x,z){
- let h=0
+ let floor=0
  for(const reef of nearReefs){
-  let r=reefSize(reef.n),l=Math.hypot(reef.x-x,reef.z-z)
-  let top=reefHeight(reef.n)+(reef.n>=5?min(5.4,1.2+(reef.n-5)*.78):0)
-  let q=min(1,max(0,(l-r*.25)/(6+r*1.2+top)))
-  h=max(h,top*(1-q*q*(3-2*q))*reef.mesh.scale.x)
+  if(!reef.mesh)continue
+  const s=reef.mesh.scale.x,dx=x-reef.x,dz=z-reef.z
+  const d=Math.hypot(dx,dz)
+  if(d>reefRadius(reef)*s+9)continue
+  const shore=coastRadius(reef,Math.atan2(dx,dz))*s
+  const u=max(0,min(1,(d-shore*.5)/(shore*.56+4.6)))
+  // Cushion the shoreline, but only lift over a tree when actually near it.
+  floor=max(floor,landY(reef,x,z),reefHeight(reef.n)*s*(1-u*u*(3-2*u)))
+  for(const o of reef.obstacles){
+   const gap=Math.hypot(dx-o.x*s,dz-o.z*s)
+   const w=min(1,max(0,(gap-o.r*s*.76)/(o.r*s+5.2)))
+   floor=max(floor,o.h*s*(1-w*w*(3-2*w)))
+  }
  }
- return h
+ return floor
+}
+
+// coast
+// The landing glide, rest and takeoff are distinct from pausing. Time keeps
+// moving on land, but the camera cannot move the player away from a perch.
+const coast={mode:'free',reef:null,elapsed:0,duration:0,fold:0,turn:0,
+ radius:0,bearing:0,cruise:16,rested:0,boost:0,entry:V(),startYaw:0,startTilt:0}
+const cargo={held:false,cooldown:0}
+const smooth=u=>u*u*(3-2*u)
+const settled=()=>coast.mode==='rest'
+const boundToCoast=()=>coast.mode!=='free'
+const groundMode=()=>['approach','rest','leave'].includes(coast.mode)
+const circleRadius=reef=>max(13,reefRadius(reef)+7.5)
+function localReef(){
+ if(coast.reef)return coast.reef
+ if(guide&&goal&&metersTo(pos,goal)<=approachOf(goal))return goal
+ return nearestReef&&metersTo(pos,nearestReef)<=approachOf(nearestReef)?nearestReef:null
+}
+function shorelineSupply(){
+ if(coast.reef)return coast.reef
+ const target=localReef()
+ return target&&metersTo(pos,target)<=reachOf(target)+3?target:null
+}
+function freeCoast(){
+ coast.reef=null;coast.mode='free'
+ coast.rested=0;coast.turn=0
+ terrainLift=max(0,pos.y-64);speed=max(5,speed)
+ homeLook()
+}
+function assignCoast(mode,reef){
+ if(!boundToCoast())coast.cruise=speed
+ coast.mode=mode;coast.reef=reef;coast.elapsed=0
+ coast.entry.copy(pos)
+ coast.startYaw=yaw;coast.startTilt=tilt
+ coast.turn=bank
+ rollInput=0;rollVelocity=0;terrainLift=0
+ if(!lens.held)homeLook()
+}
+function perchY(reef){return (reef.mesh?.scale.x||1)*reefHeight(reef.n)+.54}
+function landOrFly(){
+ if(!flying||pending||paused)return
+ if(settled()||coast.mode==='approach')return riseFromLand()
+ if(coast.mode==='leave')return
+ const reef=localReef()
+ if(!reef)return showLine(isles.length?'靠近岛岸后再栖息　·　G 寻礁':'先投一石，给自己一处落脚的地方',2.6)
+ assignCoast('approach',reef)
+ coast.duration=min(3.85,max(1.08,.62+Math.hypot(metersTo(pos,reef),pos.y-perchY(reef))/21))
+ coast.startSpeed=speed
+ cargo.held=false
+ keys.Space=false
+ coast.rested=0
+ if(!guide)goal=reef
+ $('line').classList.remove('show')
+}
+function riseFromLand(){
+ const reef=coast.reef
+ assignCoast('leave',reef)
+ coast.duration=1.18
+ coast.rested=0
+ keys.Space=false;cargo.held=false
+}
+function circleIsland(){
+ if(!flying||pending||paused)return
+ if(coast.mode==='circle'){freeCoast();showLine('离开环飞',1.4);return}
+ if(groundMode()&&!settled())return
+ const reef=localReef()
+ if(!reef)return showLine('靠近岛岸后可环飞',2.2)
+ const start=settled()
+ assignCoast('circle',reef)
+ coast.duration=start?1.65:1.35
+ coast.radius=metersTo(pos,reef)
+ coast.bearing=coast.radius<1?yaw+PI:Math.atan2(pos.x-reef.x,pos.z-reef.z)
+ const across=sin(coast.bearing-yaw)
+ coast.sign=across<0?-1:1
+ coast.targetHeight=reefHeight(reef.n)+5.8
+ speed=start?min(15,coast.cruise):speed
+ if(!guide)goal=reef
+ showLine(isTouch()?'按住投石连续扩建，轻触「离开」结束环飞':'按住空格连续扩建　·　Q 离开环飞',3.2)
+}
+function guidedFlight(dt){
+ const c=coast,reef=c.reef
+ c.elapsed+=dt
+ const u=min(1,c.elapsed/c.duration),ease=smooth(u),brake=1-(1-u)*(1-u)
+ const x0=pos.x,z0=pos.z
+ let targetBank=0
+ if(c.mode==='circle'){
+  const target=circleRadius(reef)
+  if(u<1)c.radius=metersTo(c.entry,reef)*(1-ease)+target*ease
+  else c.radius+=(target-c.radius)*(1-exp(-2.4*dt))
+  const rate=c.sign*min(1.18,speed/max(9,c.radius))
+  c.bearing=wrapAngle(c.bearing+dt*rate*(.4+.6*ease))
+  const cx=reef.x+sin(c.bearing)*c.radius,cz=reef.z+cos(c.bearing)*c.radius
+  pos.x=cx;pos.z=cz
+  pos.y=max(c.entry.y*(1-ease)+c.targetHeight*ease+.44*sin(t*1.12)*ease,
+    (1.55+clearance(cx,cz))*min(1,.25+2*u))
+  const tangent=c.bearing-c.sign*PI*.5
+  yaw+=wrapAngle(tangent-yaw)*(1-exp(-(3.3+6*ease)*dt))
+  tilt=c.startTilt*(1-ease)
+  targetBank=-rate*.51
+  c.cruise=speed
+ }else if(c.mode==='approach'){
+  const dx=reef.x-c.entry.x,dz=reef.z-c.entry.z
+  const target=Math.hypot(dx,dz)>.6?Math.atan2(-dx,-dz):c.startYaw
+  yaw=c.startYaw+wrapAngle(target-c.startYaw)*smooth(min(1,u*2.5))
+  pos.x=c.entry.x+dx*brake
+  pos.z=c.entry.z+dz*brake
+  const floor=perchY(reef)
+  const flight=c.entry.y*(1-ease)+floor*ease+sin(PI*u)*1.15
+  const blend=smooth(min(1,max(0,(u-.53)/.47)))
+  pos.y=max(flight,(clearance(pos.x,pos.z)+1.45)*(1-blend)+floor*blend)
+  speed=c.startSpeed*(1-u)
+  tilt=c.startTilt*(1-ease)-.19*sin(PI*2*u)
+  if(u>=1){
+   c.mode='rest';c.elapsed=c.rested=0;speed=0
+   pos.set(reef.x,floor,reef.z)
+   tilt=0
+   saveSea()
+  }
+ }else if(c.mode==='rest'){
+  pos.set(reef.x,perchY(reef),reef.z)
+  speed=0;tilt=0
+  c.rested+=dt
+  if(c.rested>=3&&c.rested-dt<3){
+   c.boost=3
+   showLine('蓄势已足　·　下三投各多一石',3.2)
+   saveSea()
+  }
+ }else if(c.mode==='leave'){
+  const d=max(9,c.cruise*.72)*u*u
+  pos.x=c.entry.x-sin(yaw)*d;pos.z=c.entry.z-cos(yaw)*d
+  const climb=c.entry.y+(max(c.entry.y+3.2,reefHeight(reef.n)+5)-c.entry.y)*ease
+  pos.y=max(climb,(1.55+clearance(pos.x,pos.z))*smooth(min(1,u*3)))
+  speed=c.cruise*smooth(u)
+  tilt=.32*sin(PI*u)
+  if(u>=1)freeCoast()
+ }
+ bank+=(targetBank-bank)*(1-exp(-dt*6.5))
+ tailBank+=(bank-tailBank)*(1-exp(-8*dt))
+ posePitch+=(tilt-posePitch)*(1-exp(-13*dt))
+ rollInput=0
+ tripDistance+=Math.hypot(pos.x-x0,pos.z-z0)
+}
+function updatePerch(dt){
+ const slow=coast.mode==='approach'?smooth(min(1,max(0,(coast.elapsed/coast.duration-.68)/.32))):0
+ const target=settled()?1:slow
+ coast.fold+=(target-coast.fold)*(1-exp(-dt*(target>coast.fold?6:10)))
+ if(coast.fold<.0005&&target===0)coast.fold=0
+}
+function refill(dt){
+ 
+ const bank=shorelineSupply()
+ const nearSea=pos.y<2.85
+ if(!pebble.visible&&(bank||nearSea)){
+  const wait=settled()?.42:nearSea?.65:1.22
+  low+=dt/wait
+  if(low>=1){pebble.visible=true;notice=t+1.3;low=0;nod=.65}
+ }else low=0
+ if((keys.Space||cargo.held)&&pebble.visible&&t>=cargo.cooldown&&!groundMode())drop()
+}
+function coastHud(){
+ const reef=localReef(),active=!!reef
+ const c=coast
+ const free=c.mode==='free'
+ $('closeToLand').hidden=!active
+ $('landButton').hidden=!active||c.mode==='leave'
+ $('orbitButton').hidden=!active||groundMode()&&!settled()
+ document.body.classList.toggle('resting',settled())
+ if(!active)return
+ const circle=c.mode==='circle'
+ const f=settled()?'起飞':c.mode==='approach'?'取消':'栖息'
+ const q=circle?'离开':'绕岛'
+ const line=settled()?(c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'):c.mode==='approach'?'收翼':c.mode==='leave'?'展翅':circle?'环飞':''
+ const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
+ label('landButton',f)
+ label('orbitButton',q)
+ label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
+ const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　　 Q '+q)
+ label('landActions',caption)
+ if(free&&t<hintUntil)hintUntil=t
+}
+$('landButton').onclick=landOrFly
+$('orbitButton').onclick=circleIsland
+
+function restPose(){
+ const q=coast.fold
+ feet.visible=q>.08&&!first
+ feet.scale.y=.32+.68*q
+ perchShade.visible=q>.8&&settled()&&!first
+ perchShade.material.opacity=.28*q
+ for(const w of wings){
+  const {wing,tip,s}=w
+  wing.scale.set(1-.525*q,1-.51*q,1-.675*q)
+  wing.rotation.order='YXZ'
+  wing.rotation.y=-s*1.236*q
+  if(q>0){
+   wing.rotation.z=wing.rotation.z*(1-q)-s*.186*q
+   tip.rotation.z=tip.rotation.z*(1-q)-s*.055*q
+   tip.rotation.y=tip.rotation.y*(1-q)-s*.39*q
+   tip.rotation.x*=(1-q)
+   flexWings(w,beat,0,wingLoad*(1-q),beat,t)
+  }
+ }
+ if(q<=0)return
+ body.position.y=body.position.y*(1-q)+q*.009*sin(t*2.4)
+ body.rotation.x=body.rotation.x*(1-q)+q*(.085+.015*sin(t*1.88))
+ body.rotation.z*=1-q
+ body.rotation.y*=1-q
+ head.rotation.x=head.rotation.x*(1-q)+q*(-.09-.15*Math.pow(max(0,sin(t*.96)),5))
+ head.rotation.y=head.rotation.y*(1-q)+q*(.27*sin(t*.74)+.15*cos(t*1.25))
+ head.rotation.z*=1-q
+ for(const {tail,s} of tails){
+  tail.rotation.y=tail.rotation.y*(1-q)-q*.12*s
+  tail.rotation.x=tail.rotation.x*(1-q)-.09*q
+ }
 }
 
 // water
@@ -1277,15 +1697,77 @@ function castStone(origin,v){
  }
  return end
 }
-function releaseStone(){
- const o=rock(scene,.218,0xaba698)
- pebble.getWorldPosition(o.position)
- const v=V(),left=castStone(o.position,v)
- falls.push({o,v,left})
+function scatterChips(point){
+ for(let i=0;i<19;i++){
+  const a=2*PI*i/19,f=.72+Math.random()*2.7
+  sprayBit(point.x,point.y+.19,point.z,f*sin(a),1+Math.random()*3,f*cos(a),.025+.047*Math.random(),.26+Math.random()*.34)
+ }
+}
+function stoneTarget(from,land){
+ // A player above an island can always add to its coast, even at the
+ // altitude ceiling. In open water the original forward throw is unchanged.
+ if(coast.mode==='circle')return coast.reef
+ if(guide&&goal&&metersTo(from,goal)<reachOf(goal))return goal
+ const here=findReef(from,nearReefs)
+ if(here)return here
+ if(guide&&goal&&metersTo(land,goal)<reachOf(goal))return goal
+ return findReef(land)
+}
+function shotPlan(origin,v,selected=null,offset=0){
+ let seconds=castStone(origin,v)
+ const projected=origin.clone().addScaledVector(v,seconds)
+ projected.y-=7*seconds*seconds
+ const reef=selected||stoneTarget(origin,projected)
+ if(!reef)return {seconds,reef,point:projected}
+ const dx=origin.x-reef.x,dz=origin.z-reef.z,range=Math.hypot(dx,dz)
+ const above=range<reefSize(reef.n)*.73
+ const a=(above?yaw+PI:Math.atan2(dx,dz))+offset
+ const fraction=above?.68:.9
+ const r=coastRadius(reef,a)*fraction
+ const target=V(reef.x+r*sin(a),0,reef.z+r*cos(a))
+ const dist=metersTo(origin,target)
+ target.y=max(.06,landY(reef,target.x,target.z))
+ // Resolve a short ballistic arc to the near shore, not through the hill.
+ seconds=max(.4,dist/36,(1.4+Math.sqrt(1.96+28*max(0,origin.y-target.y)))/14)
+ v.copy(target).sub(origin).divideScalar(seconds)
+ v.y+=7*seconds
+ function clear(s){
+  const x=origin.x+v.x*s,z=origin.z+v.z*s
+  return origin.y+s*(v.y-7*s)>max(0,landY(reef,x,z),swell(x,z,t+s))
+ }
+ let lo=0
+ const samples=max(10,Math.ceil(dist*1.4))
+ for(let i=1;i<=samples;i++){
+  let hi=i/samples*seconds
+  if(!clear(hi)){
+   for(let k=0;k<9;k++){
+    const middle=(lo+hi)*.5
+    if(clear(middle))lo=middle
+    else hi=middle
+   }
+   seconds=hi
+   break
+  }
+  lo=hi
+ }
+ target.copy(origin).addScaledVector(v,seconds)
+ target.y-=7*seconds*seconds
+ return {seconds,reef,point:target}
+}
+function tossFrom(origin,amount,preferred=null,source='player',offset=0){
+ const o=rock(scene,.211+.039*(Math.sqrt(amount)-1),amount>1?0xdfb45c:0xaba698)
+ o.position.copy(origin)
+ const v=V()
+ const {seconds,reef}=shotPlan(o.position,v,preferred,offset)
+ falls.push({o,v,left:seconds,reef,amount,source})
+}
+function releaseStone(amount=1){
+ const point=pebble.getWorldPosition(V())
+ tossFrom(point,amount)
 }
 function advanceStones(dt){
  for(let i=falls.length-1;i>=0;i--){
-  const {o,v,left}=falls[i]
+  const {o,v,left,reef,amount,source}=falls[i]
   const p=o.position,step=min(left,dt)
   p.addScaledVector(v,step)
   p.y-=7*step*step
@@ -1293,7 +1775,7 @@ function advanceStones(dt){
   o.rotation.x+=step*6
   falls[i].left-=step
   if(left<=dt){
-   impact(p)
+   impact(p,reef,amount,source)
    scene.remove(o);o.geometry.dispose();o.material.dispose()
    falls.splice(i,1)
   }
@@ -1322,7 +1804,12 @@ function readVoyage(raw){
    if(cells.has(key))return null
    cells.set(key,true)
   }
-  return {version:1,reefs:v.reefs,last:v.last,distance:v.distance}
+  const rim={}
+  for(const [key,row] of Object.entries(v.rim||{})){
+   if(!/^\d+$/.test(key)||+key>=v.reefs.length||!Array.isArray(row)||row.length!==8||!row.every(k=>Number.isInteger(k)&&k>=0&&k<=1e8))return null
+   rim[key]=row
+  }
+  return {version:1,reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -1334,7 +1821,7 @@ function loadSea(){
 }
 function voyageText(){
  return JSON.stringify({
-  version:1,reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:1,boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -1356,13 +1843,14 @@ function saveSea(){
 function restoreSea(){
  if(!saved)return
  for(const [x,z,n,seed] of saved.reefs){
-  isles.push({x,z,n,seed,time:-10});count+=n
+  isles.push({x,z,n,seed,time:-10,rim:saved.rim[isles.length]});count+=n
  }
  keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
  goal=isles[saved.last]||isles[isles.length-1]
  guide=false
  // Approach the most recent reef from open water, with room to see it.
- pos.set(goal.x,10,goal.z+85)
+ coast.boost=saved.boost
+ pos.set(goal.x,10,goal.z+max(85,reefSize(goal.n)+60))
  yaw=tilt=0
  arrangeReefs(0)
  saved=null
@@ -1373,13 +1861,13 @@ function showLine(text,duration=3.4){
  lineEnd=t+duration
 }
 let lineEnd=0
-function reefChanged(reef){
- if(count===1)showLine(isTouch()?'第一颗石落入东海　·　轻触「寻礁」':'第一颗石落入东海　·　按 G 寻回',5)
- else if(reef.n===3)showLine('积石成滩　·　再投两石，静候新芽',4)
- else if(reef.n===5)showLine('海上，第一抹青',4)
- else if(reef.n===8)showLine('松立潮间',4)
+function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
+ if(count===1)showLine(isTouch()?'第一处礁石　·　靠近后轻触「栖息」':'第一处礁石　·　F 栖息　 Q 绕岛　 G 寻回',5)
+ else if(was<3&&reef.n>=3)showLine('积石成滩　·　择一处栖息',3.2)
+ else if(was<5&&reef.n>=5)showLine('海上，第一抹青',4)
+ else if(was<8&&reef.n>=8)showLine('松立潮间',4)
  else if(reef.n===2)showLine('礁石渐长　·　再投一石成滩')
- else if(reef.n>2)showLine(reefName(reef.n)+'　·　'+reef.n+' 石',1.8)
+ else if(amount>1)showLine('岸线延伸　·　+'+amount+' 石',1.3)
  saveSea()
 }
 function toggleGuide(){
@@ -1387,7 +1875,7 @@ function toggleGuide(){
  if(!goal){showLine(isTouch()?'轻触「投石」，投下第一颗石':'先按空格，投下一颗石');return}
  guide=!guide
  $('guideBtn').textContent=guide?'收起航标':'寻礁'
- if(guide)showLine('循白菱返航　·　落在礁石周围 24 米内可筑岛',4.4)
+ if(guide)showLine('循白菱返航　·　靠近岛岸后可在任意高度补石',4.4)
  else showLine('已收起航标',1.6)
 }
 // Predict a drop with the same muzzle height, lift and horizontal speed as flight.
@@ -1396,15 +1884,11 @@ function inRange(){
  if(!pebble.visible||!goal)return false
  pebble.getWorldPosition(forecast)
  const seconds=castStone(forecast,launchVelocity)
- forecast.addScaledVector(launchVelocity,seconds)
- const distance=metersTo(goal,forecast)
- if(distance>=growRadius)return false
- // Overlapping target circles award a stone to the closest reef.
- for(const reef of isles)if(reef!==goal&&metersTo(reef,forecast)<distance)return false
- return true
+ projected.copy(forecast).addScaledVector(launchVelocity,seconds)
+ return stoneTarget(forecast,projected)===goal
 }
 function plotGoal(){
- const hidden=!flying||paused||pending||!goal||!guide||lens.held||!!lens.home
+ const hidden=!flying||paused||pending||!goal||!guide||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
  beacon.hidden=hidden
  if(hidden)return
  const d=metersTo(pos,goal)
@@ -1432,17 +1916,18 @@ function plotGoal(){
  if($('range').textContent!==info)$('range').textContent=info
 }
 function hud(){
+ coastHud()
  plotGoal()
  if(t>lineEnd)$('line').classList.remove('show')
- const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low/.65)+'%':'贴海衔石'))
+ const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low)+'%':'贴海或近岸'))
  function label(id,value){
   const node=$(id)
   if(node.textContent!==value)node.textContent=value
  }
- label('carry',status)
+ label('carry',status+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已投 '+count+' 石')
  label('height',String(Math.round(pos.y)))
- label('velocity',String(Math.round(speed)))
+ label('velocity',String(Math.round(coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
  $('guideBtn').hidden=!goal||!flying
@@ -1637,8 +2122,8 @@ function fitChart(all){
  }
  const selected=chartView.chosen
  if(selected){
-  x0=min(x0,selected.x-growRadius);x1=max(x1,selected.x+growRadius)
-  z0=min(z0,selected.z-growRadius);z1=max(z1,selected.z+growRadius)
+  x0=min(x0,selected.x-reachOf(selected));x1=max(x1,selected.x+reachOf(selected))
+  z0=min(z0,selected.z-reachOf(selected));z1=max(z1,selected.z+reachOf(selected))
  }
  chartView.x=(x0+x1)/2;chartView.z=(z0+z1)/2
  chartView.scale=max(.000001,min((chartEl.clientWidth-94)/max(100,x1-x0),(chartEl.clientHeight-94)/max(83,z1-z0)))
@@ -1662,7 +2147,7 @@ function drawChart(){
  if(chosen){
   const cx=X(chosen.x),cz=Z(chosen.z)
   track.push(`<path d="M${x} ${z}L${cx} ${cz}" stroke="#ffebba" stroke-opacity=".55" stroke-dasharray="6 5"/>
-  <circle cx="${cx}" cy="${cz}" r="${max(11,scale*growRadius)}" fill="#fcedbc09" stroke="#ecd8a7" stroke-dasharray="3 4" stroke-opacity=".65"/>`)
+  <circle cx="${cx}" cy="${cz}" r="${max(11,scale*reachOf(chosen))}" fill="#fcedbc09" stroke="#ecd8a7" stroke-dasharray="3 4" stroke-opacity=".65"/>`)
  }
  chartView.visible=[]
  for(let i=0;i<isles.length;i++){
@@ -1686,8 +2171,8 @@ function drawChart(){
  $('previous').hidden=$('next').hidden=isles.length<2
  if(chosen){
   const n=chosen.n
-  const progress=n<3?'再投 '+(3-n)+' 石成滩':n<5?'再投 '+(5-n)+' 石生芽':n<8?'再投 '+(8-n)+' 石成松':'松已成荫'
-  $('siteTitle').textContent=reefName(n)+' '+String(isles.indexOf(chosen)+1).padStart(2,'0')+'　·　'+distanceText(metersTo(chosen,pos))
+  const progress=n<3?'再投 '+(3-n)+' 石成滩':n<5?'再投 '+(5-n)+' 石生芽':n<8?'再投 '+(8-n)+' 石成松':'岛宽约 '+Math.round(reefSize(n)*2)+' 米'
+  $('siteTitle').textContent=siteName(chosen)+'　·　'+distanceText(metersTo(chosen,pos))
   $('siteText').textContent='已投 '+n+' 石　·　'+progress
   $('mark').textContent=chosen===goal&&guide?'收起航标':'设为航标'
  }else{
@@ -1788,7 +2273,7 @@ function syncArchive(){
 function inspectVoyage(data){
  if(!data){
   syncArchive()
-  archiveState.textContent='无法读取，请选择丹羽导出的 JSON 备份'
+  archiveState.textContent='无法读取，请选择游戏导出的 JSON 备份'
   return
  }
  candidate=data
@@ -1802,7 +2287,7 @@ $('exportSea').onclick=()=>{
  if(!isles.length)return
  const blob=new Blob([voyageText()],{type:'application/json'})
  const a=document.createElement('a'),url=URL.createObjectURL(blob)
- a.href=url;a.download='丹羽-东海-'+count+'石-'+Date.now()+'.json'
+ a.href=url;a.download='海未平-东海-'+count+'石-'+Date.now()+'.json'
  a.click()
  setTimeout(()=>URL.revokeObjectURL(url),10000)
  archiveState.textContent='已生成备份，含 '+count+' 石'
@@ -1913,7 +2398,7 @@ function recenterSea(){
  if(Math.abs(pos.x)<1900&&Math.abs(pos.z)<1900)return
  const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
  const shift=p=>{p.x-=x;p.z-=z}
- shift(pos);shift(cam.position)
+ shift(pos);shift(cam.position);shift(coast.entry)
  for(const b of bits)shift(b)
  for(const f of falls)shift(f.o.position)
  for(const v of logPath)shift(v)
@@ -1982,13 +2467,13 @@ function frame(now){
  if(flying)sampleWake()
  // Lift the outer feathers above the crests during the skim.
  const skim=max(0,min(1,(4-pos.y)/2.4))
- let boost=keys.KeyW
+ let boost=keys.KeyW&&!groundMode()
  let urge=max(boost?1:0,min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
  effort+=(urge-effort)*(1-exp(-5*dt))
  sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
  wingLoad+=(effort-wingLoad)*(1-exp(-9*dt));beat+=dt*(5.65+wingLoad*2.84)
  let phase=beat-.21*cos(beat),stroke=sin(phase),recovery=max(0,cos(phase))
- if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad,phase,az,uniforms.air.value.y)
+ if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
  rig.rotation.y=yaw
  body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*sin(t*1.7),'XZY')
  body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)
@@ -2002,13 +2487,14 @@ function frame(now){
   tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
   tip.rotation.y=-s*(.49*sweep+.19*effort*recovery)
   tip.rotation.x=.15*effort*cos(phase-.5)
-  flexWings(w,phase,sweep,wingLoad,beat,t)
+  if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
  }
  for(let {s,tail} of tails){
   tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)
   tail.rotation.z=s*.025-.14*(bank-tailBank);tail.rotation.y=tailBank*.31+s*(.135*sweep-.049*sin(t*1.35)-.13*Math.abs(bank))
  }
 
+ restPose()
  leaveTrails()
  updateCamera(dt)
  if(flying)hud()

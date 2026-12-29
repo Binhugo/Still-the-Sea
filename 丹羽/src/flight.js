@@ -1,6 +1,26 @@
 const clamp=x=>min(1,max(-1,x)),pos=rig.position
 let terrainLift=0
 function fly(dt){
+ if(boundToCoast()){
+  if(coast.mode==='circle')adjustSpeed(dt)
+  guidedFlight(dt)
+ }else flyFree(dt)
+ recenterSea()
+ traceFlight()
+ arrangeReefs(dt)
+ if(!boundToCoast()){
+  const floor=1.55+clearance(pos.x,pos.z)
+  terrainLift=max(0,floor-pos.y)
+  pos.y+=terrainLift
+ }
+ updatePerch(dt)
+ refill(dt)
+ advanceStones(dt)
+}
+function adjustSpeed(dt){
+ speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
+}
+function flyFree(dt){
  // The terrain only adds temporary clearance. A level pass over the pines
  // returns to the same height instead of permanently raising the flight path.
  pos.y=max(1.55,pos.y-terrainLift)
@@ -13,7 +33,7 @@ function fly(dt){
  tilt=max(-.97,min(.97,tilt+lift*dt))
  // Blend into level flight only inside the final fraction of a second
  // before the ceiling or water. Avoid a one-frame pitch reset at the limit.
- speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
+ adjustSpeed(dt)
  const room=tilt<0?pos.y-1.55:64-pos.y
  const slopeLimit=Math.sqrt(max(0,room)*2.9/speed)
  tilt=Math.sign(tilt)*min(Math.abs(tilt),slopeLimit)
@@ -33,15 +53,4 @@ function fly(dt){
  pos.y=min(64,max(1.55,pos.y+sin(tilt)*travel))
  if((pos.y===1.55&&tilt<0)||(pos.y===64&&tilt>0))tilt=0
  tripDistance+=travel
- recenterSea()
- traceFlight()
- arrangeReefs(dt)
- const floor=1.55+clearance(pos.x,pos.z)
- terrainLift=max(0,floor-pos.y)
- pos.y+=terrainLift
- if(!pebble.visible&&pos.y<2.7&&falls.length===0){
-  low+=dt
-  if(low>=.65){pebble.visible=true;notice=t+1.3;low=0;nod=.65}
- }else if(!pebble.visible)low=0
- advanceStones(dt)
 }

@@ -18,8 +18,8 @@ function fitChart(all){
  }
  const selected=chartView.chosen
  if(selected){
-  x0=min(x0,selected.x-growRadius);x1=max(x1,selected.x+growRadius)
-  z0=min(z0,selected.z-growRadius);z1=max(z1,selected.z+growRadius)
+  x0=min(x0,selected.x-reachOf(selected));x1=max(x1,selected.x+reachOf(selected))
+  z0=min(z0,selected.z-reachOf(selected));z1=max(z1,selected.z+reachOf(selected))
  }
  chartView.x=(x0+x1)/2;chartView.z=(z0+z1)/2
  chartView.scale=max(.000001,min((chartEl.clientWidth-94)/max(100,x1-x0),(chartEl.clientHeight-94)/max(83,z1-z0)))
@@ -43,7 +43,7 @@ function drawChart(){
  if(chosen){
   const cx=X(chosen.x),cz=Z(chosen.z)
   track.push(`<path d="M${x} ${z}L${cx} ${cz}" stroke="#ffebba" stroke-opacity=".55" stroke-dasharray="6 5"/>
-  <circle cx="${cx}" cy="${cz}" r="${max(11,scale*growRadius)}" fill="#fcedbc09" stroke="#ecd8a7" stroke-dasharray="3 4" stroke-opacity=".65"/>`)
+  <circle cx="${cx}" cy="${cz}" r="${max(11,scale*reachOf(chosen))}" fill="#fcedbc09" stroke="#ecd8a7" stroke-dasharray="3 4" stroke-opacity=".65"/>`)
  }
  chartView.visible=[]
  for(let i=0;i<isles.length;i++){
@@ -67,8 +67,8 @@ function drawChart(){
  $('previous').hidden=$('next').hidden=isles.length<2
  if(chosen){
   const n=chosen.n
-  const progress=n<3?'再投 '+(3-n)+' 石成滩':n<5?'再投 '+(5-n)+' 石生芽':n<8?'再投 '+(8-n)+' 石成松':'松已成荫'
-  $('siteTitle').textContent=reefName(n)+' '+String(isles.indexOf(chosen)+1).padStart(2,'0')+'　·　'+distanceText(metersTo(chosen,pos))
+  const progress=n<3?'再投 '+(3-n)+' 石成滩':n<5?'再投 '+(5-n)+' 石生芽':n<8?'再投 '+(8-n)+' 石成松':'岛宽约 '+Math.round(reefSize(n)*2)+' 米'
+  $('siteTitle').textContent=siteName(chosen)+'　·　'+distanceText(metersTo(chosen,pos))
   $('siteText').textContent='已投 '+n+' 石　·　'+progress
   $('mark').textContent=chosen===goal&&guide?'收起航标':'设为航标'
  }else{

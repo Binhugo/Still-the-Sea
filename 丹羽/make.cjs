@@ -1,9 +1,9 @@
 // The editable source is src/ + bird.js. Build locally, without network access.
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm')
 function read(name){return fs.readFileSync(path.join(__dirname,name),'utf8').replace(/^\uFEFF/,'')}
-const sections=['world','model','game','input','flight','pose','camera','shore','water','voyage','weather','air','chart','archive','trails','frame']
+const sections=['world','model','game','input','flight','pose','camera','shore','coast','water','voyage','weather','air','chart','archive','trails','frame']
 const code=sections.map(name=>'// '+name+'\n'+read('src/'+name+'.js')).join('\n').replace('// @bird',()=>read('bird.js'))
-new vm.Script(code,{filename:'丹羽.js'})
+new vm.Script(code,{filename:'海未平.js'})
 const tag='<script src="../three.min.js"></script>'
 const doc=read('src/page.html').replace('/* @styles */',()=>read('src/style.css'))+'\n'+tag+'\n<script>\n'+code+'\n</script></html>\n'
 fs.writeFileSync(path.join(__dirname,'index.html'),doc)

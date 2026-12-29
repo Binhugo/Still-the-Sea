@@ -1,0 +1,212 @@
+// The landing glide, rest and takeoff are distinct from pausing. Time keeps
+// moving on land, but the camera cannot move the player away from a perch.
+const coast={mode:'free',reef:null,elapsed:0,duration:0,fold:0,turn:0,
+ radius:0,bearing:0,cruise:16,rested:0,boost:0,entry:V(),startYaw:0,startTilt:0}
+const cargo={held:false,cooldown:0}
+const smooth=u=>u*u*(3-2*u)
+const settled=()=>coast.mode==='rest'
+const boundToCoast=()=>coast.mode!=='free'
+const groundMode=()=>['approach','rest','leave'].includes(coast.mode)
+const circleRadius=reef=>max(13,reefRadius(reef)+7.5)
+function localReef(){
+ if(coast.reef)return coast.reef
+ if(guide&&goal&&metersTo(pos,goal)<=approachOf(goal))return goal
+ return nearestReef&&metersTo(pos,nearestReef)<=approachOf(nearestReef)?nearestReef:null
+}
+function shorelineSupply(){
+ if(coast.reef)return coast.reef
+ const target=localReef()
+ return target&&metersTo(pos,target)<=reachOf(target)+3?target:null
+}
+function freeCoast(){
+ coast.reef=null;coast.mode='free'
+ coast.rested=0;coast.turn=0
+ terrainLift=max(0,pos.y-64);speed=max(5,speed)
+ homeLook()
+}
+function assignCoast(mode,reef){
+ if(!boundToCoast())coast.cruise=speed
+ coast.mode=mode;coast.reef=reef;coast.elapsed=0
+ coast.entry.copy(pos)
+ coast.startYaw=yaw;coast.startTilt=tilt
+ coast.turn=bank
+ rollInput=0;rollVelocity=0;terrainLift=0
+ if(!lens.held)homeLook()
+}
+function perchY(reef){return (reef.mesh?.scale.x||1)*reefHeight(reef.n)+.54}
+function landOrFly(){
+ if(!flying||pending||paused)return
+ if(settled()||coast.mode==='approach')return riseFromLand()
+ if(coast.mode==='leave')return
+ const reef=localReef()
+ if(!reef)return showLine(isles.length?'靠近岛岸后再栖息　·　G 寻礁':'先投一石，给自己一处落脚的地方',2.6)
+ assignCoast('approach',reef)
+ coast.duration=min(3.85,max(1.08,.62+Math.hypot(metersTo(pos,reef),pos.y-perchY(reef))/21))
+ coast.startSpeed=speed
+ cargo.held=false
+ keys.Space=false
+ coast.rested=0
+ if(!guide)goal=reef
+ $('line').classList.remove('show')
+}
+function riseFromLand(){
+ const reef=coast.reef
+ assignCoast('leave',reef)
+ coast.duration=1.18
+ coast.rested=0
+ keys.Space=false;cargo.held=false
+}
+function circleIsland(){
+ if(!flying||pending||paused)return
+ if(coast.mode==='circle'){freeCoast();showLine('离开环飞',1.4);return}
+ if(groundMode()&&!settled())return
+ const reef=localReef()
+ if(!reef)return showLine('靠近岛岸后可环飞',2.2)
+ const start=settled()
+ assignCoast('circle',reef)
+ coast.duration=start?1.65:1.35
+ coast.radius=metersTo(pos,reef)
+ coast.bearing=coast.radius<1?yaw+PI:Math.atan2(pos.x-reef.x,pos.z-reef.z)
+ const across=sin(coast.bearing-yaw)
+ coast.sign=across<0?-1:1
+ coast.targetHeight=reefHeight(reef.n)+5.8
+ speed=start?min(15,coast.cruise):speed
+ if(!guide)goal=reef
+ showLine(isTouch()?'按住投石连续扩建，轻触「离开」结束环飞':'按住空格连续扩建　·　Q 离开环飞',3.2)
+}
+function guidedFlight(dt){
+ const c=coast,reef=c.reef
+ c.elapsed+=dt
+ const u=min(1,c.elapsed/c.duration),ease=smooth(u),brake=1-(1-u)*(1-u)
+ const x0=pos.x,z0=pos.z
+ let targetBank=0
+ if(c.mode==='circle'){
+  const target=circleRadius(reef)
+  if(u<1)c.radius=metersTo(c.entry,reef)*(1-ease)+target*ease
+  else c.radius+=(target-c.radius)*(1-exp(-2.4*dt))
+  const rate=c.sign*min(1.18,speed/max(9,c.radius))
+  c.bearing=wrapAngle(c.bearing+dt*rate*(.4+.6*ease))
+  const cx=reef.x+sin(c.bearing)*c.radius,cz=reef.z+cos(c.bearing)*c.radius
+  pos.x=cx;pos.z=cz
+  pos.y=max(c.entry.y*(1-ease)+c.targetHeight*ease+.44*sin(t*1.12)*ease,
+    (1.55+clearance(cx,cz))*min(1,.25+2*u))
+  const tangent=c.bearing-c.sign*PI*.5
+  yaw+=wrapAngle(tangent-yaw)*(1-exp(-(3.3+6*ease)*dt))
+  tilt=c.startTilt*(1-ease)
+  targetBank=-rate*.51
+  c.cruise=speed
+ }else if(c.mode==='approach'){
+  const dx=reef.x-c.entry.x,dz=reef.z-c.entry.z
+  const target=Math.hypot(dx,dz)>.6?Math.atan2(-dx,-dz):c.startYaw
+  yaw=c.startYaw+wrapAngle(target-c.startYaw)*smooth(min(1,u*2.5))
+  pos.x=c.entry.x+dx*brake
+  pos.z=c.entry.z+dz*brake
+  const floor=perchY(reef)
+  const flight=c.entry.y*(1-ease)+floor*ease+sin(PI*u)*1.15
+  const blend=smooth(min(1,max(0,(u-.53)/.47)))
+  pos.y=max(flight,(clearance(pos.x,pos.z)+1.45)*(1-blend)+floor*blend)
+  speed=c.startSpeed*(1-u)
+  tilt=c.startTilt*(1-ease)-.19*sin(PI*2*u)
+  if(u>=1){
+   c.mode='rest';c.elapsed=c.rested=0;speed=0
+   pos.set(reef.x,floor,reef.z)
+   tilt=0
+   saveSea()
+  }
+ }else if(c.mode==='rest'){
+  pos.set(reef.x,perchY(reef),reef.z)
+  speed=0;tilt=0
+  c.rested+=dt
+  if(c.rested>=3&&c.rested-dt<3){
+   c.boost=3
+   showLine('蓄势已足　·　下三投各多一石',3.2)
+   saveSea()
+  }
+ }else if(c.mode==='leave'){
+  const d=max(9,c.cruise*.72)*u*u
+  pos.x=c.entry.x-sin(yaw)*d;pos.z=c.entry.z-cos(yaw)*d
+  const climb=c.entry.y+(max(c.entry.y+3.2,reefHeight(reef.n)+5)-c.entry.y)*ease
+  pos.y=max(climb,(1.55+clearance(pos.x,pos.z))*smooth(min(1,u*3)))
+  speed=c.cruise*smooth(u)
+  tilt=.32*sin(PI*u)
+  if(u>=1)freeCoast()
+ }
+ bank+=(targetBank-bank)*(1-exp(-dt*6.5))
+ tailBank+=(bank-tailBank)*(1-exp(-8*dt))
+ posePitch+=(tilt-posePitch)*(1-exp(-13*dt))
+ rollInput=0
+ tripDistance+=Math.hypot(pos.x-x0,pos.z-z0)
+}
+function updatePerch(dt){
+ const slow=coast.mode==='approach'?smooth(min(1,max(0,(coast.elapsed/coast.duration-.68)/.32))):0
+ const target=settled()?1:slow
+ coast.fold+=(target-coast.fold)*(1-exp(-dt*(target>coast.fold?6:10)))
+ if(coast.fold<.0005&&target===0)coast.fold=0
+}
+function refill(dt){
+ 
+ const bank=shorelineSupply()
+ const nearSea=pos.y<2.85
+ if(!pebble.visible&&(bank||nearSea)){
+  const wait=settled()?.42:nearSea?.65:1.22
+  low+=dt/wait
+  if(low>=1){pebble.visible=true;notice=t+1.3;low=0;nod=.65}
+ }else low=0
+ if((keys.Space||cargo.held)&&pebble.visible&&t>=cargo.cooldown&&!groundMode())drop()
+}
+function coastHud(){
+ const reef=localReef(),active=!!reef
+ const c=coast
+ const free=c.mode==='free'
+ $('closeToLand').hidden=!active
+ $('landButton').hidden=!active||c.mode==='leave'
+ $('orbitButton').hidden=!active||groundMode()&&!settled()
+ document.body.classList.toggle('resting',settled())
+ if(!active)return
+ const circle=c.mode==='circle'
+ const f=settled()?'起飞':c.mode==='approach'?'取消':'栖息'
+ const q=circle?'离开':'绕岛'
+ const line=settled()?(c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'):c.mode==='approach'?'收翼':c.mode==='leave'?'展翅':circle?'环飞':''
+ const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
+ label('landButton',f)
+ label('orbitButton',q)
+ label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
+ const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　　 Q '+q)
+ label('landActions',caption)
+ if(free&&t<hintUntil)hintUntil=t
+}
+$('landButton').onclick=landOrFly
+$('orbitButton').onclick=circleIsland
+
+function restPose(){
+ const q=coast.fold
+ feet.visible=q>.08&&!first
+ feet.scale.y=.32+.68*q
+ perchShade.visible=q>.8&&settled()&&!first
+ perchShade.material.opacity=.28*q
+ for(const w of wings){
+  const {wing,tip,s}=w
+  wing.scale.set(1-.525*q,1-.51*q,1-.675*q)
+  wing.rotation.order='YXZ'
+  wing.rotation.y=-s*1.236*q
+  if(q>0){
+   wing.rotation.z=wing.rotation.z*(1-q)-s*.186*q
+   tip.rotation.z=tip.rotation.z*(1-q)-s*.055*q
+   tip.rotation.y=tip.rotation.y*(1-q)-s*.39*q
+   tip.rotation.x*=(1-q)
+   flexWings(w,beat,0,wingLoad*(1-q),beat,t)
+  }
+ }
+ if(q<=0)return
+ body.position.y=body.position.y*(1-q)+q*.009*sin(t*2.4)
+ body.rotation.x=body.rotation.x*(1-q)+q*(.085+.015*sin(t*1.88))
+ body.rotation.z*=1-q
+ body.rotation.y*=1-q
+ head.rotation.x=head.rotation.x*(1-q)+q*(-.09-.15*Math.pow(max(0,sin(t*.96)),5))
+ head.rotation.y=head.rotation.y*(1-q)+q*(.27*sin(t*.74)+.15*cos(t*1.25))
+ head.rotation.z*=1-q
+ for(const {tail,s} of tails){
+  tail.rotation.y=tail.rotation.y*(1-q)-q*.12*s
+  tail.rotation.x=tail.rotation.x*(1-q)-.09*q
+ }
+}

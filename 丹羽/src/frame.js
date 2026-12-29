@@ -43,13 +43,13 @@ function frame(now){
  if(flying)sampleWake()
  // Lift the outer feathers above the crests during the skim.
  const skim=max(0,min(1,(4-pos.y)/2.4))
- let boost=keys.KeyW
+ let boost=keys.KeyW&&!groundMode()
  let urge=max(boost?1:0,min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
  effort+=(urge-effort)*(1-exp(-5*dt))
  sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
  wingLoad+=(effort-wingLoad)*(1-exp(-9*dt));beat+=dt*(5.65+wingLoad*2.84)
  let phase=beat-.21*cos(beat),stroke=sin(phase),recovery=max(0,cos(phase))
- if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad,phase,az,uniforms.air.value.y)
+ if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
  rig.rotation.y=yaw
  body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*sin(t*1.7),'XZY')
  body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)
@@ -63,13 +63,14 @@ function frame(now){
   tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
   tip.rotation.y=-s*(.49*sweep+.19*effort*recovery)
   tip.rotation.x=.15*effort*cos(phase-.5)
-  flexWings(w,phase,sweep,wingLoad,beat,t)
+  if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
  }
  for(let {s,tail} of tails){
   tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)
   tail.rotation.z=s*.025-.14*(bank-tailBank);tail.rotation.y=tailBank*.31+s*(.135*sweep-.049*sin(t*1.35)-.13*Math.abs(bank))
  }
 
+ restPose()
  leaveTrails()
  updateCamera(dt)
  if(flying)hud()
