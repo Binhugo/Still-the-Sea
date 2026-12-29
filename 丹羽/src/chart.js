@@ -73,7 +73,7 @@ function drawChart(){
  if(chosen){
   const n=chosen.n
   const progress=n<3?'再投 '+(3-n)+' 石成滩':n<5?'再投 '+(5-n)+' 石生芽':n<8?'再投 '+(8-n)+' 石成松':'岛宽约 '+Math.round(reefSize(n)*2)+' 米'
-  $('siteTitle').textContent=siteName(chosen)+'　·　'+distanceText(metersTo(chosen,pos))
+  $('siteTitle').textContent=siteName(chosen)+'　·　'+(chosen.n>=38?biome(chosen)+'　':'')+distanceText(metersTo(chosen,pos))
   $('siteText').textContent='已筑 '+n+' 石　·　'+(chosen.decor?.length?chosen.decor.length+' 处营造　·　':'')+progress
   $('mark').textContent=chosen===goal&&guide?'收起航标':'设为航标'
  }else{

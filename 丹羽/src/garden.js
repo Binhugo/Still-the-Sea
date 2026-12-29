@@ -18,6 +18,7 @@ function canPlace(land,slot,key,anchor){
  }
  const pt=lotAt(land,slot,{anchor}),r=structures[key].r*pt.scale
  const d=Math.hypot(pt.x,pt.z)
+ if(key!=='deck'&&overWater(land,pt.x,pt.z,r*.54))return '请避开山涧和湖水'
  if(d<r+1.55)return '请留出中央的落脚处'
  if(d+r>coastRadius(land,Math.atan2(pt.x,pt.z))*.87||pt.y<1.18)return '离水太近，再往岛上挪一点'
  if(Math.hypot(pos.x-land.x-pt.x,pos.z-land.z-pt.z)<r+1.05)return '请避开精卫'

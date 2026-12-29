@@ -7,7 +7,10 @@ const structures={
  mill:{name:'采石轮',price:30,min:8,h:5.11,r:1.92,single:true,blurb:'你在近岸时，风轮每转动九秒，便向本岛送来两石。栖息时也能运作。'},
  pier:{name:'听潮亭',price:32,min:12,h:4.96,r:2.08,single:true,blurb:'梁下悬灯，檐角朝海。栖息满三秒，蓄势从三投延长到五投。'},
  tower:{name:'引潮塔',price:56,min:24,h:9.12,r:2.1,single:true,blurb:'三重青瓦，一塔暖灯。本岛能从更远处接住石子，投石和补石范围增加十八米。'},
- nest:{name:'枝巢',price:18,min:5,h:1.43,r:.94,single:true,blurb:'用枝条编成一个浅窝。栖息满三秒，下五投各多一石。'}
+ nest:{name:'枝巢',price:18,min:5,h:1.43,r:.94,single:true,blurb:'用枝条编成一个浅窝。栖息满三秒，下五投各多一石。'},
+ tablet:{name:'题名石',price:19,min:8,h:2.73,r:.91,blurb:'一方青石，刻下这座岛的名字。通过海图改名，碑文也会改变。'},
+ deck:{name:'木栈桥',price:28,min:18,h:2.04,r:2.78,blurb:'十一段弧形木板，两道扶栏。可放在溪涧边。'},
+ cabinet:{name:'藏珍架',price:28,min:15,h:2.43,r:1.05,blurb:'把拾来的贝壳、琥珀和玉石陈放在木架上。'}
 }
 const placeIDs=Object.keys(structures)
 const placeNames=['北','东北','东','东南','南','西南','西','西北']
@@ -118,7 +121,8 @@ function buildStructure(key){
   tier(y+.15*k,.25*k,.12*k,.18*k,brass)
   tier(y+.4*k,.38*k,.18*k,.011*k,brass)
  }
- if(key==='nest')weaveNest(root,pin,tier,wood)
+ if(['tablet','deck','cabinet'].includes(key))craftDecor(key,root,pin,tier,wood,stone)
+ else if(key==='nest')weaveNest(root,pin,tier,wood)
  else if(key==='vane'){
   tier(-.38,.76,.48,.26,stone)
   tier(.25,3.11,.065,.036,wood)
@@ -240,6 +244,7 @@ function installPlaces(reef,mesh,display){
   item.scale.setScalar(lot.scale)
   mesh.add(item)
   if(!display)putLamps(reef,lot)
+  if(!display&&lot.key==='tablet')inscription(reef,lot)
   lot.joints=[]
   item.traverse(o=>{if(o.userData.rotor||o.userData.wave)lot.joints.push(o)})
   reef.obstacles.push({x:lot.x,z:lot.z,h:lot.h,r:lot.r})
@@ -247,8 +252,10 @@ function installPlaces(reef,mesh,display){
 }
 function animatePlaces(dt){
  keepWatch(dt)
+ wakingShore(dt)
  for(const reef of nearReefs){
   for(const lot of reef.lots||[]){
+   if(lot.key==='tablet')inscription(reef,lot)
    for(const o of lot.joints){
     if(o.userData.rotor)o.rotation.z=-t*1.73
     if(o.userData.wave){

@@ -52,7 +52,7 @@ function landY(reef,x,z){
  for(let i=1;i<terrace.length;i++){
   if(u<=terrace[i]){
    const w=(u-terrace[i-1])/(terrace[i]-terrace[i-1])
-   return (reef.levels[i-1]*(1-w)+reef.levels[i]*w)*s
+   return peakSurface(reef.levels[i-1]*(1-w)+reef.levels[i]*w,reef,dx/s,dz/s)*s
   }
  }
  return -2
@@ -62,6 +62,7 @@ function reefMesh(reef,display=false){
  const {n,x,z}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
  const points=[],colors=[]
  reef.obstacles=[];reef.boulders=[]
+ terrainFeatures(reef)
  planLots(reef)
  function face(color,a,b,c){
   const rgb=new T.Color(color)
@@ -152,12 +153,15 @@ function reefMesh(reef,display=false){
    tuft(u,v,w,width)
   }
  }
+ landscape(reef,face,shell)
  const trees=[[-1.1,.48,min(2.38,.56+(n-5)*.284),5],[2.42,.56,1.19,12],[2.1,.61,.73,16],[-2.43,.68,1.53,24]]
  for(let i=0;i<min(12,Math.floor(n/26));i++)trees.push([-.72-i*.51,.54+.16*rnd(),.7+1.23*rnd(),0])
+ meadow(reef,trees,face)
+ coastalGroves(reef,face)
  for(const [a,r,size,when] of trees){
   if(n<when)continue
   const [u,y,v]=spot(a,r)
-  if(reef.lots.some(l=>Math.hypot(l.x-u+.38*size,l.z-v)<l.r+1.37*size))continue
+  if(overWater(reef,u,v,size*.78)||reef.lots.some(l=>Math.hypot(l.x-u+.38*size,l.z-v)<l.r+1.37*size))continue
   pine(u,y-.08,v,size)
   reef.obstacles.push({x:u-.38*size,z:v,h:y+2.25*size,r:1.18*size})
   // Thin folded shadow on the ground below the tree.
@@ -185,6 +189,7 @@ function reefMesh(reef,display=false){
   for(let i=0;i<rank;i++){
    const a=rnd()*PI*2,[u,y,v]=spot(a,.335+.405*rnd())
    const scale=.14+.42*rnd()
+   if(overWater(reef,u,v,.47))continue
    for(let leaf=0;leaf<4;leaf++){
     const dx=sin(a+leaf*1.6)*scale,dz=cos(a+leaf*1.6)*scale
     const root=[u,y-.06,v],end=[u+dx*.84,y+scale*(.55+.75*rnd()),v+dz*.84]
@@ -211,7 +216,7 @@ function detachLand(reef){
  const foam=reef.mesh.userData.foam
  if(foam){foam.removeFromParent();foam.geometry.dispose()}
  scene.remove(reef.mesh)
- reef.mesh.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
+ reef.mesh.traverse(o=>{if(o.userData.script){o.material.map.dispose();o.material.dispose()}if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
  reef.mesh=null
  reef.lots=null
 }

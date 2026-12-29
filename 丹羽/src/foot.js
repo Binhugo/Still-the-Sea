@@ -7,8 +7,10 @@ function safeFoot(x,z,pad=.79){
  for(const r of nearReefs){
   const s=r.mesh.scale.x,dx=x-r.x,dz=z-r.z
   if(Math.hypot(dx,dz)>reefRadius(r)+9)continue
+  if(overWater(r,dx/s,dz/s,.1))return false
   for(const o of r.obstacles){
-   if(o.h*s<y-.1)continue
+   if(o.rock||o.h*s<y-.1)continue
+   if(o.grove){if(o.grove.some(a=>(dx-a.u*s)**2+(dz-a.v*s)**2<(a.r*s+pad)**2))return false;continue}
    if((dx-o.x*s)**2+(dz-o.z*s)**2<(o.r*s+pad)**2)return false
   }
   for(const o of r.boulders||[]){
