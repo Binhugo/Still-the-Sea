@@ -63,6 +63,9 @@ function save(){
    },error:e=>{fault=e}})
    writer.configure({codec:'avc1.42001f',width,height,framerate:fps,bitrate:showcase?9700000:6700000,latencyMode:'realtime',avc:{format:'avc'}})
    manual=true;play();setQuality('detail');document.body.classList.add('hide')
+   const assertFiniteView=()=>{
+    if(![...pos.toArray(),...cam.position.toArray(),...cam.quaternion.toArray()].every(Number.isFinite))throw Error('Invalid replay pose at '+t)
+   }
    if(shore){
    // One continuous climb, alight, hop and launch from the live simulation.
    Math.random=seeded(4385)
@@ -105,6 +108,7 @@ function save(){
    }
    for(let i=0;i<seconds*fps;i++){
     sceneFrame(i)
+    assertFiniteView()
     const vf=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)})
     writer.encode(vf,{keyFrame:i%60===0});vf.close()
     if(writer.encodeQueueSize>4||i%12===11){await writer.flush();await sent}
@@ -159,6 +163,9 @@ function save(){
      coast.elapsed=coast.duration+1
      coast.radius=circleRadius(home)
      coast.bearing=.72;coast.sign=1;coast.targetHeight=11.6
+     // Cutting into an established orbit skips its first simulation step.
+     coast.pathHeight=coast.targetHeight
+     lens.settle=lens.climb=lens.parallax=0
      yaw=coast.bearing-PI*.5
      lens.shoreAngle=1
      changeSky(2,true)
@@ -180,6 +187,7 @@ function save(){
      az=.48+.82*u
     }
     frame(last+1000/fps)
+    assertFiniteView()
     const vf=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)})
     writer.encode(vf,{keyFrame:i%60===0||i===Math.ceil(5.75*fps)||s===10.5});vf.close()
     if(writer.encodeQueueSize>4||i%12===11){await writer.flush();await sent}
@@ -207,6 +215,7 @@ function save(){
     }
     if(i===209)drop()
     frame(last+1000/fps)
+    assertFiniteView()
     const vf=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)})
     writer.encode(vf,{keyFrame:i%60===0});vf.close()
     if(writer.encodeQueueSize>5||i%12===11){await writer.flush();await sent}
