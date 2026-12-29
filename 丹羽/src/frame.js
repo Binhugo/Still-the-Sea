@@ -74,7 +74,7 @@ function frame(now){
  restPose()
  moveTrims(heroSuit,t,tailBank,coast.fold)
  animateCompanion(dt)
- if(flying)encounterFrame(dt)
+ if(flying){encounterFrame(dt);animatePlaces(dt)}
  leaveTrails()
  updateCamera(dt)
  if(flying)hud()

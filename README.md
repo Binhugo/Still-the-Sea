@@ -30,8 +30,15 @@
 
 ![青瓷羽衣与双绶](画面/青瓷.jpg)
 
+### 岛上营造
+
+三石成滩。按 F 栖息，再按 E 营造。拖动实际岛形选位置，可安放风幡、岸灯、白梅、采石轮、听潮亭和引潮塔。摆好的物件可以调朝向、互换位置和全额收回。采石轮能在精卫停留期间自行筑岛，听潮亭可延长蓄势，引潮塔可扩大接石范围。
+
+![月夜里亮灯的岛屿](画面/引潮塔.jpg)
+
 ### 版本
 
+- [v1.5.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.5.0)　岛上营造、夜灯和自动采石。
 - [v1.4.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.4.0)　六套羽衣、六件佩饰和可旋转的试穿模型。
 - [v1.3.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.3.0)　穿云、一叶舟、鲸息、金潮和潮石散投。
 - [v1.2.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.2.0)　行囊、三种可升级的器具、两位同行伙伴，兼容旧版进度。

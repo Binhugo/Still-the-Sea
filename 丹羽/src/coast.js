@@ -118,7 +118,7 @@ function guidedFlight(dt){
   speed=0;tilt=0
   c.rested+=dt
   if(c.rested>=3&&c.rested-dt<3){
-   c.boost=3
+   c.boost=hasPlace(reef,'pier')?5:3
    restedAt(reef)
    saveSea()
   }
@@ -164,7 +164,7 @@ function coastHud(){
  label('landButton',f)
  label('orbitButton',q)
  label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
- const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　　 Q '+q)
+ const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()&&reef.n>=3?'　 E 营造':'')
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }

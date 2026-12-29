@@ -26,7 +26,7 @@ function readVoyage(raw){
   if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
   const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
   const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
-  return {version:2,book,visits,reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3].includes(v.boost)?v.boost:0}
+  return {version:2,book,visits,places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -39,7 +39,7 @@ function loadSea(){
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:2,book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:2,places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -63,7 +63,7 @@ function restoreSea(){
  if(!saved.reefs.length){saved=null;return}
  const visited=new Set(saved.visits)
  for(const [x,z,n,seed] of saved.reefs){
-  isles.push({x,z,n,seed,time:-10,rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
+  isles.push({x,z,n,seed,time:-10,decor:(saved.places[isles.length]||[]).map(decodeLot),rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
  }
  keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
  goal=isles[saved.last]||isles[isles.length-1]

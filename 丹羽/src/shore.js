@@ -14,7 +14,7 @@ function reefSize(n){
 const reefHeight=n=>1.55+1.35*(1-exp(-.14*(n-1)))+.86*(1-exp(-.023*(n-1)))
 const reefName=n=>n<3?'礁石':n<5?'浅滩':n<8?'新岛':n<20?'松屿':n<50?'青岬':n<120?'云洲':n<300?'长汀':'山海'
 const reefRadius=reef=>reef.extent||reefSize(reef.n)*1.18
-const reachOf=reef=>max(growRadius,reefRadius(reef)+13)
+const reachOf=reef=>max(growRadius,reefRadius(reef)+13)+(hasPlace(reef,'tower')?18:0)
 const approachOf=reef=>reachOf(reef)+20
 const siteName=reef=>reef.name||reefName(reef.n)+' '+String(isles.indexOf(reef)+1).padStart(2,'0')
 const shoreAngles=32,shoreStep=2*PI/shoreAngles
@@ -57,11 +57,12 @@ function landY(reef,x,z){
  }
  return -2
 }
-function reefMesh(reef){
+function reefMesh(reef,display=false){
  shapeCoast(reef)
  const {n,x,z}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
  const points=[],colors=[]
  reef.obstacles=[]
+ planLots(reef)
  function face(color,a,b,c){
   const rgb=new T.Color(color)
   for(const p of [a,b,c]){points.push(...p);colors.push(rgb.r,rgb.g,rgb.b)}
@@ -85,7 +86,24 @@ function reefMesh(reef){
   [0x889292,0x627986,0x506980,0xb1b2a0,0x80959e],[0x2d4858,0x384f60,0x405566,0x486475]]
  const rings=terrace.map((f,k)=>reef.radii.map((r,i)=>[r*f*sin(shoreStep*i),reef.levels[k],r*f*cos(shoreStep*i)]))
  for(let k=1;k<rings.length;k++){
-  if(k===1)for(let i=0;i<shoreAngles;i++)face(pick(grass),[0,h,0],rings[k][i],rings[k][(i+1)%shoreAngles])
+  if(k===1){
+   // The plateau remains level, while its facets break up the radial fan.
+   const inner=[],scatter=seeded(reef.seed^7391)
+   for(let j=0;j<8;j++){
+    const a=(4*j+1.52*scatter())*shoreStep,d=rad*(.114+.091*scatter())
+    inner.push([d*sin(a),h,d*cos(a)])
+   }
+   for(let j=0;j<8;j++){
+    const A=inner[j],B=inner[(j+1)%8]
+    for(let i=0;i<4;i++){
+     const a=j*4+i
+     face(pick(grass),i<2?A:B,rings[k][a],rings[k][(a+1)%shoreAngles])
+    }
+    face(pick(grass),A,B,rings[k][j*4+2])
+   }
+   const inside=T.ShapeUtils.triangulateShape(inner.map(v=>new T.Vector2(v[0],v[2])),[])
+   for(const [i,j,l] of inside)face(pick(grass),inner[i],inner[j],inner[l])
+  }
   else shell(rings[k],rings[k-1],layers[k-1])
  }
  // Cliff blocks, with a broad flat top instead of a single high peak.
@@ -138,6 +156,7 @@ function reefMesh(reef){
  for(const [a,r,size,when] of trees){
   if(n<when)continue
   const [u,y,v]=spot(a,r)
+  if(reef.lots.some(l=>Math.hypot(l.x-u+.38*size,l.z-v)<l.r+1.37*size))continue
   pine(u,y-.08,v,size)
   reef.obstacles.push({x:u-.38*size,z:v,h:y+2.25*size,r:1.18*size})
   // Thin folded shadow on the ground below the tree.
@@ -149,6 +168,16 @@ function reefMesh(reef){
    }
    face(0x506d62,center,rim(i*2*PI/7),rim((i+1)*2*PI/7))
   }
+ }
+ // Short folded shadows follow the same terrain sampler as the props.
+ for(const plot of reef.lots){
+  const {x:u,y,z:v,r}=plot
+  const oblique=.42*r
+  const edge=a=>{
+   const px=u+r*1.036*sin(a)-oblique,pz=v+r*.87*cos(a)+oblique*.6
+   return [px,landY(reef,x+px,z+pz)+.028,pz]
+  }
+  for(let i=0;i<11;i++)face(spring?0x506c62:0x5c727c,[u,y+.035,v],edge(i*2*PI/11),edge((i+1)*2*PI/11))
  }
  if(n>=3){
   const rank=min(75,3+n*2)
@@ -169,7 +198,8 @@ function reefMesh(reef){
  geo.computeVertexNormals()
  const mesh=new T.Mesh(geo,reefStock)
  mesh.position.set(x,0,z)
- scene.add(mesh)
+ installPlaces(reef,mesh,display)
+ if(!display)scene.add(mesh)
  return mesh
 }
 function detachLand(reef){
@@ -177,6 +207,7 @@ function detachLand(reef){
  scene.remove(reef.mesh)
  reef.mesh.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
  reef.mesh=null
+ reef.lots=null
 }
 function rebuildLand(reef,oldN){
  detachLand(reef)

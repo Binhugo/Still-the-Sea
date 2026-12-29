@@ -18,7 +18,7 @@ function cleanBook(data,legacy=0){
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
   throws:data?natural(data.throws):legacy,
-  assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
+  mills:natural(data?.mills),assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
   best:natural(data?.best),gullBeat:natural(data?.gullBeat,2),swiftBeat:natural(data?.swiftBeat,1),
   tool:null,friend:null,levels:{},bonds:{},eventsOn:data?.eventsOn!==false,
   charges:natural(data?.charges,6),
@@ -77,8 +77,8 @@ function restedAt(reef){
  if(!reef.visited){
   reef.visited=true
   gainShells(4)
-  showLine('初歇此地　·　拾得 4 海贝　·　'+(isTouch()?'轻触行囊':'E 打开行囊'),4)
- }else showLine('蓄势已足　·　下三投各多一石',2.5)
+  showLine('初歇此地　·　拾得 4 海贝　·　'+(isTouch()?'轻触行囊':reef.n>=3?'E 进入营造':'E 打开行囊'),4)
+ }else showLine('蓄势已足　·　下 '+coast.boost+' 投各多一石',2.5)
 }
 function earnImpact(reef,was,amount,source){
  if(source==='player'){
@@ -88,6 +88,8 @@ function earnImpact(reef,was,amount,source){
   for(const mark of [3,8,20,50,100,200,500])if(was<mark&&reef.n>=mark)payment+=mark<10?3:mark<50?5:10
   gainShells(payment)
   if(journal.friend)assistPlayer(reef)
+ }else if(source==='mill'){
+  journal.mills+=amount
  }else if(source==='friend'){
   journal.assists+=amount
  }

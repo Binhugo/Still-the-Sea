@@ -428,6 +428,50 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  #pack:is([data-page=colors],[data-page=trims]) #art{height:clamp(98px,28vh,154px)}
  #pack:is([data-page=colors],[data-page=trims]) #picks{max-height:61vh}
 }
+
+#art svg.wires{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;stroke-width:1;stroke:#c2dbdf8f;stroke-dasharray:2 5}
+#art svg.wires .targeted{stroke:#ffe39d;stroke-dasharray:none;stroke-width:1.5}
+#art .showPiece{position:absolute;bottom:6px;right:6px;z-index:2;border:1px solid #d9ebf24f;background:#0b253988;font-size:14px;letter-spacing:.05em;padding:3px 9px}
+#art .showPiece:hover{background:#547280}
+#pack[data-page=build]{width:min(935px,95vw)}
+#pack[data-page=build] #art{height:clamp(220px,39vh,382px);background:radial-gradient(ellipse at 50% 80%,#88a5ae66,transparent 70%),linear-gradient(135deg,#264857,#213f51)}
+#pack[data-page=build] #picks{max-height:min(67vh,570px)}
+#pack[data-page=build] #about{padding:14px 20px}
+#pack[data-page=build] #itemText{margin:4px 0 9px}
+#art .pin{position:absolute;transform:translate(-50%,-50%);border-radius:100%;z-index:2;border:1px solid #e1faff98;background:#243947b3;color:#e7f4fa;width:28px;height:28px;font:16px Georgia,serif;letter-spacing:0;padding:0;touch-action:manipulation;box-shadow:0 2px 6px #07192640}
+#art .pin.built{background:#364f4dbd;color:var(--gold);border-color:#edc481}
+#art .pin[aria-pressed=true],#art .pin:hover{background:#f0cf94;color:#1b3340;text-shadow:none;border-color:#fff2ce;box-shadow:0 0 0 3px #f3dda553}
+#pack[data-page=build] #applyRow{margin-top:9px}
+#pack[data-page=build] #itemName{font-size:23px}
+#pack[data-page=build] #rank{color:var(--gold)}
+@media (max-width:810px){
+ #tabs button{padding-inline:4px;font-size:15px;letter-spacing:.04em}
+ #tabs{gap:3px}
+ .packTop{gap:5px}
+ .packTop h2{font-size:25px}
+ #purse{font-size:14px}
+ #pack[data-page=build] #about{padding:10px}
+ #pack[data-page=build] #applyRow button{padding-inline:8px;font-size:14px}
+}
+@media(max-width:650px){
+ #pack[data-page=build] #art{height:clamp(185px,31vh,312px)}
+ #pack[data-page=build] #about{padding:11px 4px}
+ #pack[data-page=build] #rank{font-size:13px}
+ #pack[data-page=build] #itemName{font-size:21px}
+ #art .pin{width:24px;height:24px;font-size:14px}
+ #pack[data-page=build] #applyRow{gap:5px}
+}
+@media(max-height:550px) and (min-width:651px){
+ #pack[data-page=build] #art{height:clamp(124px,36vh,193px)}
+ #pack[data-page=build] #picks{max-height:64vh}
+ #pack[data-page=build] #about{padding:5px 12px}
+ #pack[data-page=build] #itemText{margin:1px 0}
+ #pack[data-page=build] #itemName{font-size:18px}
+ #pack[data-page=build] #applyRow{margin-top:4px}
+ #pack[data-page=build] #benefit{font-size:13px}
+ #art .showPiece{font-size:12px;padding:2px 5px;right:2px;bottom:2px}
+ #art .pin{width:20px;height:20px;font-size:13px}
+}
 </style></head>
 <body class="title">
 <div class="shade"></div>
@@ -1411,7 +1455,7 @@ function reefSize(n){
 const reefHeight=n=>1.55+1.35*(1-exp(-.14*(n-1)))+.86*(1-exp(-.023*(n-1)))
 const reefName=n=>n<3?'礁石':n<5?'浅滩':n<8?'新岛':n<20?'松屿':n<50?'青岬':n<120?'云洲':n<300?'长汀':'山海'
 const reefRadius=reef=>reef.extent||reefSize(reef.n)*1.18
-const reachOf=reef=>max(growRadius,reefRadius(reef)+13)
+const reachOf=reef=>max(growRadius,reefRadius(reef)+13)+(hasPlace(reef,'tower')?18:0)
 const approachOf=reef=>reachOf(reef)+20
 const siteName=reef=>reef.name||reefName(reef.n)+' '+String(isles.indexOf(reef)+1).padStart(2,'0')
 const shoreAngles=32,shoreStep=2*PI/shoreAngles
@@ -1454,11 +1498,12 @@ function landY(reef,x,z){
  }
  return -2
 }
-function reefMesh(reef){
+function reefMesh(reef,display=false){
  shapeCoast(reef)
  const {n,x,z}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
  const points=[],colors=[]
  reef.obstacles=[]
+ planLots(reef)
  function face(color,a,b,c){
   const rgb=new T.Color(color)
   for(const p of [a,b,c]){points.push(...p);colors.push(rgb.r,rgb.g,rgb.b)}
@@ -1482,7 +1527,24 @@ function reefMesh(reef){
   [0x889292,0x627986,0x506980,0xb1b2a0,0x80959e],[0x2d4858,0x384f60,0x405566,0x486475]]
  const rings=terrace.map((f,k)=>reef.radii.map((r,i)=>[r*f*sin(shoreStep*i),reef.levels[k],r*f*cos(shoreStep*i)]))
  for(let k=1;k<rings.length;k++){
-  if(k===1)for(let i=0;i<shoreAngles;i++)face(pick(grass),[0,h,0],rings[k][i],rings[k][(i+1)%shoreAngles])
+  if(k===1){
+   // The plateau remains level, while its facets break up the radial fan.
+   const inner=[],scatter=seeded(reef.seed^7391)
+   for(let j=0;j<8;j++){
+    const a=(4*j+1.52*scatter())*shoreStep,d=rad*(.114+.091*scatter())
+    inner.push([d*sin(a),h,d*cos(a)])
+   }
+   for(let j=0;j<8;j++){
+    const A=inner[j],B=inner[(j+1)%8]
+    for(let i=0;i<4;i++){
+     const a=j*4+i
+     face(pick(grass),i<2?A:B,rings[k][a],rings[k][(a+1)%shoreAngles])
+    }
+    face(pick(grass),A,B,rings[k][j*4+2])
+   }
+   const inside=T.ShapeUtils.triangulateShape(inner.map(v=>new T.Vector2(v[0],v[2])),[])
+   for(const [i,j,l] of inside)face(pick(grass),inner[i],inner[j],inner[l])
+  }
   else shell(rings[k],rings[k-1],layers[k-1])
  }
  // Cliff blocks, with a broad flat top instead of a single high peak.
@@ -1535,6 +1597,7 @@ function reefMesh(reef){
  for(const [a,r,size,when] of trees){
   if(n<when)continue
   const [u,y,v]=spot(a,r)
+  if(reef.lots.some(l=>Math.hypot(l.x-u+.38*size,l.z-v)<l.r+1.37*size))continue
   pine(u,y-.08,v,size)
   reef.obstacles.push({x:u-.38*size,z:v,h:y+2.25*size,r:1.18*size})
   // Thin folded shadow on the ground below the tree.
@@ -1546,6 +1609,16 @@ function reefMesh(reef){
    }
    face(0x506d62,center,rim(i*2*PI/7),rim((i+1)*2*PI/7))
   }
+ }
+ // Short folded shadows follow the same terrain sampler as the props.
+ for(const plot of reef.lots){
+  const {x:u,y,z:v,r}=plot
+  const oblique=.42*r
+  const edge=a=>{
+   const px=u+r*1.036*sin(a)-oblique,pz=v+r*.87*cos(a)+oblique*.6
+   return [px,landY(reef,x+px,z+pz)+.028,pz]
+  }
+  for(let i=0;i<11;i++)face(spring?0x506c62:0x5c727c,[u,y+.035,v],edge(i*2*PI/11),edge((i+1)*2*PI/11))
  }
  if(n>=3){
   const rank=min(75,3+n*2)
@@ -1566,7 +1639,8 @@ function reefMesh(reef){
  geo.computeVertexNormals()
  const mesh=new T.Mesh(geo,reefStock)
  mesh.position.set(x,0,z)
- scene.add(mesh)
+ installPlaces(reef,mesh,display)
+ if(!display)scene.add(mesh)
  return mesh
 }
 function detachLand(reef){
@@ -1574,6 +1648,7 @@ function detachLand(reef){
  scene.remove(reef.mesh)
  reef.mesh.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
  reef.mesh=null
+ reef.lots=null
 }
 function rebuildLand(reef,oldN){
  detachLand(reef)
@@ -1772,7 +1847,7 @@ function guidedFlight(dt){
   speed=0;tilt=0
   c.rested+=dt
   if(c.rested>=3&&c.rested-dt<3){
-   c.boost=3
+   c.boost=hasPlace(reef,'pier')?5:3
    restedAt(reef)
    saveSea()
   }
@@ -1818,7 +1893,7 @@ function coastHud(){
  label('landButton',f)
  label('orbitButton',q)
  label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
- const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　　 Q '+q)
+ const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()&&reef.n>=3?'　 E 营造':'')
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }
@@ -1855,6 +1930,345 @@ function restPose(){
  for(const {tail,s} of tails){
   tail.rotation.y=tail.rotation.y*(1-q)-q*.12*s
   tail.rotation.x=tail.rotation.x*(1-q)-.09*q
+ }
+}
+
+// lanterns
+// A warm haze around lantern paper, and a shallow pool of light following
+// the terraces. No point-light arrays or render-to-texture passes.
+const haloShape=new T.PlaneGeometry(1,1)
+const wickLight=new T.ShaderMaterial({
+ uniforms,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
+ vertexShader:`
+ varying vec2 paperUV;
+ varying float distanceFade;
+ void main(){
+  paperUV=uv;
+  vec4 point=modelViewMatrix*vec4(0.,0.,0.,1.);
+  point.z+=length(modelMatrix[0].xyz)*.126;
+  point.xy+=position.xy*length(modelMatrix[0].xyz);
+  distanceFade=1.-smoothstep(80.,225.,-point.z);
+  gl_Position=projectionMatrix*point;
+ }`,
+ fragmentShader:`
+ uniform vec2 air;
+ varying float distanceFade;varying vec2 paperUV;
+ void main(){
+  float a=1.-smoothstep(0.,.5,length(paperUV-.5));
+  a=a*a*(.15+.65*air.x)*distanceFade;
+  gl_FragColor=vec4(1.,.642,.264,a);
+ }`
+})
+const floorGlow=new T.ShaderMaterial({
+ uniforms,side:T.DoubleSide,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
+ vertexShader:`
+ attribute float strength;
+ varying float glow;
+ void main(){
+  vec4 p=modelViewMatrix*vec4(position,1.);
+  glow=strength*(1.-smoothstep(66.,164.,-p.z));
+  gl_Position=projectionMatrix*p;
+ }`,
+ fragmentShader:`
+ uniform vec2 air; varying float glow;
+ void main(){gl_FragColor=vec4(.943,.577,.268,glow*glow*(.005+.39*air.x));}`
+})
+function putLamps(reef,lot){
+ const tower=lot.key==='tower',pier=lot.key==='pier'
+ if(!tower&&!pier&&lot.key!=='lamp')return
+ for(const y of (tower?[1.41,3.67,5.93]:[pier?2.27:1.73])){
+  const lamp=new T.Mesh(haloShape,wickLight)
+  lamp.position.y=y
+  lamp.scale.setScalar(tower?8.6:pier?5.3:4.11)
+  lamp.userData.shared=true
+  lamp.userData.halo=true
+  lot.model.add(lamp)
+ }
+ const geometry=new T.BufferGeometry(),verts=[],levels=[]
+ const radius=tower?5.84:pier?4.68:3.21
+ const put=(a,weight)=>{
+  const x=radius*(1-weight)*sin(a),z=radius*(1-weight)*cos(a)
+  const rx=lot.x+lot.scale*x,rz=lot.z+lot.scale*z
+  const y=(landY(reef,reef.x+rx,reef.z+rz)-lot.y+.065)/lot.scale
+  verts.push(x*cos(lot.model.rotation.y)-z*sin(lot.model.rotation.y),y,z*cos(lot.model.rotation.y)+x*sin(lot.model.rotation.y))
+  levels.push(weight)
+ }
+ for(let i=0;i<14;i++){
+  const a=i*PI/7,b=(i+1)*PI/7
+  for(let k=0;k<3;k++){
+   const u=k/3,v=(k+1)/3
+   put(a,u);put(b,u);put(a,v)
+   if(k<2){put(a,v);put(b,u);put(b,v)}
+  }
+ }
+ geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+ geometry.setAttribute('strength',new T.Float32BufferAttribute(levels,1))
+ const lampPool=new T.Mesh(geometry,floorGlow)
+ lampPool.userData.halo=true
+ lot.model.add(lampPool)
+}
+
+// places
+// Island improvements live in 8 coastal sectors. Their anchors adapt to
+// the local coastline, leaving the centre free for the bird to alight.
+const structures={
+ vane:{name:'风幡',price:0,min:3,h:3.42,r:.53,blurb:'把一角纸系在竹竿上。海风吹过时，远远就能认出自己的岸。'},
+ lamp:{name:'岸灯',price:8,min:3,h:2.73,r:.64,blurb:'檐下的灯火入夜不熄。沿岸摆上几盏，月夜里就有了回家的路。'},
+ plum:{name:'白梅',price:16,min:5,h:3.98,r:1.83,blurb:'老枝斜向海面，花瓣折成一小片一小片，落在灰蓝的石头上。'},
+ mill:{name:'采石轮',price:30,min:8,h:5.11,r:1.92,single:true,blurb:'你在近岸时，风轮每转动九秒，便向本岛送来两石。栖息时也能运作。'},
+ pier:{name:'听潮亭',price:32,min:12,h:4.96,r:2.08,single:true,blurb:'梁下悬灯，檐角朝海。栖息满三秒，蓄势从三投延长到五投。'},
+ tower:{name:'引潮塔',price:56,min:24,h:9.12,r:2.1,single:true,blurb:'三重青瓦，一塔暖灯。本岛能从更远处接住石子，投石和补石范围增加十八米。'}
+}
+const placeIDs=Object.keys(structures)
+const placeNames=['北','东北','东','东南','南','西南','西','西北']
+const hasPlace=(reef,key)=>!!reef?.decor?.some(v=>v.key===key)
+const decorLimit=n=>n<3?0:n<5?2:n<8?3:n<15?4:n<30?5:n<50?6:8
+function readDecor(v){
+ const safe={}
+ for(const [id,rows] of Object.entries(v.places||{})){
+  if(!/^(0|[1-9]\d*)$/.test(id)||+id>=v.reefs.length||!Array.isArray(rows))throw Error('Unknown island')
+  const n=v.reefs[+id][2],items=[]
+  if(rows.length>decorLimit(n))throw Error('Too many places')
+  for(const data of rows){
+   if(!Number.isInteger(data)||data<0||data>=placeIDs.length*64)throw Error('Unknown piece')
+   const key=placeIDs[Math.floor(data/64)],slot=data%8,turn=(data>>3)%8
+   const spec=structures[key]
+   if(n<spec.min||items.some(v=>v.slot===slot||v.key===key&&spec.single))throw Error('Invalid placement')
+   items.push({slot,key,turn})
+  }
+  if(items.length)safe[id]=rows
+ }
+ return safe
+}
+function decodeLot(data){return {slot:data%8,key:placeIDs[Math.floor(data/64)],turn:(data>>3)%8}}
+function packPlaces(reefs){
+ return Object.fromEntries(reefs.flatMap((reef,i)=>reef.decor?.length?
+ [[i,reef.decor.map(d=>d.slot+8*d.turn+64*placeIDs.indexOf(d.key))]]:[]))
+}
+function plotCoords(reef,slot){
+ const a=PI-slot*PI/4
+ const d=coastRadius(reef,a)*.538
+ const x=sin(a)*d,z=cos(a)*d
+ const scale=min(1,max(.62,d/6.42))
+ return {x,y:landY(reef,reef.x+x,reef.z+z),z,scale}
+}
+const models=new Map()
+function structureModel(key){
+ if(!models.has(key))models.set(key,buildStructure(key))
+ return models.get(key).clone()
+}
+function buildStructure(key){
+ const root=new T.Group(),warm=group(root)
+ const stone=[0x687e83,0x485e68,0x78898b,0x5c737a],wood=[0x633c32,0x513334,0x904e38],brass=[0xba874c,0xe6bd78,0x916747]
+ const roof=[0x1c4048,0x2e5963,0x317076,0x25434f],porcelain=[0xf7efd9,0xcfc5a9,0xe3dabe]
+ const glow=[0xffedaf,0xf3ac59,0xffdc83],dark=[0x18303e,0x315061]
+ function ring(p,r,n=6,a0=PI/6){
+  return Array.from({length:n},(_,i)=>{
+   const a=a0+2*PI*i/n
+   return [p[0]+r*sin(a),p[1],p[2]+r*cos(a)]
+  })
+ }
+ function wall(a,b,colors,to=root){
+  for(let i=0;i<a.length;i++){
+   const j=(i+1)%a.length
+   paper(to,[[colors[i%colors.length],a[i],a[j],b[j]],[colors[(i+1)%colors.length],a[i],b[j],b[i]]])
+  }
+ }
+ function pin(a,b,r,s,col=wood,n=5,to=root){
+  const u=ring(a,r,n),v=ring(b,s,n)
+  wall(u,v,col,to)
+  paper(to,[[col[0],...v],[col[1],...u]])
+ }
+ function tier(y,h,b,t,c,n=6,x=0,z=0,to=root){
+  pin([x,y,z],[x,y+h,z],b,t,c,n,to)
+ }
+ function lantern(x,y,z,k){
+  tier(y-.39*k,.09*k,.22*k,.31*k,brass,6,x,z)
+  tier(y-.30*k,.2*k,.32*k,.42*k,glow,6,x,z,warm)
+  tier(y-.1*k,.28*k,.42*k,.40*k,glow,6,x,z,warm)
+  tier(y+.18*k,.18*k,.4*k,.3*k,glow,6,x,z,warm)
+  tier(y+.36*k,.09*k,.31*k,.24*k,brass,6,x,z)
+  for(const [u,,v] of ring([x,y,z],k*.432,6))tier(y-.33*k,.69*k,.022*k,.026*k,wood,4,u,v)
+  tier(y-.67*k,.29*k,.086*k,.031*k,wood,5,x,z)
+ }
+ function eaves(y,r,h,n=6){
+  // A scalloped paper roof with raised corners and narrow ridge caps.
+  const lip=[],under=[],middle=[],inner=[]
+  for(let i=0;i<n*2;i++){
+   const a=i*PI/n+PI/6,sn=sin(a),cs=cos(a)
+   const rise=i%2?0:r*.157,scale=r*(i%2?cos(PI/n)*.84:1)
+   lip.push([sn*scale,y+rise,cs*scale])
+   under.push([sn*scale,y+rise-.054*r,cs*scale])
+   middle.push([sn*scale*.55,y+h*.35+rise*.42,cs*scale*.55])
+   inner.push([sn*scale*.184,y+h*.92,cs*scale*.184])
+  }
+  wall(under,lip,brass)
+  wall(lip,middle,roof);wall(middle,inner,roof)
+  for(let i=0;i<n*2;i++){
+   const j=(i+1)%(n*2)
+   paper(root,[[dark[i%2],under[i],under[j],[0,y+.28*h,0]],[roof[i%4],inner[i],inner[j],[0,y+h,0]]])
+   if(i%2===0){
+    const ridge=(p,q)=>{
+     const d=[p[0]-.018*r*cos(i*PI/n),p[1]+.029*r,p[2]+.018*r*sin(i*PI/n)]
+     paper(root,[[0x4b7b78,p,d,q]])
+    }
+    ridge(lip[i],middle[i]);ridge(middle[i],inner[i])
+   }
+  }
+ }
+ function finial(y,k){
+  tier(y,.15*k,.23*k,.12*k,brass)
+  tier(y+.15*k,.25*k,.12*k,.18*k,brass)
+  tier(y+.4*k,.38*k,.18*k,.011*k,brass)
+ }
+ if(key==='vane'){
+  tier(-.38,.76,.48,.26,stone)
+  tier(.25,3.11,.065,.036,wood)
+  tier(3.26,.19,.11,0,brass)
+  for(let i=0;i<2;i++){
+   const flag=group(root,0,3.23-i*.51,0)
+   flag.userData.wave=i+1
+   const a=[0,0,0],b=[0,-.43,0],c=[.67,-.35,.19],d=[.61,.1,.146]
+   const e=[1.68-i*.31,-.11,.008],f=[1.32-i*.35,-.52,.12]
+   folded(flag,[[i?0x4d827c:0xc54a2c,a,b,c],[i?0x84a9a1:0xec7644,c,d,a],[i?0x31605d:0x9e3024,c,e,d],[i?0x6c9990:0xd8562a,e,c,f]])
+  }
+ }else if(key==='lamp'){
+  tier(-.38,.59,.61,.56,stone)
+  tier(.21,.26,.52,.245,stone)
+  tier(.47,.72,.26,.22,stone)
+  tier(1.19,.18,.32,.53,stone)
+  tier(1.37,.1,.55,.49,brass)
+  tier(1.47,.58,.377,.377,glow,6,0,0,warm)
+  for(const p of ring([0,1.45,0],.39))tier(1.45,.76,.052,.039,wood,4,p[0],p[2])
+  eaves(2.09,.79,.39);finial(2.45,.45)
+ }else if(key==='plum'){
+  makePlum(root,pin)
+ }else if(key==='mill'){
+  tier(-.56,1.22,.95,.73,stone)
+  tier(.66,2.67,.65,.29,wood)
+  tier(2.37,.23,.67,.56,brass)
+  eaves(3.31,.85,.43)
+  pin([0,2.95,0],[0,2.95,1.01],.13,.095,brass)
+  const rotor=group(root,0,2.95,.93)
+  rotor.userData.rotor=true
+  for(let i=0;i<6;i++){
+   const point=(d,r,z)=>[d*cos(i*PI/3)+r*sin(i*PI/3),r*cos(i*PI/3)-d*sin(i*PI/3),z]
+   const a=point(.04,0,0),b=point(.34,1.02,.19),c=point(-.19,1.14,0)
+   const d=point(.71,1.92,-.15),e=point(-.23,2.04,.12),f=point(-.15,1.69,.24)
+   paper(rotor,[[0xba874c,a,c,b],[porcelain[i%3],b,c,f],[i%2?0xebbe79:0x9bc7c5,b,d,f],
+     [porcelain[(i+1)%3],c,e,f],[i%2?0x9c5c3a:0x337174,d,e,f]])
+  }
+  pin([0,0,.01],[0,0,.32],.272,.071,brass,6,rotor)
+  folded(rotor)
+ }else if(key==='pier'){
+  tier(-.64,.87,2.06,2,stone)
+  tier(.23,.134,2.06,1.94,wood)
+  for(const [x,,z] of ring([0,0,0],1.39)){
+   tier(.36,.34,.224,.18,stone,5,x,z)
+   tier(.69,2.19,.128,.116,wood,6,x,z)
+   tier(2.7,.33,.16,.27,brass,5,x,z)
+  }
+  tier(2.88,.17,1.85,1.88,wood)
+  eaves(3.05,2.57,1.22)
+  finial(4.19,.96)
+  lantern(0,2.34,0,1.23)
+ }else if(key==='tower'){
+  tier(-.54,.98,2.24,1.97,stone)
+  for(let i=0;i<3;i++){
+   const y=.44+i*2.26,r=1.38-.193*i
+   tier(y,.24,1.31*r,r*1.16,stone)
+   tier(y+.24,1.34,r*1.06,r*.945,porcelain)
+   tier(y+.69,.56,r*1.056,r*1.01,glow,6,0,0,warm)
+   for(const [x,,z] of ring([0,0,0],r*1.055))tier(y+.22,1.49,.116,.103,wood,5,x,z)
+   tier(y+1.58,.16,r*1.38,r*1.4,wood)
+   eaves(y+1.74,r*1.78,i===2?1.45:.99)
+  }
+  finial(8.07,1.34)
+ }
+ if(sheets.has(root))folded(root)
+ if(sheets.has(warm))folded(warm,undefined,signalStock)
+ root.traverse(o=>{
+  if(o.geometry){o.userData.shared=true;o.frustumCulled=true}
+ })
+ return root
+}
+function makePlum(root,pin){
+ const rng=seeded(1518)
+ const bark=[0x382b30,0x65433e,0x4c3836]
+ const boughs=[
+  [[0,-.43,0],[.23,.86,-.09],[-.36,1.73,.07],[-.17,2.39,.04],[-.78,2.97,.07],[-.68,3.59,0]],
+  [[.04,1.01,.04],[.82,1.76,.32],[1.41,1.84,.66],[1.79,2.39,.54]],
+  [[-.34,1.72,.07],[-.88,2.06,-.04],[-1.69,2.03,-.24],[-2.13,2.61,.01]],
+  [[-.19,2.38,.04],[.34,2.86,-.36],[1.36,3.18,-.05]],
+  [[-.8,2.93,.07],[-1.39,3.36,.29],[-1.98,3.28,.36]],
+  [[.23,.79,-.1],[.43,1.46,-.73],[.95,2.16,-1.23]],
+  [[-.36,1.72,.07],[-.35,2.69,.82],[.22,2.99,1.72]]
+ ]
+ function bloom([x,y,z],size){
+  for(let j=0;j<5;j++){
+   const a=j*2*PI/5+.6
+   const dx=sin(a)*size,dz=cos(a)*size
+   const base=[x,y,z],p=[x+dx,y+size*(rng()*.9+.16),z+dz]
+   paper(root,[[j%2?0xe6cebc:0xffecda,base,p,[x+dx*.4-dz*.57,y+.16*size,z+dz*.4+dx*.57]],
+    [j%2?0xc8b8ad:0xe8dfd4,base,p,[x+dx*.49+dz*.48,y+.27*size,z+dz*.49-dx*.48]]])
+  }
+ }
+ for(const [i,limb] of boughs.entries()){
+  for(let k=1;k<limb.length;k++){
+   const a=limb[k-1],b=limb[k],w=(i===0?.213:.122)*(1-k/limb.length)
+   pin(a,b,w+.032,w,bark,4)
+   if(k===1||(!i&&k<4))continue
+   for(let j=0;j<4;j++){
+    const p=[b[0]+rng()*.72-.36,b[1]+rng()*.5,b[2]+rng()*.78-.39]
+    pin(b,p,.031,.01,bark,3)
+    bloom(p,.18+.22*rng())
+   }
+  }
+ }
+}
+function planLots(reef){
+ reef.lots=(reef.decor||[]).map(item=>{
+  const spec=structures[item.key]
+  const p=plotCoords(reef,item.slot)
+  return {...p,...item,h:p.y+spec.h*p.scale,r:spec.r*p.scale}
+ })
+}
+function installPlaces(reef,mesh,display){
+ for(const lot of reef.lots){
+  const item=structureModel(lot.key)
+  lot.model=item
+  item.rotation.y=(lot.turn-lot.slot)*PI/4
+  item.position.set(lot.x,lot.y,lot.z)
+  item.scale.setScalar(lot.scale)
+  mesh.add(item)
+  if(!display)putLamps(reef,lot)
+  lot.joints=[]
+  item.traverse(o=>{if(o.userData.rotor||o.userData.wave)lot.joints.push(o)})
+  reef.obstacles.push({x:lot.x,z:lot.z,h:lot.h,r:lot.r})
+ }
+}
+function animatePlaces(dt){
+ for(const reef of nearReefs){
+  for(const lot of reef.lots||[]){
+   for(const o of lot.joints){
+    if(o.userData.rotor)o.rotation.z=-t*1.73
+    if(o.userData.wave){
+     const u=t*3.87+o.userData.wave*.85
+     o.rotation.y=.21*sin(u)+.061*sin(2.31*u)
+     o.rotation.z=.064*sin(u*1.44)
+    }
+   }
+  }
+ }
+ const land=localReef()
+ if(!land||!hasPlace(land,'mill'))return
+ const wheel=land.lots.find(o=>o.key==='mill')
+ if(!wheel)return
+ land.windAge=(land.windAge||0)+dt
+ if(land.windAge>=9){
+  land.windAge-=9
+  const p=wheel.model.localToWorld(V(0,2.97,.82))
+  tossFrom(p,2,land,'mill',.12)
  }
 }
 
@@ -1927,7 +2341,7 @@ function cleanBook(data,legacy=0){
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
   throws:data?natural(data.throws):legacy,
-  assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
+  mills:natural(data?.mills),assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
   best:natural(data?.best),gullBeat:natural(data?.gullBeat,2),swiftBeat:natural(data?.swiftBeat,1),
   tool:null,friend:null,levels:{},bonds:{},eventsOn:data?.eventsOn!==false,
   charges:natural(data?.charges,6),
@@ -1986,8 +2400,8 @@ function restedAt(reef){
  if(!reef.visited){
   reef.visited=true
   gainShells(4)
-  showLine('初歇此地　·　拾得 4 海贝　·　'+(isTouch()?'轻触行囊':'E 打开行囊'),4)
- }else showLine('蓄势已足　·　下三投各多一石',2.5)
+  showLine('初歇此地　·　拾得 4 海贝　·　'+(isTouch()?'轻触行囊':reef.n>=3?'E 进入营造':'E 打开行囊'),4)
+ }else showLine('蓄势已足　·　下 '+coast.boost+' 投各多一石',2.5)
 }
 function earnImpact(reef,was,amount,source){
  if(source==='player'){
@@ -1997,6 +2411,8 @@ function earnImpact(reef,was,amount,source){
   for(const mark of [3,8,20,50,100,200,500])if(was<mark&&reef.n>=mark)payment+=mark<10?3:mark<50?5:10
   gainShells(payment)
   if(journal.friend)assistPlayer(reef)
+ }else if(source==='mill'){
+  journal.mills+=amount
  }else if(source==='friend'){
   journal.assists+=amount
  }
@@ -2350,7 +2766,7 @@ function readVoyage(raw){
   if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
   const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
   const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
-  return {version:2,book,visits,reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3].includes(v.boost)?v.boost:0}
+  return {version:2,book,visits,places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -2363,7 +2779,7 @@ function loadSea(){
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:2,book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:2,places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -2387,7 +2803,7 @@ function restoreSea(){
  if(!saved.reefs.length){saved=null;return}
  const visited=new Set(saved.visits)
  for(const [x,z,n,seed] of saved.reefs){
-  isles.push({x,z,n,seed,time:-10,rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
+  isles.push({x,z,n,seed,time:-10,decor:(saved.places[isles.length]||[]).map(decodeLot),rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
  }
  keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
  goal=isles[saved.last]||isles[isles.length-1]
@@ -2723,7 +3139,7 @@ function drawChart(){
   const n=chosen.n
   const progress=n<3?'再投 '+(3-n)+' 石成滩':n<5?'再投 '+(5-n)+' 石生芽':n<8?'再投 '+(8-n)+' 石成松':'岛宽约 '+Math.round(reefSize(n)*2)+' 米'
   $('siteTitle').textContent=siteName(chosen)+'　·　'+distanceText(metersTo(chosen,pos))
-  $('siteText').textContent='已投 '+n+' 石　·　'+progress
+  $('siteText').textContent='已投 '+n+' 石　·　'+(chosen.decor?.length?chosen.decor.length+' 处营造　·　':'')+progress
   $('mark').textContent=chosen===goal&&guide?'收起航标':'设为航标'
  }else{
   $('siteTitle').textContent='海上尚无岛礁'
@@ -2923,7 +3339,7 @@ function paperMark(key){
 }
 const pack=$('pack'),packBody=$('packBody'),picks=$('picks'),tabBar=$('tabs')
 const packState={tab:'tools',key:'basket',returnToGame:false}
-const packTabs={tools:'器具',friends:'同伴',colors:'羽衣',trims:'佩饰',records:'奇遇'}
+const packTabs={tools:'器具',friends:'同伴',colors:'羽衣',trims:'佩饰',build:'营造',records:'奇遇'}
 const lineRank=['未换取','一阶','二阶','三阶']
 function smallButton(label,action,parent,style=''){
  const b=document.createElement('button')
@@ -2947,6 +3363,7 @@ function tradeButton(label,price,onAccept){
 }
 function packRow(key,name,subtitle,current,icon=paperMark(key)){
  const row=smallButton('',()=>{
+  if(packState.tab==='build')yard.moving=false
   packState.key=key
   drawPack()
  },picks,'pick')
@@ -2973,6 +3390,8 @@ function drawPack(){
  }
 }
 function fillPack(){
+ if(studio)studio.locate=null
+ freeDisplay()
  if(pack.hidden)return
  const {tab,key}=packState
  pack.dataset.page=tab
@@ -2992,6 +3411,7 @@ function fillPack(){
  $('itemName').textContent=''
  $('rank').textContent=''
  $('packNote').textContent=''
+ if(tab==='build')return drawYard(key)
  if(tab==='colors'||tab==='trims')return drawCloset(key,tab==='colors')
  if(tab==='records')return drawRecords(key)
  const isTools=tab==='tools'
@@ -3029,11 +3449,12 @@ function selectTab(tab){
  if(tab==='tools')packState.key=journal.tool||'basket'
  else if(tab==='colors')packState.key=journal.dress.color
  else if(tab==='trims')packState.key=Object.values(journal.dress.slots).find(Boolean)||'ribbon'
+ else if(tab==='build')yardStart()
  else if(tab==='records')packState.key=encounter?.kind||lastEvent||'wind'
  else if(tab==='friends')packState.key=journal.friend||'gull'
  drawPack()
 }
-function openPack(tab=packState.tab){
+function openPack(tab=settled()?'build':packState.tab==='build'?'tools':packState.tab){
  if(pending)return
  packState.returnToGame=flying&&!paused
  if(packState.returnToGame)pause()
@@ -3045,6 +3466,8 @@ function openPack(tab=packState.tab){
 function closePack(){
  if(pack.hidden)return
  pack.hidden=true
+ if(studio)studio.locate=null
+ freeDisplay()
 }
 function exitPack(){
  const resume=packState.returnToGame
@@ -3517,8 +3940,8 @@ function newStudio(){
   yaw:0,pitch:0,zoom:1,clock:0,baseZoom:1}
  function defaults(){
   const bird=card.kind==='bird'
-  card.yaw=bird?2.32:.53
-  card.pitch=bird?.53:.37
+  card.yaw=bird?2.32:card.kind==='island'?0:.53
+  card.pitch=bird?.53:card.kind==='island'?1.06:.37
   card.zoom=1
  }
  const draw=()=>{
@@ -3545,17 +3968,18 @@ function newStudio(){
     minX=min(tmp.x,minX);minY=min(tmp.y,minY);maxX=max(tmp.x,maxX);maxY=max(tmp.y,maxY)
    }
   })
-  const r=.56*max(maxY-minY,(maxX-minX)/aspect,.5)/card.zoom
+  const r=(card.kind==='island'?.63:.56)*max(maxY-minY,(maxX-minX)/aspect,.5)/card.zoom
   const centerX=(maxX+minX)*.5,centerY=(maxY+minY)*.5
   if(!Number.isFinite(r+centerX+centerY))return
   camera.left=centerX-r*aspect;camera.right=centerX+r*aspect
   camera.bottom=centerY-r;camera.top=centerY+r
   camera.updateProjectionMatrix()
   render.render(world,camera)
+  if(card.locate)card.locate(camera)
  }
  function rotate(dx,dy){
   card.yaw-=dx*.012
-  card.pitch=min(1.51,max(-1.2,card.pitch+dy*.009))
+  card.pitch=min(1.51,max(card.kind==='island'?.21:-1.2,card.pitch+dy*.009))
   draw()
  }
  surface.onpointerdown=e=>{
@@ -3573,7 +3997,7 @@ function newStudio(){
  surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=()=>card.pointer=null
  surface.onwheel=e=>{
   e.preventDefault();e.stopPropagation()
-  card.zoom=min(2.5,max(.68,card.zoom*Math.exp(-e.deltaY*.0011)))
+  card.zoom=min(card.kind==='island'?1.55:2.5,max(.68,card.zoom*Math.exp(-e.deltaY*.0011)))
   draw()
  }
  surface.ondblclick=()=>{defaults();draw()}
@@ -3821,6 +4245,192 @@ function drawCloset(key,cloth){
  showModel(portrait.model,'bird')
 }
 
+// yard
+const yard={slot:0,turn:0,land:null,display:null,moving:false,detail:false}
+function yardStart(){
+ const land=settled()?coast.reef:null
+ yard.moving=false;yard.detail=false
+ if(land!==yard.land){yard.land=land;yard.slot=0}
+ const from=land?.decor?.find(v=>v.slot===yard.slot)
+ yard.turn=from?.turn||0
+ packState.key=from?.key||'vane'
+}
+function freeDisplay(){
+ const mesh=yard.display
+ if(!mesh)return
+ mesh.removeFromParent()
+ mesh.traverse(o=>{if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
+ yard.display=null
+}
+function checkSite(reef,slot,key){
+ const spec=structures[key]
+ const old=reef?.decor?.find(v=>v.slot===slot)
+ const due=spec.price-(old?structures[old.key].price:0)
+ const same=old?.key===key
+ let block=''
+ if(!settled()||coast.reef!==reef)block='靠近岛岸后，先落地栖息'
+ else if(spec.min>reef.n)block='再添 '+(spec.min-reef.n)+' 石可安放'
+ else if(spec.single&&hasPlace(reef,key)&&!same)block='这座岛已有'+spec.name
+ else if(!old&&(reef.decor?.length||0)>=decorLimit(reef.n))block='空位已满，可替换或继续扩岛'
+ else if(due>journal.shells)block='还差 '+(due-journal.shells)+' 贝'
+ return {block,due,old,same}
+}
+function saveLayout(land,items){
+ land.decor=items.sort((a,b)=>a.slot-b.slot)
+ if(!hasPlace(land,'mill'))land.windAge=0
+ rebuildLand(land,land.n)
+ frozenImage=''
+ markJournal()
+}
+function buildHere(key,slot,turn,remove=false){
+ if(!settled()||!Object.hasOwn(structures,key)||!Number.isInteger(slot)||slot<0||slot>7||!Number.isInteger(turn)||turn<0||turn>7)return false
+ const land=coast.reef
+ const {old,due,block}=checkSite(land,slot,key)
+ const items=(land.decor||[]).filter(v=>v.slot!==slot)
+ if(remove){
+  if(!old||old.key!==key)return false
+  journal.shells=min(1e9,journal.shells+structures[old.key].price)
+ }else{
+  if(block)return false
+  journal.shells=min(1e9,journal.shells-due)
+  items.push({key,slot,turn})
+ }
+ saveLayout(land,items)
+ return true
+}
+function moveHere(to){
+ const land=yard.land
+ if(!settled()||land!==coast.reef||!Number.isInteger(to)||to<0||to>7||to===yard.slot)return false
+ if(!land.decor?.some(v=>v.slot===yard.slot))return false
+ const items=land.decor.map(v=>({...v,slot:v.slot===yard.slot?to:v.slot===to?yard.slot:v.slot}))
+ saveLayout(land,items)
+ return true
+}
+function handlePin(i){
+ const land=yard.land
+ if(!land||!settled())return
+ const edit=yard.moving&&moveHere(i)
+ yard.slot=i;yard.moving=false
+ const item=land.decor?.find(v=>v.slot===i)
+ if(item)packState.key=item.key
+ yard.turn=item?.turn||0
+ drawPack()
+ if(edit)$('packNote').textContent='已移到'+placeNames[i]+'面'
+}
+function showPlot(land,key){
+ const placing=land.n>=structures[key].min&&!yard.moving
+ const decor=placing?(land.decor||[]).filter(v=>v.slot!==yard.slot&&(!structures[key].single||v.key!==key)).concat([{key,slot:yard.slot,turn:yard.turn}]):land.decor
+ const copy={n:land.n,x:0,z:0,seed:land.seed,rim:land.rim,decor}
+ const model=reefMesh(copy,true)
+ yard.display=model
+ const pins=[]
+ for(let i=0;i<8;i++){
+  const {x,y,z}=plotCoords(copy,i)
+  const placed=land.decor?.find(v=>v.slot===i)
+  pins.push({position:V(x,y+.04,z),slot:i,placed})
+ }
+ showModel(model,'island')
+ if(!studio||studio.object!==model)return
+ const div=$('art'),ns='http://www.w3.org/2000/svg'
+ const wires=document.createElementNS(ns,'svg')
+ wires.classList.add('wires');wires.setAttribute('aria-hidden','true')
+ div.append(wires)
+ for(const pin of pins){
+  const line=document.createElementNS(ns,'line')
+  pin.wire=line;wires.append(line)
+  if(pin.slot===yard.slot)line.classList.add('targeted')
+  const {slot:i,placed}=pin
+  const name=placeNames[i]+'　'+(placed?structures[placed.key].name:'空地')
+  const b=smallButton(String(i+1),()=>handlePin(i),div,'pin')
+  b.title=name;b.setAttribute('aria-label',name)
+  b.dataset.slot=i
+  b.setAttribute('aria-pressed',yard.slot===i)
+  b.classList.toggle('built',!!placed)
+  pin.button=b
+ }
+ studio.locate=cam=>{
+  for(const pin of pins){
+   const p=pin.position.clone().project(cam),a=pin.slot*PI/4+studio.yaw
+   const b=pin.button
+   const x=50+38*sin(a),y=50-39*cos(a)
+   b.style.left=x+'%'
+   b.style.top=y+'%'
+   pin.wire.setAttribute('x1',x+'%')
+   pin.wire.setAttribute('y1',y+'%')
+   pin.wire.setAttribute('x2',(50+50*p.x)+'%')
+   pin.wire.setAttribute('y2',(50-50*p.y)+'%')
+  }
+ }
+ studio.locate(studio.camera)
+}
+function projectMark(key){
+ const index=placeIDs.indexOf(key)
+ const images=[
+  ['15,7 17,8 17,60 13,61','18,9 40,12 59,6 52,29 39,34 18,30','18,9 42,13 18,30'],
+  ['22,24 49,24 46,48 53,59 17,59 24,47','19,25 50,25 46,42 20,42','6,26 27,17 34,5 46,17 61,26'],
+  ['31,60 39,35 55,32 44,31 46,19 35,34 14,24 33,40 26,60','9,29 5,19 20,16 20,28 11,33','34,12 55,5 61,24 46,28'],
+  ['23,62 31,29 40,29 46,62','33,32 6,18 19,7 32,30 47,2 58,14','33,32 62,41 51,56 34,36 22,58 12,42'],
+  ['15,30 21,30 21,52 50,52 50,30 56,30 56,54 66,61 5,61 15,54','32,31 39,32 40,45 32,45','2,28 22,21 37,4 55,23 67,28 40,33'],
+  ['13,61 23,11 47,11 54,61','17,27 51,27 47,38 22,38','6,46 24,36 13,32 29,21 18,17 35,3 56,17 42,21 60,33 46,36 66,46']
+ ]
+ return '<svg class="paperMark" viewBox="0 0 70 64">'+images[index].map((v,i)=>'<polygon points="'+v+'" fill="'+['#a09e96','#edbc76',key==='plum'?'#efe0d7':key==='vane'?'#bd492e':'#70a4a5'][i]+'"/>').join('')+'</svg>'
+}
+function drawYard(key){
+ const land=settled()?coast.reef:null
+ const data=structures[key]
+ for(const [id,spec] of Object.entries(structures)){
+  const placed=land?.decor?.filter(v=>v.key===id).length||0
+  let info=placed?'已放 '+placed+' 件':land&&land.n<spec.min?spec.min+' 石可建':spec.price?spec.price+' 海贝':'免费'
+  packRow(id,spec.name,info,!!placed,projectMark(id))
+ }
+ $('itemName').textContent=data.name
+ $('itemText').textContent=data.blurb
+ const use=$('applyRow'),note=$('packNote'),tell=$('benefit')
+ if(!land||land.n<3){
+  $('rank').textContent=data.min+' 石可建'
+  tell.textContent=(data.price?data.price+' 海贝':'可免费安放')+(data.single?'　·　每岛一座':'')
+  smallButton(land?'先添到三石':'先在岛上栖息',()=>{},use,'wear').disabled=true
+  note.textContent=land?'从这里起飞继续投石。三石成滩后就能安放物件。':isTouch()?'靠岸后轻触「栖息」，打开行囊营造。':'飞近一座岛，按 F 栖息，再按 E 布置岛屿。'
+  yard.display=structureModel(key)
+  showModel(yard.display,'structure')
+  return
+ }
+ const slot=yard.slot
+ const {block,old,due,same}=checkSite(land,slot,key)
+ $('rank').textContent=siteName(land)+'　'+(land.decor?.length||0)+' / '+decorLimit(land.n)
+ tell.textContent='第 '+(slot+1)+' 位　·　'+placeNames[slot]+'面　·　'+(old?structures[old.key].name:'空地')
+ note.textContent='点编号选址，拖动岛屿旋转。收回物件会退还全部海贝。'
+ if(yard.moving){
+  tell.textContent='点另一处移位，已有物件会互换位置'
+  smallButton('取消移位',()=>{yard.moving=false;drawPack()},use,'wear')
+ }else if(same){
+  smallButton('收回'+(data.price?' +'+data.price+' 贝':''),()=>{
+   if(buildHere(key,slot,0,true)){yard.turn=0;drawPack();$('packNote').textContent='已收回'+data.name+(data.price?'，退回 '+data.price+' 海贝':'')}
+  },use,'wear')
+  smallButton('移位',()=>{yard.moving=true;drawPack()},use,'wear')
+  smallButton('转向 45°',()=>{
+   yard.turn=(old.turn+1)%8
+   if(buildHere(key,slot,yard.turn))drawPack()
+  },use,'trade')
+ }else if(block){
+  smallButton(block,()=>{},use,'wear').disabled=true
+ }else{
+  smallButton('转向 45°',()=>{yard.turn=(yard.turn+1)%8;drawPack()},use,'wear')
+  const label=(old?'替换':'安放')+(due>0?'　'+due+' 贝':due<0?'　退回 '+(-due)+' 贝':'')
+  smallButton(label,()=>{
+   if(buildHere(key,slot,yard.turn)){
+    drawPack();$('packNote').textContent='已在'+placeNames[slot]+'面安放'+data.name
+   }
+  },use,'trade')
+ }
+ if(yard.detail&&!yard.moving){
+  yard.display=structureModel(key)
+  yard.display.rotation.y=yard.turn*PI/4
+  showModel(yard.display,'structure')
+ }else showPlot(land,key)
+ if(!yard.moving)smallButton(yard.detail?'看全岛':'看单件',()=>{yard.detail=!yard.detail;drawPack()},$('art'),'showPiece')
+}
+
 // trails
 // World-space wakes keep the path of the last second, even when looking back.
 const wake=uniforms.wash.value
@@ -3998,7 +4608,7 @@ function frame(now){
  restPose()
  moveTrims(heroSuit,t,tailBank,coast.fold)
  animateCompanion(dt)
- if(flying)encounterFrame(dt)
+ if(flying){encounterFrame(dt);animatePlaces(dt)}
  leaveTrails()
  updateCamera(dt)
  if(flying)hud()

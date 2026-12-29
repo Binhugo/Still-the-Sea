@@ -1,0 +1,43 @@
+#art svg.wires{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;stroke-width:1;stroke:#c2dbdf8f;stroke-dasharray:2 5}
+#art svg.wires .targeted{stroke:#ffe39d;stroke-dasharray:none;stroke-width:1.5}
+#art .showPiece{position:absolute;bottom:6px;right:6px;z-index:2;border:1px solid #d9ebf24f;background:#0b253988;font-size:14px;letter-spacing:.05em;padding:3px 9px}
+#art .showPiece:hover{background:#547280}
+#pack[data-page=build]{width:min(935px,95vw)}
+#pack[data-page=build] #art{height:clamp(220px,39vh,382px);background:radial-gradient(ellipse at 50% 80%,#88a5ae66,transparent 70%),linear-gradient(135deg,#264857,#213f51)}
+#pack[data-page=build] #picks{max-height:min(67vh,570px)}
+#pack[data-page=build] #about{padding:14px 20px}
+#pack[data-page=build] #itemText{margin:4px 0 9px}
+#art .pin{position:absolute;transform:translate(-50%,-50%);border-radius:100%;z-index:2;border:1px solid #e1faff98;background:#243947b3;color:#e7f4fa;width:28px;height:28px;font:16px Georgia,serif;letter-spacing:0;padding:0;touch-action:manipulation;box-shadow:0 2px 6px #07192640}
+#art .pin.built{background:#364f4dbd;color:var(--gold);border-color:#edc481}
+#art .pin[aria-pressed=true],#art .pin:hover{background:#f0cf94;color:#1b3340;text-shadow:none;border-color:#fff2ce;box-shadow:0 0 0 3px #f3dda553}
+#pack[data-page=build] #applyRow{margin-top:9px}
+#pack[data-page=build] #itemName{font-size:23px}
+#pack[data-page=build] #rank{color:var(--gold)}
+@media (max-width:810px){
+ #tabs button{padding-inline:4px;font-size:15px;letter-spacing:.04em}
+ #tabs{gap:3px}
+ .packTop{gap:5px}
+ .packTop h2{font-size:25px}
+ #purse{font-size:14px}
+ #pack[data-page=build] #about{padding:10px}
+ #pack[data-page=build] #applyRow button{padding-inline:8px;font-size:14px}
+}
+@media(max-width:650px){
+ #pack[data-page=build] #art{height:clamp(185px,31vh,312px)}
+ #pack[data-page=build] #about{padding:11px 4px}
+ #pack[data-page=build] #rank{font-size:13px}
+ #pack[data-page=build] #itemName{font-size:21px}
+ #art .pin{width:24px;height:24px;font-size:14px}
+ #pack[data-page=build] #applyRow{gap:5px}
+}
+@media(max-height:550px) and (min-width:651px){
+ #pack[data-page=build] #art{height:clamp(124px,36vh,193px)}
+ #pack[data-page=build] #picks{max-height:64vh}
+ #pack[data-page=build] #about{padding:5px 12px}
+ #pack[data-page=build] #itemText{margin:1px 0}
+ #pack[data-page=build] #itemName{font-size:18px}
+ #pack[data-page=build] #applyRow{margin-top:4px}
+ #pack[data-page=build] #benefit{font-size:13px}
+ #art .showPiece{font-size:12px;padding:2px 5px;right:2px;bottom:2px}
+ #art .pin{width:20px;height:20px;font-size:13px}
+}

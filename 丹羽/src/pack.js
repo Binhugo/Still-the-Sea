@@ -46,7 +46,7 @@ function paperMark(key){
 }
 const pack=$('pack'),packBody=$('packBody'),picks=$('picks'),tabBar=$('tabs')
 const packState={tab:'tools',key:'basket',returnToGame:false}
-const packTabs={tools:'器具',friends:'同伴',colors:'羽衣',trims:'佩饰',records:'奇遇'}
+const packTabs={tools:'器具',friends:'同伴',colors:'羽衣',trims:'佩饰',build:'营造',records:'奇遇'}
 const lineRank=['未换取','一阶','二阶','三阶']
 function smallButton(label,action,parent,style=''){
  const b=document.createElement('button')
@@ -70,6 +70,7 @@ function tradeButton(label,price,onAccept){
 }
 function packRow(key,name,subtitle,current,icon=paperMark(key)){
  const row=smallButton('',()=>{
+  if(packState.tab==='build')yard.moving=false
   packState.key=key
   drawPack()
  },picks,'pick')
@@ -96,6 +97,8 @@ function drawPack(){
  }
 }
 function fillPack(){
+ if(studio)studio.locate=null
+ freeDisplay()
  if(pack.hidden)return
  const {tab,key}=packState
  pack.dataset.page=tab
@@ -115,6 +118,7 @@ function fillPack(){
  $('itemName').textContent=''
  $('rank').textContent=''
  $('packNote').textContent=''
+ if(tab==='build')return drawYard(key)
  if(tab==='colors'||tab==='trims')return drawCloset(key,tab==='colors')
  if(tab==='records')return drawRecords(key)
  const isTools=tab==='tools'
@@ -152,11 +156,12 @@ function selectTab(tab){
  if(tab==='tools')packState.key=journal.tool||'basket'
  else if(tab==='colors')packState.key=journal.dress.color
  else if(tab==='trims')packState.key=Object.values(journal.dress.slots).find(Boolean)||'ribbon'
+ else if(tab==='build')yardStart()
  else if(tab==='records')packState.key=encounter?.kind||lastEvent||'wind'
  else if(tab==='friends')packState.key=journal.friend||'gull'
  drawPack()
 }
-function openPack(tab=packState.tab){
+function openPack(tab=settled()?'build':packState.tab==='build'?'tools':packState.tab){
  if(pending)return
  packState.returnToGame=flying&&!paused
  if(packState.returnToGame)pause()
@@ -168,6 +173,8 @@ function openPack(tab=packState.tab){
 function closePack(){
  if(pack.hidden)return
  pack.hidden=true
+ if(studio)studio.locate=null
+ freeDisplay()
 }
 function exitPack(){
  const resume=packState.returnToGame

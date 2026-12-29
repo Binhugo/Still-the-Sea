@@ -1,10 +1,10 @@
 // The editable source is src/ + bird.js. Build locally, without network access.
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm')
 function read(name){return fs.readFileSync(path.join(__dirname,name),'utf8').replace(/^\uFEFF/,'')}
-const sections=['world','model','game','input','flight','pose','camera','shore','coast','dye','journal','water','companions','voyage','weather','air','chart','archive','pack','papersea','encounters','studio','plumage','trails','frame']
+const sections=['world','model','game','input','flight','pose','camera','shore','coast','lanterns','places','dye','journal','water','companions','voyage','weather','air','chart','archive','pack','papersea','encounters','studio','plumage','yard','trails','frame']
 const code=sections.map(name=>'// '+name+'\n'+read('src/'+name+'.js')).join('\n').replace('// @bird',()=>read('bird.js'))
 new vm.Script(code,{filename:'海未平.js'})
 const tag='<script src="../three.min.js"></script>'
-const doc=read('src/page.html').replace('/* @styles */',()=>read('src/style.css')+'\n'+read('src/pack.css')+'\n'+read('src/encounters.css')+'\n'+read('src/studio.css'))+'\n'+tag+'\n<script>\n'+code+'\n</script></html>\n'
+const doc=read('src/page.html').replace('/* @styles */',()=>read('src/style.css')+'\n'+read('src/pack.css')+'\n'+read('src/encounters.css')+'\n'+read('src/studio.css')+'\n'+read('src/yard.css'))+'\n'+tag+'\n<script>\n'+code+'\n</script></html>\n'
 fs.writeFileSync(path.join(__dirname,'index.html'),doc)
 module.exports={doc,tag,read}

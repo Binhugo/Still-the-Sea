@@ -17,8 +17,8 @@ function newStudio(){
   yaw:0,pitch:0,zoom:1,clock:0,baseZoom:1}
  function defaults(){
   const bird=card.kind==='bird'
-  card.yaw=bird?2.32:.53
-  card.pitch=bird?.53:.37
+  card.yaw=bird?2.32:card.kind==='island'?0:.53
+  card.pitch=bird?.53:card.kind==='island'?1.06:.37
   card.zoom=1
  }
  const draw=()=>{
@@ -45,17 +45,18 @@ function newStudio(){
     minX=min(tmp.x,minX);minY=min(tmp.y,minY);maxX=max(tmp.x,maxX);maxY=max(tmp.y,maxY)
    }
   })
-  const r=.56*max(maxY-minY,(maxX-minX)/aspect,.5)/card.zoom
+  const r=(card.kind==='island'?.63:.56)*max(maxY-minY,(maxX-minX)/aspect,.5)/card.zoom
   const centerX=(maxX+minX)*.5,centerY=(maxY+minY)*.5
   if(!Number.isFinite(r+centerX+centerY))return
   camera.left=centerX-r*aspect;camera.right=centerX+r*aspect
   camera.bottom=centerY-r;camera.top=centerY+r
   camera.updateProjectionMatrix()
   render.render(world,camera)
+  if(card.locate)card.locate(camera)
  }
  function rotate(dx,dy){
   card.yaw-=dx*.012
-  card.pitch=min(1.51,max(-1.2,card.pitch+dy*.009))
+  card.pitch=min(1.51,max(card.kind==='island'?.21:-1.2,card.pitch+dy*.009))
   draw()
  }
  surface.onpointerdown=e=>{
@@ -73,7 +74,7 @@ function newStudio(){
  surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=()=>card.pointer=null
  surface.onwheel=e=>{
   e.preventDefault();e.stopPropagation()
-  card.zoom=min(2.5,max(.68,card.zoom*Math.exp(-e.deltaY*.0011)))
+  card.zoom=min(card.kind==='island'?1.55:2.5,max(.68,card.zoom*Math.exp(-e.deltaY*.0011)))
   draw()
  }
  surface.ondblclick=()=>{defaults();draw()}
