@@ -54,6 +54,7 @@ function voyageText(){
 }
 function saveSea(){
  collectStamps()
+ collectLeaves()
  if(!maySave||((!isles.length||!flying)&&!journalDirty))return
  try{
   if(localStorage.getItem(saveKey)!==lastWritten){

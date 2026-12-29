@@ -82,6 +82,7 @@ function drawChart(){
  }
 }
 function openMap(){
+ showLeaves(false)
  $('pack').hidden=true
  if(pending||!flying)return
  if(!paused)pause()

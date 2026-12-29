@@ -36,7 +36,10 @@ for(const w of wings){
 }
 const wingPoint=V()
 function leaveTrails(){
- const gold=journal.dress.slots.trail==='star'
+ const gold=journal.dress.slots.trail==='star'||journal.ending==='fly'
+ if(journal.ending==='fly')uniforms.plumeInk.value.set(.99,.793,.41)
+ else if(journal.dress.slots.trail==='star')uniforms.plumeInk.value.set(1,.778,.376)
+ else uniforms.plumeInk.value.set(.827,.90,.933)
  const strength=min(1,max(gold?min(.62,speed/23):0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))
  for(const item of plumes){
   const {w,ribbon,points,alpha,steps,stamps}=item

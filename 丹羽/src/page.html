@@ -94,7 +94,18 @@
  <section id="chart" role="dialog" aria-modal="true" aria-label="东海图" hidden>
   <div class="panelTop"><h2 id="chartHeading">东海图</h2><button id="logSwitch" aria-pressed="false">航记</button><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
   <div id="logbook">
-   <div id="logBar"><span id="logTotal"></span><span id="logSub"></span><button id="daybreak" hidden>看初明</button></div>
+   <div id="logBar"><span id="logTotal"></span><span id="logSub"></span><button id="leafSwitch" aria-pressed="false">拾遗</button><button id="daybreak" hidden>看初明</button></div>
+   <section id="leaves" aria-label="女娃小记" hidden>
+    <div id="leafList"></div>
+    <div class="leafSpread">
+     <div id="leafArt"></div>
+     <div class="leafProse" aria-live="polite">
+      <span id="leafNo"></span><h3 id="leafTitle"></h3>
+      <p id="leafOne"></p><p id="leafTwo"></p>
+      <div id="lastChoice" hidden><button id="endingFly">再渡东海</button><button id="endingStay">留灯过夜</button><small>远行留金色翼迹，栖息见萤火。随时可以重选。</small></div>
+     </div>
+    </div>
+   </section>
    <div id="badges"></div>
    <div id="tally"></div>
   </div>

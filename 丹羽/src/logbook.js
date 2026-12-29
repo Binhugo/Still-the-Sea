@@ -29,6 +29,7 @@ function collectStamps(){
  return unlocked
 }
 function showLog(){
+ showLeaves(false)
  const chart=$('chart')
  const active=!chart.classList.contains('showLog')
  chart.classList.toggle('showLog',active)
