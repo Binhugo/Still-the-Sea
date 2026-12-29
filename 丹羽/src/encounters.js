@@ -225,7 +225,7 @@ function encounterFrame(dt){
   e.mark.y=max(1,e.mark.y+2.62)
   if(crest>-.77&&!e.surfaced){
    e.surfaced=true
-   if(liveSound)acoustics.splash(pos.distanceTo(e.mark),e.side*.56)
+   if(liveSound&&acoustics)acoustics.splash(pos.distanceTo(e.mark),e.side*.56)
   }
   if(Math.abs(lift)<3.08&&Math.random()<dt*24){
    const wave=whale.localToWorld(farEvent.set((Math.random()-.5)*7.24,0,-8.2+Math.random()*16))

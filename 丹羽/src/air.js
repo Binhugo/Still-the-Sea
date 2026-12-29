@@ -1,6 +1,7 @@
 // Continuous air, surf and paper rustle. All sources are noise filtered by
 // the current motion, independent of the recorded music.
-let acoustics=null,liveSound=false
+// Both switches start on. Create the audio graph only on a user gesture.
+let acoustics=null,liveSound=true
 function makeAir(ctx,destination){
  const mix=ctx.createGain(),limit=ctx.createDynamicsCompressor()
  limit.threshold.value=-14;limit.ratio.value=5;limit.attack.value=.004;limit.release.value=.18
@@ -66,28 +67,30 @@ function hush(){
  stopMusic()
  if(acoustics)acoustics.level(0)
 }
+function soundLabel(){
+ const button=$('sound')
+ button.setAttribute('aria-pressed',liveSound)
+ button.title=liveSound?'关闭音效 (N)':'开启音效 (N)'
+}
 function wakeAir(){
  if(!liveSound)return
- acoustics.ctx.resume().catch(()=>{})
- acoustics.level(.62)
+ try{
+  const ctx=gameAudio()
+  if(!acoustics)acoustics=makeAir(ctx,ctx.destination)
+  ctx.resume().catch(()=>{})
+  acoustics.motion(t,speed,pos.y,bank,0,beat,az,uniforms.air.value.y)
+  acoustics.level(.62)
+ }catch{
+  liveSound=false
+  soundLabel()
+  $('sound').title='音效暂时不可用，点击重试 (N)'
+ }
 }
 function toggleSound(){
- if(!acoustics){
-  try{
-   const ctx=gameAudio()
-   acoustics=makeAir(ctx,ctx.destination)
-  }catch{
-   $('sound').disabled=true
-   $('sound').title='此浏览器未提供环境声'
-   return
-  }
- }
  liveSound=!liveSound
- $('sound').setAttribute('aria-pressed',liveSound)
- $('sound').title=liveSound?'关闭环境声 (N)':'开启环境声 (N)'
- if(liveSound){
-  wakeAir()
-  if(paused)acoustics.motion(t,speed,pos.y,bank,0,beat,az,uniforms.air.value.y)
- }else acoustics.level(0)
+ soundLabel()
+ if(liveSound)wakeAir()
+ else acoustics?.level(0)
+ if(locked&&!paused)showLine(liveSound?'音效已开启':'音效已关闭',1.3)
 }
 $('sound').onclick=toggleSound

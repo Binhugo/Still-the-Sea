@@ -19,7 +19,7 @@ function sprayBit(x,y,z,vx,vy,vz,size,life){
  bits.push({x,y,z,vx,vy,vz,size,life,start:t})
 }
 function splashAt(point){
- if(liveSound){
+ if(liveSound&&acoustics){
   const dx=point.x-pos.x,dz=point.z-pos.z,dist=Math.hypot(dx,dz,pos.y)
   acoustics.splash(dist,(dx*cos(yaw+az)-dz*sin(yaw+az))/max(1,dist))
  }

@@ -54,7 +54,7 @@ function frame(now){
  sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
  wingLoad+=(effort-wingLoad)*(1-exp(-9*dt));beat+=dt*(5.65+wingLoad*2.84)
  let phase=beat-.21*cos(beat),stroke=sin(phase),recovery=max(0,cos(phase))
- if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
+ if(liveSound&&acoustics)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
  rig.rotation.y=yaw
  body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*sin(t*1.7),'XZY')
  body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank

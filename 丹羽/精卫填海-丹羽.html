@@ -686,7 +686,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   <svg class="skyCaret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg><kbd>J</kbd>
  </button>
  <button id="music" aria-label="试听《潮痕》 (U)" title="试听《潮痕》 (U)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 17V6l12-3v11M8 10l12-3"/><ellipse cx="5.3" cy="18" rx="2.7" ry="2.1"/><ellipse cx="17.3" cy="15" rx="2.7" ry="2.1"/><path class="quiet" d="M3 3l18 18"/></svg><span id="musicText">试听</span></button>
- <button id="sound" aria-label="环境声" title="开启环境声 (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 14q2.5-3 5 0t5 0 5 0 5 0M2 19q2.5-3 5 0t5 0 5 0 5 0"/><path class="quiet" d="m9 3 6 6m-6 0 6-6"/><path class="playing" d="M3 5h11a2.5 2.5 0 1 0-2.5-2.5M5 9h14q2 0 2-2"/></svg></button>
+ <button id="sound" aria-label="音效" title="关闭音效 (N)" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 14q2.5-3 5 0t5 0 5 0 5 0M2 19q2.5-3 5 0t5 0 5 0 5 0"/><path class="quiet" d="m9 3 6 6m-6 0 6-6"/><path class="playing" d="M3 5h11a2.5 2.5 0 1 0-2.5-2.5M5 9h14q2 0 2-2"/></svg></button>
  <button id="view"><span>第一视角</span></button>
  <button id="guideBtn" hidden>寻礁</button>
  <button id="packBtn" aria-label="行囊" title="行囊 (E)"><svg viewBox="0 0 24 24"><path d="M4 9 7 6h10l3 3v10l-3 2H7l-3-2zM9 6V3h6v3M4 11l8 4 8-4M12 14v3"/></svg><span>行囊</span></button>
@@ -1552,6 +1552,11 @@ canvas.onpointermove=e=>{
  look.x=e.clientX;look.y=e.clientY
 }
 function releasePointer(e){
+ // A tap on the sea starts flight on pointerdown. Some touch browsers
+ // grant audio activation only on pointerup, unlike the start button.
+ if(e.pointerType==='touch'&&flying&&!paused&&(liveSound||score.enabled)&&audioEngine?.state==='suspended'){
+  audioEngine.resume().catch(()=>{})
+ }
  if(look?.id===e.pointerId){clearStep();look=null}
  if(manual&&e.pointerType==='mouse')endLook()
 }
@@ -3056,7 +3061,7 @@ function sprayBit(x,y,z,vx,vy,vz,size,life){
  bits.push({x,y,z,vx,vy,vz,size,life,start:t})
 }
 function splashAt(point){
- if(liveSound){
+ if(liveSound&&acoustics){
   const dx=point.x-pos.x,dz=point.z-pos.z,dist=Math.hypot(dx,dz,pos.y)
   acoustics.splash(dist,(dx*cos(yaw+az)-dz*sin(yaw+az))/max(1,dist))
  }
@@ -3818,7 +3823,8 @@ function weather(dt){
 // air
 // Continuous air, surf and paper rustle. All sources are noise filtered by
 // the current motion, independent of the recorded music.
-let acoustics=null,liveSound=false
+// Both switches start on. Create the audio graph only on a user gesture.
+let acoustics=null,liveSound=true
 function makeAir(ctx,destination){
  const mix=ctx.createGain(),limit=ctx.createDynamicsCompressor()
  limit.threshold.value=-14;limit.ratio.value=5;limit.attack.value=.004;limit.release.value=.18
@@ -3884,29 +3890,31 @@ function hush(){
  stopMusic()
  if(acoustics)acoustics.level(0)
 }
+function soundLabel(){
+ const button=$('sound')
+ button.setAttribute('aria-pressed',liveSound)
+ button.title=liveSound?'关闭音效 (N)':'开启音效 (N)'
+}
 function wakeAir(){
  if(!liveSound)return
- acoustics.ctx.resume().catch(()=>{})
- acoustics.level(.62)
+ try{
+  const ctx=gameAudio()
+  if(!acoustics)acoustics=makeAir(ctx,ctx.destination)
+  ctx.resume().catch(()=>{})
+  acoustics.motion(t,speed,pos.y,bank,0,beat,az,uniforms.air.value.y)
+  acoustics.level(.62)
+ }catch{
+  liveSound=false
+  soundLabel()
+  $('sound').title='音效暂时不可用，点击重试 (N)'
+ }
 }
 function toggleSound(){
- if(!acoustics){
-  try{
-   const ctx=gameAudio()
-   acoustics=makeAir(ctx,ctx.destination)
-  }catch{
-   $('sound').disabled=true
-   $('sound').title='此浏览器未提供环境声'
-   return
-  }
- }
  liveSound=!liveSound
- $('sound').setAttribute('aria-pressed',liveSound)
- $('sound').title=liveSound?'关闭环境声 (N)':'开启环境声 (N)'
- if(liveSound){
-  wakeAir()
-  if(paused)acoustics.motion(t,speed,pos.y,bank,0,beat,az,uniforms.air.value.y)
- }else acoustics.level(0)
+ soundLabel()
+ if(liveSound)wakeAir()
+ else acoustics?.level(0)
+ if(locked&&!paused)showLine(liveSound?'音效已开启':'音效已关闭',1.3)
 }
 $('sound').onclick=toggleSound
 
@@ -4766,7 +4774,7 @@ function encounterFrame(dt){
   e.mark.y=max(1,e.mark.y+2.62)
   if(crest>-.77&&!e.surfaced){
    e.surfaced=true
-   if(liveSound)acoustics.splash(pos.distanceTo(e.mark),e.side*.56)
+   if(liveSound&&acoustics)acoustics.splash(pos.distanceTo(e.mark),e.side*.56)
   }
   if(Math.abs(lift)<3.08&&Math.random()<dt*24){
    const wave=whale.localToWorld(farEvent.set((Math.random()-.5)*7.24,0,-8.2+Math.random()*16))
@@ -7479,7 +7487,7 @@ function frame(now){
  sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
  wingLoad+=(effort-wingLoad)*(1-exp(-9*dt));beat+=dt*(5.65+wingLoad*2.84)
  let phase=beat-.21*cos(beat),stroke=sin(phase),recovery=max(0,cos(phase))
- if(liveSound)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
+ if(liveSound&&acoustics)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
  rig.rotation.y=yaw
  body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*sin(t*1.7),'XZY')
  body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank

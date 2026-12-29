@@ -140,6 +140,11 @@ canvas.onpointermove=e=>{
  look.x=e.clientX;look.y=e.clientY
 }
 function releasePointer(e){
+ // A tap on the sea starts flight on pointerdown. Some touch browsers
+ // grant audio activation only on pointerup, unlike the start button.
+ if(e.pointerType==='touch'&&flying&&!paused&&(liveSound||score.enabled)&&audioEngine?.state==='suspended'){
+  audioEngine.resume().catch(()=>{})
+ }
  if(look?.id===e.pointerId){clearStep();look=null}
  if(manual&&e.pointerType==='mouse')endLook()
 }

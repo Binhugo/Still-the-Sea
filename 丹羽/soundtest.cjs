@@ -1,13 +1,13 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const url=require('url').pathToFileURL(require('path').resolve('精卫填海-丹羽.html')).href
 ;(async()=>{
-const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+const b=await chromium.launch({channel:process.argv[2]||'chrome',args:['--enable-unsafe-swiftshader']})
 try{
- const p=await b.newPage({viewport:{width:800,height:500}})
+ const p=await b.newPage({offline:true,viewport:{width:800,height:500}})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.goto(url)
- assert(await p.evaluate(()=>!acoustics&&!liveSound))
+ assert(await p.evaluate(()=>!acoustics&&!audioEngine&&liveSound&&score.enabled))
  const results=await p.evaluate(async()=>{
   const frames=48000,ctx=new OfflineAudioContext(2,frames*10,frames),o=makeAir(ctx,ctx.destination)
   o.level(.62)
@@ -32,11 +32,26 @@ try{
  assert(results.every(([peak])=>peak<.95))
  assert(results[6][1]>results[2][1]&&results[2][1]>.003)
  assert(results[9][0]<.0001)
- await p.click('#sound')
- await p.waitForFunction(()=>liveSound&&acoustics.ctx.state==='running')
- await p.click('#start');await p.waitForFunction(()=>locked)
+ // Both channels start with the same gesture, even if the title played no preview.
+ await p.click('#start')
+ await p.waitForFunction(()=>locked&&score.node&&liveSound&&acoustics?.ctx.state==='running')
+ await p.evaluate(()=>window.initialAir=acoustics)
  await p.keyboard.press('n')
- assert(await p.evaluate(()=>!liveSound))
+ assert(await p.evaluate(()=>!liveSound&&!!score.node))
+ await p.keyboard.press('n')
+ assert(await p.evaluate(()=>liveSound&&acoustics===window.initialAir))
+ await p.keyboard.press('p');await p.waitForFunction(()=>paused&&!locked)
+ await p.click('#start');await p.waitForFunction(()=>locked&&score.node)
+ assert(await p.evaluate(()=>liveSound&&acoustics===window.initialAir))
+ await p.reload()
+ await p.click('#sound')
+ assert(await p.evaluate(()=>!liveSound&&!acoustics&&!audioEngine))
+ await p.click('#start');await p.waitForFunction(()=>locked&&score.node)
+ assert(await p.evaluate(()=>!liveSound&&!acoustics))
+ await p.keyboard.press('n')
+ assert(await p.evaluate(()=>liveSound&&acoustics.ctx===audioEngine))
+ await p.reload()
+ assert(await p.evaluate(()=>liveSound&&score.enabled&&!acoustics&&!audioEngine))
  assert.deepEqual(errors,[])
  console.log('sound OK')
 }finally{await b.close()}
