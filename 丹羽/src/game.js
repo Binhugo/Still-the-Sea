@@ -46,13 +46,19 @@ function drop(){
  }
  if(t<cargo.cooldown)return
  if(!pebble.visible){
-  if(!falls.length&&!shorelineSupply())showLine('贴海低飞，或靠近岛岸补石',2.2)
+  if(!falls.length&&!shorelineSupply()&&!level('jade'))showLine('贴海低飞，或靠近岛岸补石',2.2)
   return
  }
- pebble.visible=false;low=0;nod=1;cargo.cooldown=t+.26
+ storeStones(carryCount()-1)
+ if(cargo.delivery){
+  if(journal.friend==='swift')storeStones(carryCount()+1)
+  cargo.delivery=false
+ }
+ if(carryCount()===0)low=0
+ nod=1;cargo.cooldown=t+(level('basket')?.205:.26)
  const extra=coast.boost>0?1:0
  coast.boost-=extra
- releaseStone(1+extra)
+ releaseStone(throwPower()+extra)
 }
 start.onclick=()=>{manual=false;play()}
 $('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{
@@ -66,7 +72,7 @@ $('drop').onclick=e=>{if(e.detail===0)drop()}
 $('guideBtn').onclick=()=>toggleGuide()
 onkeydown=e=>{
  if(!$('veil').hidden){
-  if(e.code==='Escape'||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
+  if(e.code==='Escape'||(e.code==='KeyE'&&!$('pack').hidden)||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
   return
  }
  keys[e.code]=true
@@ -77,6 +83,7 @@ onkeydown=e=>{
   if(!flying||paused||pending)keys.Space=false
   drop()
  }
+ if(e.code==='KeyE')openPack()
  if(e.code==='KeyF')landOrFly()
  if(e.code==='KeyQ')circleIsland()
  if(e.code==='KeyG')toggleGuide()
@@ -115,12 +122,14 @@ for(const key in preferences){
 }
 $('defaultPrefs').onclick=()=>{setQuality('auto');for(const key in preferences)configure(key,100)}
 function openPanel(){
+ $('pack').hidden=true
  if(flying&&!paused)pause()
  $('chart').hidden=true;$('options').hidden=false
  $('veil').hidden=false
  $('close').focus()
 }
 function closePanel(){
+ closePack()
  $('veil').hidden=true;$('chart').hidden=true
  try{localStorage.setItem(prefKey,JSON.stringify(preferences))}catch{}
 }

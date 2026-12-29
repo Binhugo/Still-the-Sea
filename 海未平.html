@@ -237,6 +237,129 @@ body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #h
 @media(min-width:741px) and (max-height:820px) and (pointer:fine){
  #bindings{font-size:15px;gap:6px 20px}
 }
+
+/* The inventory is readable from the title, in flight or on land. */
+:root{--gold:#eed4a1;--muted:#b0c7ce;--glass:#0c2434}
+#shells{position:relative;display:flex;gap:8px;align-items:center;margin-left:26px;margin-right:auto}
+#shells svg{width:26px;height:26px;stroke:var(--gold);fill:#ddae6040}
+#shellValue{font:18px Georgia,serif;color:#ffebbc}
+#shellDelta{position:absolute;bottom:0;left:calc(100% + 5px);opacity:0;font:italic 16px Georgia,serif;color:var(--gold);transition:opacity .4s}
+#shellDelta.show{opacity:1}
+#joined{white-space:nowrap;position:absolute;bottom:calc(100% + 11px);left:0}
+#pack{position:relative;width:min(850px,94vw);max-height:94vh;overflow:auto;touch-action:pan-y;padding:20px 27px 17px;border:1px solid #bdd4df59;background:linear-gradient(123deg,#213d4ef7,#142d3cfb 45%,#0d2332fc);box-shadow:0 18px 70px #03162866;overscroll-behavior:contain}
+#pack *{touch-action:pan-y}
+.packTop,.packFoot,#tabs,#itemHead,#applyRow{display:flex;align-items:center}
+.packTop,.packFoot{justify-content:space-between;gap:12px}
+.packTop h2{font:normal 31px/1 STKaiti,KaiTi,serif;letter-spacing:.15em;margin:0 7px 0 0;white-space:nowrap}
+#tabs{gap:14px;flex:1}
+#tabs button{position:relative;padding:10px 7px;color:var(--muted);font-size:17px;white-space:nowrap}
+#tabs button[aria-pressed=true]{color:var(--paper)}
+#tabs button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;height:2px;background:var(--gold);left:4px;right:4px}
+#purse{font:16px Georgia,STKaiti,KaiTi,serif;letter-spacing:.04em;color:var(--gold);white-space:nowrap}
+#packClose{font:26px/1 Arial,sans-serif}
+#packBody{margin:17px 0;display:grid;grid-template-columns:minmax(184px,31%) minmax(0,1fr);border-block:1px solid var(--hair);min-height:320px}
+#picks{padding:16px 17px 16px 0;display:flex;flex-direction:column;gap:6px;max-height:min(57vh,520px);overflow:auto;scrollbar-width:thin;scrollbar-color:#8da3aa52 transparent}
+.pick{display:grid;grid-template-columns:52px 1fr auto;width:100%;gap:14px;justify-content:initial;min-height:77px;padding:8px 15px 8px 9px;text-align:left;border-left:2px solid transparent}
+.pick svg{width:52px;height:45px;filter:drop-shadow(1px 4px 2px #001d2e7a)}
+.pick b,.pick small{display:block;font-weight:normal}
+.pick b{font-size:18px;letter-spacing:.09em}
+.pick small{font-size:14px;margin-top:3px;color:var(--muted);letter-spacing:.03em}
+.pick[aria-pressed=true]{background:linear-gradient(90deg,#cae1e621,#cadde609);border-left-color:var(--gold)}
+.pick.activePick i{display:block;width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
+.pick.activePick small{color:var(--gold)}
+#itemInfo{position:relative;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--hair)}
+#art{position:relative;display:grid;place-items:center;overflow:hidden;height:clamp(130px,25vh,265px);background:radial-gradient(ellipse at 50% 85%,#a4c4cd40,transparent 74%),linear-gradient(173deg,#688da223,#47788a3a 80%,#203e5066)}
+#art i{height:78%;aspect-ratio:1;border-radius:50%;background:linear-gradient(175deg,#feefcf19,#ecf7fb0e 63%,#a1bfd424);border:1px solid #e4e0c528;position:absolute}
+.paperMark{stroke:none;fill:none}
+#art .paperMark{width:42%;height:81%;position:absolute;filter:drop-shadow(3px 9px 8px #071d318c)}
+#art .tideLines{position:absolute;width:110%;height:20%;stroke:#c5dfeb38;left:-5%;bottom:-1px;stroke-width:.7}
+#about{padding:20px 26px;display:flex;flex-direction:column;flex:1}
+#itemHead{gap:15px}
+#itemName{font-size:26px;letter-spacing:.14em;font-weight:normal}
+#rank{font-size:14px;color:var(--muted);letter-spacing:.08em}
+#itemText{margin:6px 0 13px;line-height:1.65;font-size:16px;color:#c8dbe0}
+#benefit{color:var(--gold);font-size:16px;letter-spacing:.05em;margin-top:auto}
+#applyRow{justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:15px}
+#applyRow button,#packReturn{font-size:16px;letter-spacing:.07em;white-space:nowrap;padding:6px 15px;border:1px solid var(--hair)}
+#applyRow .trade,#packReturn{background:#afdae415;border-color:#dbebed8c}
+#applyRow button:hover,#packReturn:hover{background:#abc9d532}
+#applyRow button:disabled{opacity:.65;background:transparent;cursor:default}
+#packNote{font-size:15px;letter-spacing:.05em;color:var(--muted);line-height:1.5}
+#packReturn{flex:none}
+@media(max-width:1000px){
+ #joined{display:none}
+ #shells{margin-left:16px}
+ nav{gap:7px}
+ nav button{padding:5px 7px}
+}
+@media(max-width:800px){
+ #shells{margin-left:10px}
+ #shells small{display:none}
+ #shells svg{width:20px}
+ #state #shells{gap:3px}
+ #pack{padding:14px 16px}
+ #picks{padding:9px 8px 9px 0}
+ #tabs{gap:5px}
+ #tabs button{font-size:16px}
+ #about{padding:13px 17px}
+ .pick{gap:8px;padding-left:5px;min-height:64px}
+ .pick b{font-size:16px}
+ #packNote{font-size:14px}
+ nav button{padding-inline:5px}
+ .booktitle{letter-spacing:.08em}
+}
+@media(max-width:650px){
+ #pack{width:95vw;max-height:94dvh;padding:12px}
+ .packTop{flex-wrap:wrap;gap:4px}
+ .packTop h2{font-size:25px}
+ #packClose{font-size:24px;padding:4px 8px}
+ #tabs{width:100%;order:3;flex-basis:100%;gap:4px;overflow:auto}
+ #tabs button{font-size:15px;flex:auto;padding:7px 3px}
+ #purse{margin-left:auto;font-size:15px}
+ #packBody{display:flex;flex-direction:column;min-height:0;margin:9px 0}
+ #picks{flex-direction:row;padding:6px 0;gap:5px;max-height:none;overflow-x:auto}
+ #picks,#picks *{touch-action:pan-x pan-y}
+ .pick{min-height:60px;min-width:29%;flex:1;display:flex;flex-direction:column;padding:4px 3px;text-align:center;border:0;gap:3px;position:relative;white-space:nowrap}
+ .pick svg{width:39px;height:33px}
+ .pick small{font-size:12px;margin-top:0}
+ .pick b{font-size:15px}
+ .pick[aria-pressed=true]{box-shadow:inset 0 -2px var(--gold)}
+ .pick.activePick i{position:absolute;right:5px;top:10px;width:5px;height:5px}
+ #itemInfo{border-left:0}
+ #art{height:clamp(98px,17vh,155px)}
+ #about{padding:10px 6px 13px}
+ #itemText{font-size:15px;margin:3px 0 9px}
+ #itemName{font-size:22px}
+ #applyRow{margin-top:10px;gap:7px}
+ #applyRow button,#packReturn{font-size:14px;padding:7px 11px}
+ #benefit{font-size:15px}
+ #packNote{font-size:13px}
+ .resting #state #shells,.paused #state #shells{display:none}
+ #state #shells{position:absolute;bottom:100%;left:0;margin-left:0}
+ #hint,#joined{display:none}
+}
+@media(max-height:550px) and (min-width:651px){
+ #pack{padding:8px 16px}
+ #packBody{min-height:0;margin:5px 0}
+ #art{height:92px}
+ #about{padding:9px 15px}
+ #itemText{font-size:14px;margin:3px 0;line-height:1.43}
+ #itemName{font-size:21px}
+ #applyRow{margin:6px 0 0}
+ .pick{min-height:52px;padding:4px;gap:6px}
+ #packReturn,#applyRow button{font-size:14px;padding:4px 12px}
+ #picks{max-height:60vh}
+ #tabs button{padding:5px}
+ #packClose{padding:4px}
+ #packNote{font-size:13px}
+}
+@media(min-width:741px) and (max-height:850px) and (pointer:fine){
+ #bindings{font-size:15px;padding:9px 0;gap:5px 20px;margin-bottom:8px}
+ #options .tune{margin:9px 0}
+}
+@media(max-width:740px) and (pointer:fine){#options #bindings{font-size:13px;gap:4px 12px}}
+@media(pointer:coarse){#shellKey{display:none} .flying #line{top:14.5%}}
+
 </style></head>
 <body class="title">
 <div class="shade"></div>
@@ -249,6 +372,7 @@ body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #h
  <button id="sound" aria-label="环境声" title="开启环境声 (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="quiet" d="m16 9 6 6m-6 0 6-6"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
  <button id="view"><span>第一视角</span></button>
  <button id="guideBtn" hidden>寻礁</button>
+ <button id="packBtn" aria-label="行囊" title="行囊 (E)"><svg viewBox="0 0 24 24"><path d="M4 9 7 6h10l3 3v10l-3 2H7l-3-2zM9 6V3h6v3M4 11l8 4 8-4M12 14v3"/></svg><span>行囊</span></button>
  <button id="mapBtn" aria-label="海图" title="海图 (M)"><svg viewBox="0 0 24 24"><path d="M2 6 9 3 15 6 22 3V18L15 21 9 18 2 21ZM9 3V18M15 6V21"/></svg><span>海图</span></button>
  <button id="photo" title="保存无界面截图 (K)" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>留影</span></button>
  <button id="settings"  aria-label="操作与设置"><svg viewBox="0 0 24 24"><path d="M4 6H10M14 6H20M4 12H6M10 12H20M4 18H14M18 18H20"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span>操作</span></button>
@@ -259,6 +383,7 @@ body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #h
 <div id="aim" hidden></div>
 <footer id="state">
  <div id="stoneHUD"><svg viewBox="0 0 40 40"><path id="gem" d="M4 23L13 9 27 7 36 22 25 33 10 31Z"/><path d="M4 23L17 20 27 7 26 21 36 22M17 20L10 31M17 20L26 21 25 33"/></svg><div><span id="carry">衔石</span><small id="total">已投 0 石</small></div></div>
+ <div id="shells" hidden><svg viewBox="0 0 28 28" aria-label="海贝"><path d="M14 24 3 14 4 8 9 5 14 4 19 5 24 8 25 14Z M5 9 14 24 10 6 M14 4V24L18 6 M14 24 23 9 M10 25H18"/></svg><div><span id="shellValue">0</span><small id="shellKey">E 行囊</small></div><span id="shellDelta"></span><small id="joined"></small></div>
  <div id="meters"><div><small>高度</small><span id="height">8</span> m</div><i></i><div><small>速度</small><span id="velocity">16</span> m/s</div></div>
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
@@ -270,6 +395,27 @@ body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #h
 </div>
 <div id="pauseTitle">风 歇</div><div id="shutter" role="status"></div>
 <div id="veil" hidden>
+ <section id="pack" role="dialog" aria-modal="true" aria-label="行囊" hidden>
+  <div class="packTop">
+   <h2>行囊</h2>
+   <div id="tabs" aria-label="行囊分类"></div>
+   <span id="purse"></span>
+   <button id="packClose" aria-label="合上行囊">×</button>
+  </div>
+  <div id="packBody">
+   <div id="picks"></div>
+   <div id="itemInfo">
+    <div id="art"></div>
+    <div id="about">
+     <div id="itemHead"><strong id="itemName"></strong><span id="rank"></span></div>
+     <p id="itemText"></p>
+     <div id="benefit"></div>
+     <div id="applyRow"></div>
+    </div>
+   </div>
+  </div>
+  <div class="packFoot"><span id="packNote" role="status"></span><button id="packReturn">返回</button></div>
+ </section>
  <section id="options" role="dialog" aria-modal="true" aria-label="操作与设置">
   <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
   <p id="lesson">贴海或靠近岛岸可补石。在岛上方任意高度投石都能扩建。靠近后按 F 栖息或起飞，按 Q 绕岛，按住空格连投。</p>
@@ -286,6 +432,7 @@ body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #h
    <div>F<span>栖息 / 起飞</span></div><div>Q<span>绕岛 / 离开</span></div>
    <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
    <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
+   <div>E<span>行囊</span></div><div>← / →<span>键盘转向</span></div>
    <div>M<span>海图</span></div><div>↑ / ↓<span>升降</span></div><div>N<span>环境声</span></div><div>A / D<span>左右转向</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
   <div class="touchHelp">滑动屏幕转向，按住「环视」同时滑动可自由观察，松开自动回正。暂停后可拖动取景。</div>
@@ -748,13 +895,19 @@ function drop(){
  }
  if(t<cargo.cooldown)return
  if(!pebble.visible){
-  if(!falls.length&&!shorelineSupply())showLine('贴海低飞，或靠近岛岸补石',2.2)
+  if(!falls.length&&!shorelineSupply()&&!level('jade'))showLine('贴海低飞，或靠近岛岸补石',2.2)
   return
  }
- pebble.visible=false;low=0;nod=1;cargo.cooldown=t+.26
+ storeStones(carryCount()-1)
+ if(cargo.delivery){
+  if(journal.friend==='swift')storeStones(carryCount()+1)
+  cargo.delivery=false
+ }
+ if(carryCount()===0)low=0
+ nod=1;cargo.cooldown=t+(level('basket')?.205:.26)
  const extra=coast.boost>0?1:0
  coast.boost-=extra
- releaseStone(1+extra)
+ releaseStone(throwPower()+extra)
 }
 start.onclick=()=>{manual=false;play()}
 $('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{
@@ -768,7 +921,7 @@ $('drop').onclick=e=>{if(e.detail===0)drop()}
 $('guideBtn').onclick=()=>toggleGuide()
 onkeydown=e=>{
  if(!$('veil').hidden){
-  if(e.code==='Escape'||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
+  if(e.code==='Escape'||(e.code==='KeyE'&&!$('pack').hidden)||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
   return
  }
  keys[e.code]=true
@@ -779,6 +932,7 @@ onkeydown=e=>{
   if(!flying||paused||pending)keys.Space=false
   drop()
  }
+ if(e.code==='KeyE')openPack()
  if(e.code==='KeyF')landOrFly()
  if(e.code==='KeyQ')circleIsland()
  if(e.code==='KeyG')toggleGuide()
@@ -817,12 +971,14 @@ for(const key in preferences){
 }
 $('defaultPrefs').onclick=()=>{setQuality('auto');for(const key in preferences)configure(key,100)}
 function openPanel(){
+ $('pack').hidden=true
  if(flying&&!paused)pause()
  $('chart').hidden=true;$('options').hidden=false
  $('veil').hidden=false
  $('close').focus()
 }
 function closePanel(){
+ closePack()
  $('veil').hidden=true;$('chart').hidden=true
  try{localStorage.setItem(prefKey,JSON.stringify(preferences))}catch{}
 }
@@ -1355,7 +1511,7 @@ function impact(point,preferred=null,amount=1,source='player'){
  const onLand=was>0&&landY(reef,point.x,point.z)>max(.1,swell(point.x,point.z))
  reef.time=t
  rebuildLand(reef,was)
- if(!goal||!guide)goal=reef
+ if(!goal||(!guide&&source==='player'))goal=reef
  if(onLand)scatterChips(point)
  else splashAt(point)
  reefChanged(reef,was,amount,source)
@@ -1405,7 +1561,7 @@ function clearance(x,z){
 // moving on land, but the camera cannot move the player away from a perch.
 const coast={mode:'free',reef:null,elapsed:0,duration:0,fold:0,turn:0,
  radius:0,bearing:0,cruise:16,rested:0,boost:0,entry:V(),startYaw:0,startTilt:0}
-const cargo={held:false,cooldown:0}
+const cargo={held:false,cooldown:0,reserve:0,delivery:false}
 const smooth=u=>u*u*(3-2*u)
 const settled=()=>coast.mode==='rest'
 const boundToCoast=()=>coast.mode!=='free'
@@ -1522,7 +1678,7 @@ function guidedFlight(dt){
   c.rested+=dt
   if(c.rested>=3&&c.rested-dt<3){
    c.boost=3
-   showLine('蓄势已足　·　下三投各多一石',3.2)
+   restedAt(reef)
    saveSea()
   }
  }else if(c.mode==='leave'){
@@ -1547,14 +1703,7 @@ function updatePerch(dt){
  if(coast.fold<.0005&&target===0)coast.fold=0
 }
 function refill(dt){
- 
- const bank=shorelineSupply()
- const nearSea=pos.y<2.85
- if(!pebble.visible&&(bank||nearSea)){
-  const wait=settled()?.42:nearSea?.65:1.22
-  low+=dt/wait
-  if(low>=1){pebble.visible=true;notice=t+1.3;low=0;nod=.65}
- }else low=0
+ resupply(dt,shorelineSupply(),pos.y<2.85)
  if((keys.Space||cargo.held)&&pebble.visible&&t>=cargo.cooldown&&!groundMode())drop()
 }
 function coastHud(){
@@ -1612,6 +1761,140 @@ function restPose(){
   tail.rotation.y=tail.rotation.y*(1-q)-q*.12*s
   tail.rotation.x=tail.rotation.x*(1-q)-.09*q
  }
+}
+
+// journal
+// All durable progress belongs to the voyage, including the rewards for
+// legacy saves. The price tables are the single source for menus and rules.
+const toolshed={
+ basket:{name:'采石篓',cost:[8,28,68],unit:'枚',power:[3,5,7],
+  blurb:'把细石藏在苇篓里。贴着海面飞一阵，攒足一篓，一口气投出去。'},
+ hammer:{name:'磐石锤',cost:[12,32,76],unit:'石',power:[2,3,5],
+  blurb:'将碎石捣合成沉甸甸的一颗。每一投都能拓开更多岸线，补石稍慢。'},
+ jade:{name:'汲潮玉',cost:[14,36,80],unit:'秒',power:[2.2,1.55,1.05],
+  blurb:'雾气在玉上凝为石粒。远离陆地，在云层下也能慢慢补石。'}
+}
+const friends={
+ gull:{name:'白翎鸥',cost:16,blurb:'跟随你的航迹盘旋。你每投中三次，它便循着落点，衔来三石。'},
+ swift:{name:'乌尾燕',cost:20,blurb:'擅长在浪间寻宝。每两投捎来一石和一枚海贝，背上装不下，就在下一投后补上。'}
+}
+const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
+function cleanBook(data,legacy=0){
+ const book={
+  shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
+  throws:data?natural(data.throws):legacy,
+  assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
+  best:natural(data?.best),gullBeat:natural(data?.gullBeat,2),swiftBeat:natural(data?.swiftBeat,1),
+  tool:null,friend:null,levels:{},bonds:{}
+ }
+ for(const key of Object.keys(toolshed)){
+  book.levels[key]=natural(data?.levels?.[key],toolshed[key].cost.length)
+  if(key===data?.tool&&book.levels[key])book.tool=key
+ }
+ for(const key of Object.keys(friends)){
+  book.bonds[key]=data?.bonds?.[key]===true
+  if(key===data?.friend&&book.bonds[key])book.friend=key
+ }
+ return book
+}
+let journal=cleanBook(),journalDirty=false
+const level=key=>journal.tool===key?journal.levels[key]:0
+const capacity=()=>level('basket')?toolshed.basket.power[level('basket')-1]:1
+const throwPower=()=>level('hammer')?toolshed.hammer.power[level('hammer')-1]:1
+const carryCount=()=>Number(pebble.visible)+cargo.reserve
+function storeStones(n){
+ n=max(0,min(capacity(),Math.floor(n)))
+ pebble.visible=n>0
+ cargo.reserve=max(0,n-1)
+}
+function resupply(seconds,ground,sea){
+ const jade=level('jade'),bag=level('basket')
+ let delay=settled()?.4:sea?.65:ground?1.22:Infinity
+ if(jade)delay=min(delay*.74,toolshed.jade.power[jade-1])
+ if(bag)delay*=[1,.6,.43,.31][bag]
+ if(level('hammer'))delay*=1.31
+ if(carryCount()<capacity()&&Number.isFinite(delay)){
+  low+=seconds/delay
+  if(low>=1){
+   storeStones(carryCount()+1)
+   notice=t+1.2;low=max(0,low-1);nod=.57
+  }
+ }else low=0
+}
+function gainShells(amount){
+ journal.shells=min(1e9,journal.shells+amount)
+ if(amount>0&&flying){
+  const node=$('shellDelta')
+  node.textContent='+'+(amount+(shellUntil-t>1.56?(Number(node.textContent)||0):0))
+  node.classList.add('show')
+  shellUntil=t+1.6
+ }
+}
+let shellUntil=0
+function markJournal(){
+ journalDirty=true
+ saveSea()
+}
+function restedAt(reef){
+ journal.rests++
+ if(!reef.visited){
+  reef.visited=true
+  gainShells(4)
+  showLine('初歇此地　·　拾得 4 海贝　·　'+(isTouch()?'轻触行囊':'E 打开行囊'),4)
+ }else showLine('蓄势已足　·　下三投各多一石',2.5)
+}
+function earnImpact(reef,was,amount,source){
+ if(source==='player'){
+  journal.throws++
+  let payment=1
+  if(journal.throws===1)payment+=5
+  for(const mark of [3,8,20,50,100,200,500])if(was<mark&&reef.n>=mark)payment+=mark<10?3:mark<50?5:10
+  gainShells(payment)
+  if(journal.friend)assistPlayer(reef)
+ }else if(source==='friend'){
+  journal.assists+=amount
+ }
+}
+function spend(price){
+ if(!Number.isSafeInteger(price)||price<0||price>journal.shells)return false
+ journal.shells-=price
+ return true
+}
+function buyGear(key){
+ const spec=toolshed[key]
+ if(!Object.hasOwn(toolshed,key))return false
+ const current=journal.levels[key]
+ if(!spend(spec.cost[current]))return false
+ journal.levels[key]++
+ return equipGear(key)
+}
+function equipGear(key){
+ if(key!==null&&(!Object.hasOwn(toolshed,key)||!journal.levels[key]))return false
+ journal.tool=key
+ storeStones(carryCount())
+ low=0;markJournal()
+ return true
+}
+function chooseFriend(key){
+ if(key!==null){
+  if(!Object.hasOwn(friends,key))return false
+  if(!journal.bonds[key]&&!spend(friends[key].cost))return false
+  journal.bonds[key]=true
+ }
+ journal.friend=key
+ refreshFriend()
+ markJournal()
+ return true
+}
+function journalHud(){
+ const count=$('shellValue'),value=String(journal.shells)
+ if(count.textContent!==value)count.textContent=value
+ if(t>=shellUntil)$('shellDelta').classList.remove('show')
+ $('shells').hidden=!journal.throws&&!journal.shells
+ const name=journal.tool?toolshed[journal.tool].name:''
+ const friend=journal.friend?friends[journal.friend].name:''
+ const text=[name,friend].filter(Boolean).join(' · ')
+ if($('joined').textContent!==text)$('joined').textContent=text
 }
 
 // water
@@ -1783,6 +2066,115 @@ function advanceStones(dt){
  waterEffects(dt)
 }
 
+// companions
+// A companion uses its own pose and trajectory. Turning the camera has no
+// bearing on the helper's flight or where it launches a stone.
+const flock=group(scene),wingmates={}
+const follow={last:'',lastDrop:-20,heading:0,ready:false,anchor:V(),move:V(),phase:0}
+function littleBird(kind){
+ const white=kind==='gull'
+ const bird=group(flock),leftRight=[],beak=white?0xd9a354:0xceb98a
+ const belly=white?0xfaf6df:0xd8e4eb,back=white?0xb2c9ce:0x1e354e
+ const cap=white?0xf2f5e7:0x365b6b,tip=white?0x405969:0x172841,trim=white?0x839ea9:0x7a4645
+ const parts=[bird]
+ for(const side of [-1,1]){
+  const P=(x,y,z)=>[side*x,y,z]
+  const crest=P(0,.21,-.29),neck=P(.145,.1,-.24),bill=P(0,.08,-.62)
+  const nose=P(.092,.065,-.445),chest=P(0,-.095,-.22),flank=P(.17,0,.12),tail=P(0,.04,.56)
+  paper(bird,[
+   [beak,bill,nose,P(0,.134,-.426)],[tip,bill,P(0,.02,-.43),nose],
+   [cap,crest,P(0,.134,-.426),nose,neck],[belly,nose,P(0,.02,-.43),chest,neck],
+   [back,crest,neck,flank,P(0,.117,.04)],[belly,chest,flank,neck],[belly,chest,P(0,-.105,.08),flank],
+   [tip,P(0,-.105,.08),tail,flank],[back,flank,tail,P(0,.117,.04)],
+   [back,P(0,.04,.41),P(.12,.03,.36),P(white?.226:.366,.017,white?.84:1.2)],
+   [trim,P(0,.04,.41),P(white?.226:.366,.017,white?.84:1.2),P(0,.006,.64)]
+  ])
+  const w=group(bird,side*.107,.051,-.095),hand=group(w,side*.702,.105,-.153)
+  leftRight.push({w,hand,side});parts.push(w,hand)
+  const A=P(0,0,-.089),B=P(0,0,.36),C=P(.702,.105,-.153),D=P(.702,.11,.21),E=P(.32,.146,.052)
+  paper(w,[[cap,A,C,E],[back,C,D,E],[belly,D,B,E],[back,B,A,E]])
+  const pivot=P(0,0,0),elbow=P(0,.005,.363),ridge=P(.477,.086,.07)
+  const length=white?1.085:.866
+  paper(hand,[
+   [back,pivot,ridge,elbow],[cap,ridge,P(length,.175,.25),pivot],
+   [tip,ridge,P(length,.175,.25),P(.665,.081,.31)],
+   [trim,ridge,P(.665,.081,.31),elbow],[tip,P(.665,.081,.31),elbow,P(.82,.105,.462)],
+   [back,elbow,P(.59,.039,.424),P(.665,.081,.31)]
+  ])
+ }
+ for(const part of parts){crease(part);sheets.delete(part)}
+ bird.visible=false
+ return {bird,leftRight}
+}
+function refreshFriend(){
+ const kind=journal.friend
+ if(kind&&!wingmates[kind])wingmates[kind]=littleBird(kind)
+ for(const [key,actor] of Object.entries(wingmates))actor.bird.visible=key===kind
+ flock.visible=!!kind
+ follow.ready=false
+ follow.lastDrop=-20
+}
+function animateCompanion(dt){
+ const kind=journal.friend
+ if(!kind||!flying){flock.visible=false;return}
+ flock.visible=true
+ if(!wingmates[kind])refreshFriend()
+ const {bird,leftRight}=wingmates[kind],swift=kind==='swift'
+ const returning=exp(-max(0,t-follow.lastDrop)*1.88)
+ const roost=settled()&&coast.reef.n>=3
+ const side=swift?-1:1
+ const circle=coast.mode==='circle'
+ const x=side*(4.55+sin(t*.73)*.5)*(circle?.82:1)
+ const ahead=4.5+1.55*sin(t*.52)+returning*3
+ const air=1.36+.58*sin(t*1.83)-returning*1.5
+ const target=follow.anchor.set(pos.x+x*cos(yaw)-ahead*sin(yaw),pos.y+air,pos.z-x*sin(yaw)-ahead*cos(yaw))
+ if(roost){
+  const angle=t*.71
+  const d=min(4.8,reefSize(coast.reef.n)*.65)
+  target.set(pos.x+d*sin(angle),pos.y+1.65+.28*sin(2*angle),pos.z+d*cos(angle))
+ }else if(settled()){
+  target.y+=.85
+ }
+ target.y=max(target.y,clearance(target.x,target.z)+.86)
+ const coords=flock.position
+ if(!follow.ready||target.distanceToSquared(coords)>2500){
+  coords.copy(target);follow.heading=yaw;follow.ready=true
+ }
+ follow.move.subVectors(target,coords)
+ coords.lerp(target,1-exp(-dt*(roost?4.5:7.7)))
+ let bearing=roost?t*.71-PI/2:yaw
+ if(!roost&&follow.move.lengthSq()>.25)bearing+=wrapAngle(Math.atan2(-follow.move.x,-follow.move.z)-yaw)*.3
+ follow.heading+=wrapAngle(bearing-follow.heading)*(1-exp(-dt*7))
+ const roll=roost?.28:clamp(wrapAngle(bearing-follow.heading)*1.28)-bank*.34
+ flock.rotation.set((roost?0:tilt)*.74-.34*returning,follow.heading,roll,'YXZ')
+ follow.phase+=dt*(swift?9.8:6.94)
+ const power=.15+.7*Math.pow(max(0,sin(t*1.32+.8)),2)+.13*returning
+ for(const {w,hand,side} of leftRight){
+  w.rotation.z=side*(.18+power*.79*sin(follow.phase))
+  hand.rotation.z=side*(-.24+.41*power*sin(follow.phase-1.04))
+ }
+ bird.scale.setScalar(swift?.57:.81)
+}
+function assistPlayer(reef){
+ const kind=journal.friend
+ if(kind==='gull'){
+  journal.gullBeat=(journal.gullBeat+1)%3
+  if(journal.gullBeat===0){
+   const origin=follow.ready?flock.localToWorld(V(0,.056,-.48)):pos.clone().add(V(2,1.1,-2))
+   tossFrom(origin,3,reef,'friend',.35)
+   follow.lastDrop=t
+  }
+ }else if(kind==='swift'){
+  journal.swiftBeat=(journal.swiftBeat+1)%2
+  if(!journal.swiftBeat){
+   if(carryCount()<capacity())storeStones(carryCount()+1)
+   else cargo.delivery=true
+   gainShells(1)
+   follow.lastDrop=t
+  }
+ }
+}
+
 // voyage
 // Local free-flight progress. Never overwrite a save just for viewing the title.
 const saveKey='danyu.reef.1'
@@ -1791,8 +2183,8 @@ function readVoyage(raw){
  if(!raw||raw.length>2000000)return null
  try{
   const v=JSON.parse(raw)
-  if(v?.version!==1||!Array.isArray(v.reefs)||!v.reefs.length||v.reefs.length>12000)return null
-  if(!Number.isSafeInteger(v.last)||v.last<0||v.last>=v.reefs.length)return null
+  if(![1,2].includes(v?.version)||!Array.isArray(v.reefs)||(v.version===1&&!v.reefs.length)||v.reefs.length>12000)return null
+  if(!Number.isSafeInteger(v.last)||v.last<(v.reefs.length?0:-1)||v.last>=v.reefs.length)return null
   if(!Number.isSafeInteger(v.distance)||v.distance<0)return null
   const cells=new Map()
   for(const row of v.reefs){
@@ -1809,7 +2201,10 @@ function readVoyage(raw){
    if(!/^\d+$/.test(key)||+key>=v.reefs.length||!Array.isArray(row)||row.length!==8||!row.every(k=>Number.isInteger(k)&&k>=0&&k<=1e8))return null
    rim[key]=row
   }
-  return {version:1,reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3].includes(v.boost)?v.boost:0}
+  if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
+  const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
+  const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
+  return {version:2,book,visits,reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -1820,12 +2215,13 @@ function loadSea(){
  }catch{return null}
 }
 function voyageText(){
+ if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:1,boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:2,book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
- if(!maySave||!isles.length)return
+ if(!maySave||((!isles.length||!flying)&&!journalDirty))return
  try{
   if(localStorage.getItem(saveKey)!==lastWritten){
    maySave=false
@@ -1834,7 +2230,7 @@ function saveSea(){
   }
   const next=voyageText()
   if(next!==lastWritten)localStorage.setItem(saveKey,next)
-  lastWritten=next
+  lastWritten=next; journalDirty=false
  }catch{
   maySave=false
   showLine('此窗口无法自动保存，可从海图导出进度',5)
@@ -1842,8 +2238,10 @@ function saveSea(){
 }
 function restoreSea(){
  if(!saved)return
+ if(!saved.reefs.length){saved=null;return}
+ const visited=new Set(saved.visits)
  for(const [x,z,n,seed] of saved.reefs){
-  isles.push({x,z,n,seed,time:-10,rim:saved.rim[isles.length]});count+=n
+  isles.push({x,z,n,seed,time:-10,rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
  }
  keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
  goal=isles[saved.last]||isles[isles.length-1]
@@ -1862,12 +2260,13 @@ function showLine(text,duration=3.4){
 }
 let lineEnd=0
 function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
+ earnImpact(reef,was,amount,source)
  if(count===1)showLine(isTouch()?'第一处礁石　·　靠近后轻触「栖息」':'第一处礁石　·　F 栖息　 Q 绕岛　 G 寻回',5)
  else if(was<3&&reef.n>=3)showLine('积石成滩　·　择一处栖息',3.2)
  else if(was<5&&reef.n>=5)showLine('海上，第一抹青',4)
  else if(was<8&&reef.n>=8)showLine('松立潮间',4)
  else if(reef.n===2)showLine('礁石渐长　·　再投一石成滩')
- else if(amount>1)showLine('岸线延伸　·　+'+amount+' 石',1.3)
+ else if(source==='friend')showLine('白翎鸥捎来三石',1.65)
  saveSea()
 }
 function toggleGuide(){
@@ -1917,6 +2316,7 @@ function plotGoal(){
 }
 function hud(){
  coastHud()
+ journalHud()
  plotGoal()
  if(t>lineEnd)$('line').classList.remove('show')
  const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low)+'%':'贴海或近岸'))
@@ -1924,7 +2324,8 @@ function hud(){
   const node=$(id)
   if(node.textContent!==value)node.textContent=value
  }
- label('carry',status+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
+ const carried=capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
+ label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已投 '+count+' 石')
  label('height',String(Math.round(pos.y)))
  label('velocity',String(Math.round(coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
@@ -1934,7 +2335,9 @@ function hud(){
  label('guideBtn',guide?'收起航标':'寻礁')
 }
 saved=loadSea()
-if(saved)msg.textContent='从上次筑起的礁石附近出发'
+if(saved)journal=saved.book
+if(saved?.reefs.length)msg.textContent='从上次筑起的礁石附近出发'
+refreshFriend()
 window.addEventListener('pagehide',saveSea)
 
 // weather
@@ -2181,6 +2584,7 @@ function drawChart(){
  }
 }
 function openMap(){
+ $('pack').hidden=true
  if(pending||!flying)return
  if(!paused)pause()
  $('veil').hidden=false;$('options').hidden=true;$('chart').hidden=false
@@ -2267,8 +2671,8 @@ function syncArchive(){
  $('checkSea').hidden=true
  $('archiveTools').hidden=false
  $('undoSea').hidden=!previousSea()
- $('exportSea').hidden=!isles.length
- archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁与里程保存在此浏览器':'投石后可导出进度'
+ $('exportSea').hidden=!isles.length&&!journal.shells&&!journal.throws
+ archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁与行囊保存在此浏览器':'投石后可导出进度'
 }
 function inspectVoyage(data){
  if(!data){
@@ -2284,7 +2688,7 @@ function inspectVoyage(data){
  $('cancelSea').focus()
 }
 $('exportSea').onclick=()=>{
- if(!isles.length)return
+ if(!isles.length&&!journal.shells&&!journal.throws)return
  const blob=new Blob([voyageText()],{type:'application/json'})
  const a=document.createElement('a'),url=URL.createObjectURL(blob)
  a.href=url;a.download='海未平-东海-'+count+'石-'+Date.now()+'.json'
@@ -2322,6 +2726,167 @@ $('applySea').onclick=()=>{
   archiveState.textContent='此窗口无法保存备份，请用独立浏览器打开'
  }
 }
+
+// pack
+// The small study illustrations are original folded-paper silhouettes.
+const patterns={
+ basket:[
+ ['#52616a','36,54 41,27 55,18 73,29 88,42 77,67'],
+ ['#e8e7d7','42,27 56,18 62,32 49,44'],['#95a5ab','56,18 72,27 62,32'],
+ ['#b3c6c8','66,43 77,21 91,26 100,46'],['#6f8e9d','75,43 95,31 101,47'],
+ ['#a98052','23,39 64,49 107,38 95,88 62,102 35,88'],
+ ['#d0ad75','23,39 64,49 62,102 35,88'],['#e4ca96','23,39 64,49 37,67'],
+ ['#a5814f','35,88 37,67 62,75 62,102'],['#f1d29b','22,36 65,46 108,34 109,42 65,55 22,45'],
+ ['#7d6240','65,55 108,42 103,57 64,80'],['#d5ac6b','64,80 101,62 95,87 63,102'],
+ ['#b33e28','57,51 72,52 65,66 72,89 63,80 58,86']
+ ],
+ hammer:[
+ ['#74553e','23,95 36,103 85,43 73,32'],['#ceab72','23,95 28,98 80,38 73,32'],
+ ['#f7e7bb','38,11 63,8 114,45 87,51'],['#95aab1','38,11 30,27 74,69 87,51'],
+ ['#526c7a','87,51 114,45 101,67 74,69'],['#c4d3d2','38,11 87,51 53,42'],
+ ['#485366','30,27 53,42 74,69 45,50'],['#b84c32','61,34 75,43 63,57 52,48'],
+ ['#e4b669','51,19 68,31 79,27 72,20 65,22'],['#9c372b','26,91 39,98 34,104 20,98']
+ ],
+ jade:[
+ ['#d6bd82','60,15 64,3 69,10 68,23'],['#8ec5b8','64,12 97,34 105,66 79,96 54,100 22,74 26,35'],
+ ['#4d8b8a','64,12 59,52 22,74 26,35'],['#86b3a5','22,74 59,52 54,100'],['#3d706c','54,100 59,52 79,96'],
+ ['#afdbcd','26,35 64,12 59,26'],['#c7ebdb','59,26 64,12 97,34 89,50'],['#508682','89,50 105,66 79,96'],
+ ['#20575c','53,52 65,38 79,45 82,60 69,75 54,69'],['#10303d','57,54 67,44 77,50 76,61 65,68 57,63'],
+ ['#f0da9d','62,12 67,3 69,32 64,44 61,38']
+ ],
+ gull:[
+ ['#acbac0','50,46 12,9 48,24 71,59'],['#596d81','12,9 26,28 38,30'],
+ ['#8f9ca8','81,60 122,47 111,62 120,68 79,72'],['#efe9d9','14,52 34,36 65,47 101,60 74,75 42,71'],
+ ['#a7b9be','14,52 42,51 74,75 42,71'],['#f4bf67','2,55 20,45 17,56'],
+ ['#faf4e3','40,51 82,49 97,88 52,77'],['#c9d6d3','40,51 97,88 52,77'],
+ ['#617786','52,77 97,88 107,105 76,91 72,96'],['#313c4e','97,88 107,105 92,98 80,85']
+ ],
+ swift:[
+ ['#324e61','54,55 59,15 81,4 74,34 82,56'],['#84959b','54,55 59,15 67,27'],
+ ['#334955','71,53 125,28 105,53 124,67 69,62'],['#abc9c5','36,46 55,39 94,55 63,67 27,59'],
+ ['#778f9e','13,55 33,41 55,39 69,59 30,62'],['#cc7855','15,56 39,56 48,66 29,64'],
+ ['#253547','12,55 32,42 48,46 30,56'],['#e1b878','7,58 17,52 19,57'],
+ ['#567789','38,56 79,52 57,97 19,108'],['#223448','38,56 57,97 19,108'],
+ ['#9c503e','26,85 57,97 41,83'],['#253448','19,108 57,97 41,106 36,103']
+ ]
+}
+function paperMark(key){
+ const faces=(patterns[key]||[]).map(([fill,p])=>'<polygon points="'+p+'" fill="'+fill+'"/>').join('')
+ return '<svg viewBox="0 0 128 116" class="paperMark" aria-hidden="true">'+faces+'</svg>'
+}
+const pack=$('pack'),packBody=$('packBody'),picks=$('picks'),tabBar=$('tabs')
+const packState={tab:'tools',key:'basket',returnToGame:false}
+const packTabs={tools:'器具',friends:'同伴'}
+const lineRank=['未换取','一阶','二阶','三阶']
+function smallButton(label,action,parent,style=''){
+ const b=document.createElement('button')
+ b.type='button';b.className=style;b.textContent=label
+ b.onclick=action;parent.append(b)
+ return b
+}
+function tradeButton(label,price,onAccept){
+ const suffix=price?'　'+price+' 贝':''
+ const b=smallButton(label+suffix,()=>{
+  const ok=onAccept()
+  if(ok){
+   const text=label+'　·　'+$('itemName').textContent
+   drawPack()
+   $('packNote').textContent=text
+  }
+ },$('applyRow'),'trade')
+ b.disabled=price>journal.shells
+ if(b.disabled)b.textContent='还差 '+(price-journal.shells)+' 贝'
+ return b
+}
+function packRow(key,name,subtitle,current,icon=paperMark(key)){
+ const row=smallButton('',()=>{
+  packState.key=key
+  drawPack()
+ },picks,'pick')
+ row.setAttribute('aria-pressed',key===packState.key)
+ row.dataset.pick=key
+ row.innerHTML=icon+'<span><b></b><small></small></span><i aria-hidden="true"></i>'
+ row.querySelector('b').textContent=name
+ row.querySelector('small').textContent=subtitle
+ row.classList.toggle('activePick',current)
+}
+function drawPack(){
+ if(pack.hidden)return
+ const {tab,key}=packState
+ pack.dataset.page=tab
+ $('purse').textContent=journal.shells+' 海贝'
+ $('packReturn').textContent=packState.returnToGame?settled()?'继续休憩':'继续飞行':'返回'
+ tabBar.replaceChildren()
+ for(const [id,label] of Object.entries(packTabs)){
+  const b=smallButton(label,()=>selectTab(id),tabBar)
+  b.setAttribute('aria-pressed',id===tab)
+  b.dataset.tab=id
+ }
+ picks.replaceChildren()
+ $('applyRow').replaceChildren()
+ $('benefit').replaceChildren()
+ $('art').replaceChildren()
+ $('itemText').textContent=''
+ $('itemName').textContent=''
+ $('rank').textContent=''
+ $('packNote').textContent=''
+ const isTools=tab==='tools'
+ const table=isTools?toolshed:friends
+ const data=table[key]
+ for(const [id,spec] of Object.entries(table)){
+  const unlocked=isTools?journal.levels[id]:journal.bonds[id]
+  const active=isTools?journal.tool===id:journal.friend===id
+  const status=active?isTools?'已携带':'同行中':unlocked?isTools?'可携带':'可召回':(isTools?spec.cost[0]:spec.cost)+' 海贝'
+  packRow(id,spec.name,status,active)
+ }
+ $('art').innerHTML='<i></i>'+paperMark(key)+'<svg class="tideLines" viewBox="0 0 320 26" preserveAspectRatio="none"><path d="M0 7L57 11L101 9L166 12L226 8L320 14M0 21L42 19L144 22L209 18L320 23"/></svg>'
+ $('itemName').textContent=data.name
+ $('itemText').textContent=data.blurb
+ if(isTools){
+  const n=journal.levels[key],equipped=journal.tool===key
+  $('rank').textContent=lineRank[n]
+  const stat=key==='basket'?'携带上限':key==='hammer'?'每投筑岛':'云中补石'
+  const a=data.power
+  const levelText=(n?a[n-1]+data.unit:'')+(n&&n<a.length?'  →  ':'')+(n<a.length?a[n]+data.unit:'')
+  $('benefit').textContent=stat+'　'+levelText
+  if(n)smallButton(equipped?'卸下':'携带',()=>{equipGear(equipped?null:key);drawPack()},$('applyRow'),'wear')
+  if(n<a.length)tradeButton(n?'升级并携带':'换取并携带',data.cost[n],()=>buyGear(key))
+  $('packNote').textContent='投石和初次登岛可拾得海贝。一次携带一件器具。'
+ }else{
+  const active=journal.friend===key,owned=journal.bonds[key]
+  $('rank').textContent=owned?active?'同行中':'已结伴':'未结伴'
+  $('benefit').textContent=key==='gull'?'每三投　额外 3 石':'每两投　补充 1 石和 1 贝'
+  tradeButton(active?'独自飞行':owned?'唤来同行':'结伴同行',owned?0:data.cost,()=>chooseFriend(active?null:key))
+  $('packNote').textContent='同一时间可有一位伙伴随行。已结伴的鸟可随时唤回。'
+ }
+}
+function selectTab(tab){
+ packState.tab=tab
+ if(tab==='tools')packState.key=journal.tool||'basket'
+ else if(tab==='friends')packState.key=journal.friend||'gull'
+ drawPack()
+}
+function openPack(tab=packState.tab){
+ if(pending)return
+ packState.returnToGame=flying&&!paused
+ if(packState.returnToGame)pause()
+ $('options').hidden=true;$('chart').hidden=true
+ $('veil').hidden=false;pack.hidden=false
+ selectTab(tab)
+ $('packClose').focus({preventScroll:true})
+}
+function closePack(){
+ if(pack.hidden)return
+ pack.hidden=true
+}
+function exitPack(){
+ const resume=packState.returnToGame
+ closePanel()
+ if(resume)play()
+}
+$('packBtn').onclick=()=>openPack()
+$('packClose').onclick=closePanel
+$('packReturn').onclick=exitPack
 
 // trails
 // World-space wakes keep the path of the last second, even when looking back.
@@ -2398,7 +2963,7 @@ function recenterSea(){
  if(Math.abs(pos.x)<1900&&Math.abs(pos.z)<1900)return
  const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
  const shift=p=>{p.x-=x;p.z-=z}
- shift(pos);shift(cam.position);shift(coast.entry)
+ shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position)
  for(const b of bits)shift(b)
  for(const f of falls)shift(f.o.position)
  for(const v of logPath)shift(v)
@@ -2495,6 +3060,7 @@ function frame(now){
  }
 
  restPose()
+ animateCompanion(dt)
  leaveTrails()
  updateCamera(dt)
  if(flying)hud()

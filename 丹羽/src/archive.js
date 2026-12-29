@@ -12,8 +12,8 @@ function syncArchive(){
  $('checkSea').hidden=true
  $('archiveTools').hidden=false
  $('undoSea').hidden=!previousSea()
- $('exportSea').hidden=!isles.length
- archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁与里程保存在此浏览器':'投石后可导出进度'
+ $('exportSea').hidden=!isles.length&&!journal.shells&&!journal.throws
+ archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁与行囊保存在此浏览器':'投石后可导出进度'
 }
 function inspectVoyage(data){
  if(!data){
@@ -29,7 +29,7 @@ function inspectVoyage(data){
  $('cancelSea').focus()
 }
 $('exportSea').onclick=()=>{
- if(!isles.length)return
+ if(!isles.length&&!journal.shells&&!journal.throws)return
  const blob=new Blob([voyageText()],{type:'application/json'})
  const a=document.createElement('a'),url=URL.createObjectURL(blob)
  a.href=url;a.download='海未平-东海-'+count+'石-'+Date.now()+'.json'

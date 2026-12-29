@@ -77,6 +77,7 @@ function drawChart(){
  }
 }
 function openMap(){
+ $('pack').hidden=true
  if(pending||!flying)return
  if(!paused)pause()
  $('veil').hidden=false;$('options').hidden=true;$('chart').hidden=false

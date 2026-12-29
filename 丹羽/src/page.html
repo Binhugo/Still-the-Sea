@@ -15,6 +15,7 @@
  <button id="sound" aria-label="环境声" title="开启环境声 (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="quiet" d="m16 9 6 6m-6 0 6-6"/><path class="playing" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
  <button id="view"><span>第一视角</span></button>
  <button id="guideBtn" hidden>寻礁</button>
+ <button id="packBtn" aria-label="行囊" title="行囊 (E)"><svg viewBox="0 0 24 24"><path d="M4 9 7 6h10l3 3v10l-3 2H7l-3-2zM9 6V3h6v3M4 11l8 4 8-4M12 14v3"/></svg><span>行囊</span></button>
  <button id="mapBtn" aria-label="海图" title="海图 (M)"><svg viewBox="0 0 24 24"><path d="M2 6 9 3 15 6 22 3V18L15 21 9 18 2 21ZM9 3V18M15 6V21"/></svg><span>海图</span></button>
  <button id="photo" title="保存无界面截图 (K)" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>留影</span></button>
  <button id="settings"  aria-label="操作与设置"><svg viewBox="0 0 24 24"><path d="M4 6H10M14 6H20M4 12H6M10 12H20M4 18H14M18 18H20"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span>操作</span></button>
@@ -25,6 +26,7 @@
 <div id="aim" hidden></div>
 <footer id="state">
  <div id="stoneHUD"><svg viewBox="0 0 40 40"><path id="gem" d="M4 23L13 9 27 7 36 22 25 33 10 31Z"/><path d="M4 23L17 20 27 7 26 21 36 22M17 20L10 31M17 20L26 21 25 33"/></svg><div><span id="carry">衔石</span><small id="total">已投 0 石</small></div></div>
+ <div id="shells" hidden><svg viewBox="0 0 28 28" aria-label="海贝"><path d="M14 24 3 14 4 8 9 5 14 4 19 5 24 8 25 14Z M5 9 14 24 10 6 M14 4V24L18 6 M14 24 23 9 M10 25H18"/></svg><div><span id="shellValue">0</span><small id="shellKey">E 行囊</small></div><span id="shellDelta"></span><small id="joined"></small></div>
  <div id="meters"><div><small>高度</small><span id="height">8</span> m</div><i></i><div><small>速度</small><span id="velocity">16</span> m/s</div></div>
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
@@ -36,6 +38,27 @@
 </div>
 <div id="pauseTitle">风 歇</div><div id="shutter" role="status"></div>
 <div id="veil" hidden>
+ <section id="pack" role="dialog" aria-modal="true" aria-label="行囊" hidden>
+  <div class="packTop">
+   <h2>行囊</h2>
+   <div id="tabs" aria-label="行囊分类"></div>
+   <span id="purse"></span>
+   <button id="packClose" aria-label="合上行囊">×</button>
+  </div>
+  <div id="packBody">
+   <div id="picks"></div>
+   <div id="itemInfo">
+    <div id="art"></div>
+    <div id="about">
+     <div id="itemHead"><strong id="itemName"></strong><span id="rank"></span></div>
+     <p id="itemText"></p>
+     <div id="benefit"></div>
+     <div id="applyRow"></div>
+    </div>
+   </div>
+  </div>
+  <div class="packFoot"><span id="packNote" role="status"></span><button id="packReturn">返回</button></div>
+ </section>
  <section id="options" role="dialog" aria-modal="true" aria-label="操作与设置">
   <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
   <p id="lesson">贴海或靠近岛岸可补石。在岛上方任意高度投石都能扩建。靠近后按 F 栖息或起飞，按 Q 绕岛，按住空格连投。</p>
@@ -52,6 +75,7 @@
    <div>F<span>栖息 / 起飞</span></div><div>Q<span>绕岛 / 离开</span></div>
    <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
    <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
+   <div>E<span>行囊</span></div><div>← / →<span>键盘转向</span></div>
    <div>M<span>海图</span></div><div>↑ / ↓<span>升降</span></div><div>N<span>环境声</span></div><div>A / D<span>左右转向</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
   <div class="touchHelp">滑动屏幕转向，按住「环视」同时滑动可自由观察，松开自动回正。暂停后可拖动取景。</div>

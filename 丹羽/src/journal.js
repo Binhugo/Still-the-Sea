@@ -1,0 +1,132 @@
+// All durable progress belongs to the voyage, including the rewards for
+// legacy saves. The price tables are the single source for menus and rules.
+const toolshed={
+ basket:{name:'采石篓',cost:[8,28,68],unit:'枚',power:[3,5,7],
+  blurb:'把细石藏在苇篓里。贴着海面飞一阵，攒足一篓，一口气投出去。'},
+ hammer:{name:'磐石锤',cost:[12,32,76],unit:'石',power:[2,3,5],
+  blurb:'将碎石捣合成沉甸甸的一颗。每一投都能拓开更多岸线，补石稍慢。'},
+ jade:{name:'汲潮玉',cost:[14,36,80],unit:'秒',power:[2.2,1.55,1.05],
+  blurb:'雾气在玉上凝为石粒。远离陆地，在云层下也能慢慢补石。'}
+}
+const friends={
+ gull:{name:'白翎鸥',cost:16,blurb:'跟随你的航迹盘旋。你每投中三次，它便循着落点，衔来三石。'},
+ swift:{name:'乌尾燕',cost:20,blurb:'擅长在浪间寻宝。每两投捎来一石和一枚海贝，背上装不下，就在下一投后补上。'}
+}
+const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
+function cleanBook(data,legacy=0){
+ const book={
+  shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
+  throws:data?natural(data.throws):legacy,
+  assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
+  best:natural(data?.best),gullBeat:natural(data?.gullBeat,2),swiftBeat:natural(data?.swiftBeat,1),
+  tool:null,friend:null,levels:{},bonds:{}
+ }
+ for(const key of Object.keys(toolshed)){
+  book.levels[key]=natural(data?.levels?.[key],toolshed[key].cost.length)
+  if(key===data?.tool&&book.levels[key])book.tool=key
+ }
+ for(const key of Object.keys(friends)){
+  book.bonds[key]=data?.bonds?.[key]===true
+  if(key===data?.friend&&book.bonds[key])book.friend=key
+ }
+ return book
+}
+let journal=cleanBook(),journalDirty=false
+const level=key=>journal.tool===key?journal.levels[key]:0
+const capacity=()=>level('basket')?toolshed.basket.power[level('basket')-1]:1
+const throwPower=()=>level('hammer')?toolshed.hammer.power[level('hammer')-1]:1
+const carryCount=()=>Number(pebble.visible)+cargo.reserve
+function storeStones(n){
+ n=max(0,min(capacity(),Math.floor(n)))
+ pebble.visible=n>0
+ cargo.reserve=max(0,n-1)
+}
+function resupply(seconds,ground,sea){
+ const jade=level('jade'),bag=level('basket')
+ let delay=settled()?.4:sea?.65:ground?1.22:Infinity
+ if(jade)delay=min(delay*.74,toolshed.jade.power[jade-1])
+ if(bag)delay*=[1,.6,.43,.31][bag]
+ if(level('hammer'))delay*=1.31
+ if(carryCount()<capacity()&&Number.isFinite(delay)){
+  low+=seconds/delay
+  if(low>=1){
+   storeStones(carryCount()+1)
+   notice=t+1.2;low=max(0,low-1);nod=.57
+  }
+ }else low=0
+}
+function gainShells(amount){
+ journal.shells=min(1e9,journal.shells+amount)
+ if(amount>0&&flying){
+  const node=$('shellDelta')
+  node.textContent='+'+(amount+(shellUntil-t>1.56?(Number(node.textContent)||0):0))
+  node.classList.add('show')
+  shellUntil=t+1.6
+ }
+}
+let shellUntil=0
+function markJournal(){
+ journalDirty=true
+ saveSea()
+}
+function restedAt(reef){
+ journal.rests++
+ if(!reef.visited){
+  reef.visited=true
+  gainShells(4)
+  showLine('初歇此地　·　拾得 4 海贝　·　'+(isTouch()?'轻触行囊':'E 打开行囊'),4)
+ }else showLine('蓄势已足　·　下三投各多一石',2.5)
+}
+function earnImpact(reef,was,amount,source){
+ if(source==='player'){
+  journal.throws++
+  let payment=1
+  if(journal.throws===1)payment+=5
+  for(const mark of [3,8,20,50,100,200,500])if(was<mark&&reef.n>=mark)payment+=mark<10?3:mark<50?5:10
+  gainShells(payment)
+  if(journal.friend)assistPlayer(reef)
+ }else if(source==='friend'){
+  journal.assists+=amount
+ }
+}
+function spend(price){
+ if(!Number.isSafeInteger(price)||price<0||price>journal.shells)return false
+ journal.shells-=price
+ return true
+}
+function buyGear(key){
+ const spec=toolshed[key]
+ if(!Object.hasOwn(toolshed,key))return false
+ const current=journal.levels[key]
+ if(!spend(spec.cost[current]))return false
+ journal.levels[key]++
+ return equipGear(key)
+}
+function equipGear(key){
+ if(key!==null&&(!Object.hasOwn(toolshed,key)||!journal.levels[key]))return false
+ journal.tool=key
+ storeStones(carryCount())
+ low=0;markJournal()
+ return true
+}
+function chooseFriend(key){
+ if(key!==null){
+  if(!Object.hasOwn(friends,key))return false
+  if(!journal.bonds[key]&&!spend(friends[key].cost))return false
+  journal.bonds[key]=true
+ }
+ journal.friend=key
+ refreshFriend()
+ markJournal()
+ return true
+}
+function journalHud(){
+ const count=$('shellValue'),value=String(journal.shells)
+ if(count.textContent!==value)count.textContent=value
+ if(t>=shellUntil)$('shellDelta').classList.remove('show')
+ $('shells').hidden=!journal.throws&&!journal.shells
+ const name=journal.tool?toolshed[journal.tool].name:''
+ const friend=journal.friend?friends[journal.friend].name:''
+ const text=[name,friend].filter(Boolean).join(' · ')
+ if($('joined').textContent!==text)$('joined').textContent=text
+}

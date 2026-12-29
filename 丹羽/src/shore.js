@@ -209,7 +209,7 @@ function impact(point,preferred=null,amount=1,source='player'){
  const onLand=was>0&&landY(reef,point.x,point.z)>max(.1,swell(point.x,point.z))
  reef.time=t
  rebuildLand(reef,was)
- if(!goal||!guide)goal=reef
+ if(!goal||(!guide&&source==='player'))goal=reef
  if(onLand)scatterChips(point)
  else splashAt(point)
  reefChanged(reef,was,amount,source)

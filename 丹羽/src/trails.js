@@ -72,7 +72,7 @@ function recenterSea(){
  if(Math.abs(pos.x)<1900&&Math.abs(pos.z)<1900)return
  const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
  const shift=p=>{p.x-=x;p.z-=z}
- shift(pos);shift(cam.position);shift(coast.entry)
+ shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position)
  for(const b of bits)shift(b)
  for(const f of falls)shift(f.o.position)
  for(const v of logPath)shift(v)

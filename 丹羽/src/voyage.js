@@ -5,8 +5,8 @@ function readVoyage(raw){
  if(!raw||raw.length>2000000)return null
  try{
   const v=JSON.parse(raw)
-  if(v?.version!==1||!Array.isArray(v.reefs)||!v.reefs.length||v.reefs.length>12000)return null
-  if(!Number.isSafeInteger(v.last)||v.last<0||v.last>=v.reefs.length)return null
+  if(![1,2].includes(v?.version)||!Array.isArray(v.reefs)||(v.version===1&&!v.reefs.length)||v.reefs.length>12000)return null
+  if(!Number.isSafeInteger(v.last)||v.last<(v.reefs.length?0:-1)||v.last>=v.reefs.length)return null
   if(!Number.isSafeInteger(v.distance)||v.distance<0)return null
   const cells=new Map()
   for(const row of v.reefs){
@@ -23,7 +23,10 @@ function readVoyage(raw){
    if(!/^\d+$/.test(key)||+key>=v.reefs.length||!Array.isArray(row)||row.length!==8||!row.every(k=>Number.isInteger(k)&&k>=0&&k<=1e8))return null
    rim[key]=row
   }
-  return {version:1,reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3].includes(v.boost)?v.boost:0}
+  if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
+  const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
+  const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
+  return {version:2,book,visits,reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -34,12 +37,13 @@ function loadSea(){
  }catch{return null}
 }
 function voyageText(){
+ if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:1,boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:2,book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
- if(!maySave||!isles.length)return
+ if(!maySave||((!isles.length||!flying)&&!journalDirty))return
  try{
   if(localStorage.getItem(saveKey)!==lastWritten){
    maySave=false
@@ -48,7 +52,7 @@ function saveSea(){
   }
   const next=voyageText()
   if(next!==lastWritten)localStorage.setItem(saveKey,next)
-  lastWritten=next
+  lastWritten=next; journalDirty=false
  }catch{
   maySave=false
   showLine('此窗口无法自动保存，可从海图导出进度',5)
@@ -56,8 +60,10 @@ function saveSea(){
 }
 function restoreSea(){
  if(!saved)return
+ if(!saved.reefs.length){saved=null;return}
+ const visited=new Set(saved.visits)
  for(const [x,z,n,seed] of saved.reefs){
-  isles.push({x,z,n,seed,time:-10,rim:saved.rim[isles.length]});count+=n
+  isles.push({x,z,n,seed,time:-10,rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
  }
  keptDistance=Number.isFinite(saved.distance)?max(0,saved.distance):0
  goal=isles[saved.last]||isles[isles.length-1]
@@ -76,12 +82,13 @@ function showLine(text,duration=3.4){
 }
 let lineEnd=0
 function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
+ earnImpact(reef,was,amount,source)
  if(count===1)showLine(isTouch()?'第一处礁石　·　靠近后轻触「栖息」':'第一处礁石　·　F 栖息　 Q 绕岛　 G 寻回',5)
  else if(was<3&&reef.n>=3)showLine('积石成滩　·　择一处栖息',3.2)
  else if(was<5&&reef.n>=5)showLine('海上，第一抹青',4)
  else if(was<8&&reef.n>=8)showLine('松立潮间',4)
  else if(reef.n===2)showLine('礁石渐长　·　再投一石成滩')
- else if(amount>1)showLine('岸线延伸　·　+'+amount+' 石',1.3)
+ else if(source==='friend')showLine('白翎鸥捎来三石',1.65)
  saveSea()
 }
 function toggleGuide(){
@@ -131,6 +138,7 @@ function plotGoal(){
 }
 function hud(){
  coastHud()
+ journalHud()
  plotGoal()
  if(t>lineEnd)$('line').classList.remove('show')
  const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low)+'%':'贴海或近岸'))
@@ -138,7 +146,8 @@ function hud(){
   const node=$(id)
   if(node.textContent!==value)node.textContent=value
  }
- label('carry',status+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
+ const carried=capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
+ label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已投 '+count+' 石')
  label('height',String(Math.round(pos.y)))
  label('velocity',String(Math.round(coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
@@ -148,5 +157,7 @@ function hud(){
  label('guideBtn',guide?'收起航标':'寻礁')
 }
 saved=loadSea()
-if(saved)msg.textContent='从上次筑起的礁石附近出发'
+if(saved)journal=saved.book
+if(saved?.reefs.length)msg.textContent='从上次筑起的礁石附近出发'
+refreshFriend()
 window.addEventListener('pagehide',saveSea)

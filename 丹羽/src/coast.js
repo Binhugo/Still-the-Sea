@@ -2,7 +2,7 @@
 // moving on land, but the camera cannot move the player away from a perch.
 const coast={mode:'free',reef:null,elapsed:0,duration:0,fold:0,turn:0,
  radius:0,bearing:0,cruise:16,rested:0,boost:0,entry:V(),startYaw:0,startTilt:0}
-const cargo={held:false,cooldown:0}
+const cargo={held:false,cooldown:0,reserve:0,delivery:false}
 const smooth=u=>u*u*(3-2*u)
 const settled=()=>coast.mode==='rest'
 const boundToCoast=()=>coast.mode!=='free'
@@ -119,7 +119,7 @@ function guidedFlight(dt){
   c.rested+=dt
   if(c.rested>=3&&c.rested-dt<3){
    c.boost=3
-   showLine('蓄势已足　·　下三投各多一石',3.2)
+   restedAt(reef)
    saveSea()
   }
  }else if(c.mode==='leave'){
@@ -144,14 +144,7 @@ function updatePerch(dt){
  if(coast.fold<.0005&&target===0)coast.fold=0
 }
 function refill(dt){
- 
- const bank=shorelineSupply()
- const nearSea=pos.y<2.85
- if(!pebble.visible&&(bank||nearSea)){
-  const wait=settled()?.42:nearSea?.65:1.22
-  low+=dt/wait
-  if(low>=1){pebble.visible=true;notice=t+1.3;low=0;nod=.65}
- }else low=0
+ resupply(dt,shorelineSupply(),pos.y<2.85)
  if((keys.Space||cargo.held)&&pebble.visible&&t>=cargo.cooldown&&!groundMode())drop()
 }
 function coastHud(){
