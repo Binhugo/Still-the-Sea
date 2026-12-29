@@ -2,7 +2,7 @@ const canvas=r.domElement
 
 let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
 const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
-function stopInput(){clearViewLag();keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
+function stopInput(){freezeView();keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
 const fallback=$('fallback'),normalHint=$('hint').textContent
 let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
 let previewBlocked=false,touchInput=false,usesPromise=false
@@ -65,11 +65,9 @@ function turn(dx,dy){
   return
  }
  dx*=preferences.steerGain/100;dy*=preferences.steerGain/100
- const before=tilt
  yaw-=dx*sensitivity
  tilt=max(-.97,min(.97,tilt-dy*sensitivity))
  lens.turnNext-=dx*sensitivity
- lens.pitchNext+=tilt-before
  rollInput+=dx
 }
 // Mouse lock provides unbounded deltas. Fallback uses local coordinates and

@@ -912,7 +912,9 @@ float paperNoise(vec2 p){
  return .038*(hash(p)-.5)+.037*(noise(p*vec2(.21,.67))-.5)+.023*(noise(p*.034)-.5);
 }
 `
-function surface(geo,vert,frag){
+// Draw opaque models, sea, near-to-far clouds and finally the sky.
+// Depth testing can skip sky shading behind the sea during a steep dive.
+function surface(order,geo,vert,frag){
  let m=new T.Mesh(geo,new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:common+'void main(){'+vert+';gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}',fragmentShader:common+`
  void main(){
  vec3 d=normalize(wp-cameraPosition);
@@ -922,9 +924,9 @@ function surface(geo,vert,frag){
  col=mix(col,col*vec3(.58,.696,.751)+vec3(.016,.023,.045),climate.x*.64+climate.y*.23);
  col+=paperNoise(gl_FragCoord.xy)*(1.-.46*night);
  gl_FragColor=vec4(col,1.);}`}))
- m.frustumCulled=false;scene.add(m)
+ m.renderOrder=order;m.frustumCulled=false;scene.add(m)
 }
-surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
+surface(8,new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
  float h=max(0.,d.y);
  col=mix(horizon(d),skyTop(),1.-exp(-4.02*h));
  vec2 dome=d.xz/(.1+h);
@@ -977,7 +979,7 @@ function cloud(layer,base,width,segments){
  }
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setIndex(idx)
- surface(geo,`
+ surface(8-layer,geo,`
  float a=t*.00${layer};
  wp=cameraPosition+${1700-layer*170}.0*vec3(position.x*cos(a)-position.z*sin(a),position.y,position.z*cos(a)+position.x*sin(a))`,`
  vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
@@ -992,7 +994,7 @@ function cloud(layer,base,width,segments){
 cloud(1,.029,.027,122);cloud(2,.072,.045,88);cloud(3,.225,.121,68);cloud(4,.35,.235,56);cloud(5,.61,.407,46);cloud(6,1.01,.55,44)
 // Snap by whole cells so the folded wave faces stay anchored as the camera moves.
 let grid=new T.PlaneGeometry(244,292,244,292)
-surface(grid,`
+surface(1,grid,`
  vec2 scale=vec2(2.30,1.79);
  vec2 cell=position.xy+floor(cameraPosition.xz/scale);
  vec2 id=mod(cell,512.);
@@ -1403,7 +1405,7 @@ const canvas=r.domElement
 
 let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
 const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
-function stopInput(){clearViewLag();keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
+function stopInput(){freezeView();keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
 const fallback=$('fallback'),normalHint=$('hint').textContent
 let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
 let previewBlocked=false,touchInput=false,usesPromise=false
@@ -1466,11 +1468,9 @@ function turn(dx,dy){
   return
  }
  dx*=preferences.steerGain/100;dy*=preferences.steerGain/100
- const before=tilt
  yaw-=dx*sensitivity
  tilt=max(-.97,min(.97,tilt-dy*sensitivity))
  lens.turnNext-=dx*sensitivity
- lens.pitchNext+=tilt-before
  rollInput+=dx
 }
 // Mouse lock provides unbounded deltas. Fallback uses local coordinates and
@@ -1649,39 +1649,50 @@ let last=performance.now()
 // camera
 // az and el are camera offsets. The flight vector never depends on either.
 const lens={held:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0,
- turnLag:0,pitchLag:0,panLag:0,lookLag:0,turnNext:0,pitchNext:0,panNext:0,lookNext:0}
+ turnLag:0,flightPitch:0,panLag:0,lookLag:0,turnNext:0,panNext:0,lookNext:0}
 const wrapAngle=a=>Math.atan2(sin(a),cos(a))
-// Keep mouse steering exact. Only the displayed view softens large bursts
-// that arrive together between animation frames. Never queue old steering.
 function shownYaw(){return yaw+az-lens.turnLag-lens.panLag}
 function clearViewLag(){
- lens.turnLag=lens.pitchLag=lens.panLag=lens.lookLag=0
- lens.turnNext=lens.pitchNext=lens.panNext=lens.lookNext=0
+ lens.flightPitch=tilt
+ lens.turnLag=lens.panLag=lens.lookLag=0
+ lens.turnNext=lens.panNext=lens.lookNext=0
+}
+// Yaw may cover more than one complete revolution between frames. Keep
+// its signed displacement independent of the much smaller vertical arc.
+function yawRemainder(delta,dt){
+ const distance=Math.abs(delta)
+ const direct=6.6*dt
+ if(distance<=direct)return 0
+ return Math.sign(delta)*min(3,max(distance-26*dt,(distance-direct)*exp(-36*dt)))
+}
+// Keep small corrections direct. A long frame must not spend the entire
+// remaining vertical field of view at once, even on a very fast flick.
+function pitchRemainder(delta,dt){
+ const distance=Math.abs(delta),step=min(dt,.025)
+ return Math.sign(delta)*max(0,distance-10.5*step,(distance-5.3*step)*exp(-25*step))
+}
+// When pausing mid-flick, keep the visible pose, not the unseen endpoint.
+// Free look can still move while the flight heading and pitch are frozen.
+function freezeView(){
+ const l=lens
+ az=wrapAngle(az-l.panLag-l.panNext)
+ el-=l.lookLag+l.lookNext
+ l.turnLag+=l.turnNext
+ l.turnNext=l.panLag=l.panNext=l.lookLag=l.lookNext=0
 }
 function followView(dt){
  const l=lens
- if(paused||pending||!flying||dt<=0){clearViewLag();return}
- const residual=(horizontal,vertical)=>{
-  const distance=Math.hypot(horizontal,vertical)
-  // Slow, precise movements display immediately. A sudden large motion is
-  // absorbed over a few frames, decelerating smoothly into the final angle.
-  const direct=6.6*dt
-  // Preserve the sign even across repeated full rotations. Bound the delay
-  // under sustained fast input so no old turn can build up behind the view.
-  return distance<=direct?0:min(3/distance,max(1-26*dt/distance,(1-direct/distance)*exp(-36*dt)))
+ if(!flying){clearViewLag();return}
+ if(pending||dt<=0)return
+ if(!paused){
+  // Use the angle accepted by flight after water and ceiling constraints.
+  // Rejected mouse motion must never rotate the camera backwards.
+  l.flightPitch=tilt-pitchRemainder(tilt-l.flightPitch,dt)
+  l.turnLag=yawRemainder(l.turnLag+l.turnNext,dt)
  }
- if(l.turnNext||l.pitchNext||l.turnLag||l.pitchLag){
-  const a=l.turnLag+l.turnNext,p=l.pitchLag+l.pitchNext
-  const scale=residual(a,p)
-  l.turnLag=a*scale;l.pitchLag=p*scale
-  l.turnNext=l.pitchNext=0
- }
- if(l.panNext||l.lookNext||l.panLag||l.lookLag){
-  const a=l.panLag+l.panNext,p=l.lookLag+l.lookNext
-  const scale=residual(a,p)
-  l.panLag=a*scale;l.lookLag=p*scale
-  l.panNext=l.lookNext=0
- }
+ l.panLag=yawRemainder(l.panLag+l.panNext,dt)
+ l.lookLag=pitchRemainder(l.lookLag+l.lookNext,dt)
+ l.turnNext=l.panNext=l.lookNext=0
 }
 function beginLook(){
  if(paused||pending||!flying||lens.held)return
@@ -1692,6 +1703,8 @@ function beginLook(){
 }
 function panLook(dx,dy){
  dx*=preferences.lookGain/100;dy*=preferences.lookGain/100
+ // On reversal start at the displayed angle, not at an unseen endpoint.
+ if(dy*lens.lookLag>0){el-=lens.lookLag;lens.lookLag=0}
  const before=el
  az=wrapAngle(az-dx*.0045)
  if(first)el=max(-1.34-tilt,min(1.46-tilt,el-dy*.0039))
@@ -1701,8 +1714,8 @@ function panLook(dx,dy){
   const centre=.135-viewPitch(az,tilt)
   el=max(centre-1.45,min(centre-minElevation(viewRadius()),el-dy*.0039))
  }
- if(!paused&&!pending){
-  lens.panNext-=dx*.0045
+ if(!pending){
+  if(!paused)lens.panNext-=dx*.0045
   lens.lookNext+=el-before
  }
 }
@@ -1725,7 +1738,9 @@ function homeLook(){
  document.body.classList.add('observing')
 }
 function resetLook(resetZoom=true){
- clearViewLag()
+ // Finishing a free look must not cut off a simultaneous steering motion.
+ if(resetZoom)clearViewLag()
+ else lens.panLag=lens.panNext=lens.lookLag=lens.lookNext=0
  az=el=0
  lens.held=false
  lens.home=null
@@ -1755,7 +1770,7 @@ function updateCamera(dt){
  if(!paused&&!pending)lens.shoreAngle+=(wantsCircle-lens.shoreAngle)*(1-exp(-4.35*dt))
  const noise=settled()?(stride.jump?stride.jump.air*stride.jump.height*(first?.16:.59)-.075*stride.jump.squat:stride.offset):0
  const footing=trackLand(dt)
- const heading=yaw-lens.turnLag,lookTilt=tilt-lens.pitchLag
+ const heading=yaw-lens.turnLag,lookTilt=lens.flightPitch
  const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
   cam.position.set(pos.x-.91*sin(heading)*cos(lookTilt),max(1.32,pos.y+.5+.91*sin(lookTilt)-noise*.75),pos.z-.91*cos(heading)*cos(lookTilt))
@@ -7430,7 +7445,7 @@ function frame(now){
   if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
   plotGoal()
   const a=uniforms.air.value
-  const signature=[resizeCount,first,az,el,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4),uniforms.climate.value.x.toFixed(4),uniforms.sun.value.y.toFixed(4)].join(',')
+  const signature=[resizeCount,first,az,el,lens.lookLag,lens.flightPitch,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4),uniforms.climate.value.x.toFixed(4),uniforms.sun.value.y.toFixed(4)].join(',')
   if(frozenImage!==signature){
    r.render(scene,cam)
    frozenImage=signature

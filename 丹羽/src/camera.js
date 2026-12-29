@@ -1,38 +1,49 @@
 // az and el are camera offsets. The flight vector never depends on either.
 const lens={held:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0,
- turnLag:0,pitchLag:0,panLag:0,lookLag:0,turnNext:0,pitchNext:0,panNext:0,lookNext:0}
+ turnLag:0,flightPitch:0,panLag:0,lookLag:0,turnNext:0,panNext:0,lookNext:0}
 const wrapAngle=a=>Math.atan2(sin(a),cos(a))
-// Keep mouse steering exact. Only the displayed view softens large bursts
-// that arrive together between animation frames. Never queue old steering.
 function shownYaw(){return yaw+az-lens.turnLag-lens.panLag}
 function clearViewLag(){
- lens.turnLag=lens.pitchLag=lens.panLag=lens.lookLag=0
- lens.turnNext=lens.pitchNext=lens.panNext=lens.lookNext=0
+ lens.flightPitch=tilt
+ lens.turnLag=lens.panLag=lens.lookLag=0
+ lens.turnNext=lens.panNext=lens.lookNext=0
+}
+// Yaw may cover more than one complete revolution between frames. Keep
+// its signed displacement independent of the much smaller vertical arc.
+function yawRemainder(delta,dt){
+ const distance=Math.abs(delta)
+ const direct=6.6*dt
+ if(distance<=direct)return 0
+ return Math.sign(delta)*min(3,max(distance-26*dt,(distance-direct)*exp(-36*dt)))
+}
+// Keep small corrections direct. A long frame must not spend the entire
+// remaining vertical field of view at once, even on a very fast flick.
+function pitchRemainder(delta,dt){
+ const distance=Math.abs(delta),step=min(dt,.025)
+ return Math.sign(delta)*max(0,distance-10.5*step,(distance-5.3*step)*exp(-25*step))
+}
+// When pausing mid-flick, keep the visible pose, not the unseen endpoint.
+// Free look can still move while the flight heading and pitch are frozen.
+function freezeView(){
+ const l=lens
+ az=wrapAngle(az-l.panLag-l.panNext)
+ el-=l.lookLag+l.lookNext
+ l.turnLag+=l.turnNext
+ l.turnNext=l.panLag=l.panNext=l.lookLag=l.lookNext=0
 }
 function followView(dt){
  const l=lens
- if(paused||pending||!flying||dt<=0){clearViewLag();return}
- const residual=(horizontal,vertical)=>{
-  const distance=Math.hypot(horizontal,vertical)
-  // Slow, precise movements display immediately. A sudden large motion is
-  // absorbed over a few frames, decelerating smoothly into the final angle.
-  const direct=6.6*dt
-  // Preserve the sign even across repeated full rotations. Bound the delay
-  // under sustained fast input so no old turn can build up behind the view.
-  return distance<=direct?0:min(3/distance,max(1-26*dt/distance,(1-direct/distance)*exp(-36*dt)))
+ if(!flying){clearViewLag();return}
+ if(pending||dt<=0)return
+ if(!paused){
+  // Use the angle accepted by flight after water and ceiling constraints.
+  // Rejected mouse motion must never rotate the camera backwards.
+  l.flightPitch=tilt-pitchRemainder(tilt-l.flightPitch,dt)
+  l.turnLag=yawRemainder(l.turnLag+l.turnNext,dt)
  }
- if(l.turnNext||l.pitchNext||l.turnLag||l.pitchLag){
-  const a=l.turnLag+l.turnNext,p=l.pitchLag+l.pitchNext
-  const scale=residual(a,p)
-  l.turnLag=a*scale;l.pitchLag=p*scale
-  l.turnNext=l.pitchNext=0
- }
- if(l.panNext||l.lookNext||l.panLag||l.lookLag){
-  const a=l.panLag+l.panNext,p=l.lookLag+l.lookNext
-  const scale=residual(a,p)
-  l.panLag=a*scale;l.lookLag=p*scale
-  l.panNext=l.lookNext=0
- }
+ l.panLag=yawRemainder(l.panLag+l.panNext,dt)
+ l.lookLag=pitchRemainder(l.lookLag+l.lookNext,dt)
+ l.turnNext=l.panNext=l.lookNext=0
 }
 function beginLook(){
  if(paused||pending||!flying||lens.held)return
@@ -43,6 +54,8 @@ function beginLook(){
 }
 function panLook(dx,dy){
  dx*=preferences.lookGain/100;dy*=preferences.lookGain/100
+ // On reversal start at the displayed angle, not at an unseen endpoint.
+ if(dy*lens.lookLag>0){el-=lens.lookLag;lens.lookLag=0}
  const before=el
  az=wrapAngle(az-dx*.0045)
  if(first)el=max(-1.34-tilt,min(1.46-tilt,el-dy*.0039))
@@ -52,8 +65,8 @@ function panLook(dx,dy){
   const centre=.135-viewPitch(az,tilt)
   el=max(centre-1.45,min(centre-minElevation(viewRadius()),el-dy*.0039))
  }
- if(!paused&&!pending){
-  lens.panNext-=dx*.0045
+ if(!pending){
+  if(!paused)lens.panNext-=dx*.0045
   lens.lookNext+=el-before
  }
 }
@@ -76,7 +89,9 @@ function homeLook(){
  document.body.classList.add('observing')
 }
 function resetLook(resetZoom=true){
- clearViewLag()
+ // Finishing a free look must not cut off a simultaneous steering motion.
+ if(resetZoom)clearViewLag()
+ else lens.panLag=lens.panNext=lens.lookLag=lens.lookNext=0
  az=el=0
  lens.held=false
  lens.home=null
@@ -106,7 +121,7 @@ function updateCamera(dt){
  if(!paused&&!pending)lens.shoreAngle+=(wantsCircle-lens.shoreAngle)*(1-exp(-4.35*dt))
  const noise=settled()?(stride.jump?stride.jump.air*stride.jump.height*(first?.16:.59)-.075*stride.jump.squat:stride.offset):0
  const footing=trackLand(dt)
- const heading=yaw-lens.turnLag,lookTilt=tilt-lens.pitchLag
+ const heading=yaw-lens.turnLag,lookTilt=lens.flightPitch
  const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
   cam.position.set(pos.x-.91*sin(heading)*cos(lookTilt),max(1.32,pos.y+.5+.91*sin(lookTilt)-noise*.75),pos.z-.91*cos(heading)*cos(lookTilt))

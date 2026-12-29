@@ -94,7 +94,9 @@ float paperNoise(vec2 p){
  return .038*(hash(p)-.5)+.037*(noise(p*vec2(.21,.67))-.5)+.023*(noise(p*.034)-.5);
 }
 `
-function surface(geo,vert,frag){
+// Draw opaque models, sea, near-to-far clouds and finally the sky.
+// Depth testing can skip sky shading behind the sea during a steep dive.
+function surface(order,geo,vert,frag){
  let m=new T.Mesh(geo,new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:common+'void main(){'+vert+';gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}',fragmentShader:common+`
  void main(){
  vec3 d=normalize(wp-cameraPosition);
@@ -104,9 +106,9 @@ function surface(geo,vert,frag){
  col=mix(col,col*vec3(.58,.696,.751)+vec3(.016,.023,.045),climate.x*.64+climate.y*.23);
  col+=paperNoise(gl_FragCoord.xy)*(1.-.46*night);
  gl_FragColor=vec4(col,1.);}`}))
- m.frustumCulled=false;scene.add(m)
+ m.renderOrder=order;m.frustumCulled=false;scene.add(m)
 }
-surface(new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
+surface(8,new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
  float h=max(0.,d.y);
  col=mix(horizon(d),skyTop(),1.-exp(-4.02*h));
  vec2 dome=d.xz/(.1+h);
@@ -159,7 +161,7 @@ function cloud(layer,base,width,segments){
  }
  let geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setIndex(idx)
- surface(geo,`
+ surface(8-layer,geo,`
  float a=t*.00${layer};
  wp=cameraPosition+${1700-layer*170}.0*vec3(position.x*cos(a)-position.z*sin(a),position.y,position.z*cos(a)+position.x*sin(a))`,`
  vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
@@ -174,7 +176,7 @@ function cloud(layer,base,width,segments){
 cloud(1,.029,.027,122);cloud(2,.072,.045,88);cloud(3,.225,.121,68);cloud(4,.35,.235,56);cloud(5,.61,.407,46);cloud(6,1.01,.55,44)
 // Snap by whole cells so the folded wave faces stay anchored as the camera moves.
 let grid=new T.PlaneGeometry(244,292,244,292)
-surface(grid,`
+surface(1,grid,`
  vec2 scale=vec2(2.30,1.79);
  vec2 cell=position.xy+floor(cameraPosition.xz/scale);
  vec2 id=mod(cell,512.);
