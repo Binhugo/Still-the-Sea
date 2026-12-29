@@ -58,7 +58,7 @@ function drop(){
  nod=1;cargo.cooldown=t+(level('basket')?.205:.26)
  const extra=coast.boost>0?1:0
  coast.boost-=extra
- releaseStone(throwPower()+extra)
+ releaseStone(throwPower()+extra+tideShot())
 }
 start.onclick=()=>{manual=false;play()}
 $('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{
@@ -72,7 +72,8 @@ $('drop').onclick=e=>{if(e.detail===0)drop()}
 $('guideBtn').onclick=()=>toggleGuide()
 onkeydown=e=>{
  if(!$('veil').hidden){
-  if(e.code==='Escape'||(e.code==='KeyE'&&!$('pack').hidden)||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
+  if(e.code==='KeyE'&&!$('pack').hidden&&!e.repeat){e.preventDefault();exitPack();return}
+  if(e.code==='Escape'||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
   return
  }
  keys[e.code]=true
@@ -83,6 +84,7 @@ onkeydown=e=>{
   if(!flying||paused||pending)keys.Space=false
   drop()
  }
+ if(e.code==='KeyX')useTide()
  if(e.code==='KeyE')openPack()
  if(e.code==='KeyF')landOrFly()
  if(e.code==='KeyQ')circleIsland()

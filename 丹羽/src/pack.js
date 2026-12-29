@@ -46,7 +46,7 @@ function paperMark(key){
 }
 const pack=$('pack'),packBody=$('packBody'),picks=$('picks'),tabBar=$('tabs')
 const packState={tab:'tools',key:'basket',returnToGame:false}
-const packTabs={tools:'器具',friends:'同伴'}
+const packTabs={tools:'器具',friends:'同伴',records:'奇遇'}
 const lineRank=['未换取','一阶','二阶','三阶']
 function smallButton(label,action,parent,style=''){
  const b=document.createElement('button')
@@ -100,6 +100,7 @@ function drawPack(){
  $('itemName').textContent=''
  $('rank').textContent=''
  $('packNote').textContent=''
+ if(tab==='records')return drawRecords(key)
  const isTools=tab==='tools'
  const table=isTools?toolshed:friends
  const data=table[key]
@@ -133,6 +134,7 @@ function drawPack(){
 function selectTab(tab){
  packState.tab=tab
  if(tab==='tools')packState.key=journal.tool||'basket'
+ else if(tab==='records')packState.key=encounter?.kind||lastEvent||'wind'
  else if(tab==='friends')packState.key=journal.friend||'gull'
  drawPack()
 }

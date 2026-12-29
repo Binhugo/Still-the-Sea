@@ -72,6 +72,7 @@ function frame(now){
 
  restPose()
  animateCompanion(dt)
+ if(flying)encounterFrame(dt)
  leaveTrails()
  updateCamera(dt)
  if(flying)hud()

@@ -24,6 +24,13 @@
 <div id="line" role="status"></div>
 <div id="beacon" hidden><i></i><span id="range"></span></div>
 <div id="aim" hidden></div>
+<div id="encounter" hidden>
+ <div><b id="eventName"></b><span id="eventMeter"></span></div>
+ <span id="eventTask"></span>
+ <div id="tideMeter"><i></i><b></b></div>
+</div>
+<div id="eventPointer" hidden><i></i><span></span></div>
+<div id="currentCharge" hidden><span id="chargeCount"></span><button id="chargeBtn">散投</button></div>
 <footer id="state">
  <div id="stoneHUD"><svg viewBox="0 0 40 40"><path id="gem" d="M4 23L13 9 27 7 36 22 25 33 10 31Z"/><path d="M4 23L17 20 27 7 26 21 36 22M17 20L10 31M17 20L26 21 25 33"/></svg><div><span id="carry">衔石</span><small id="total">已投 0 石</small></div></div>
  <div id="shells" hidden><svg viewBox="0 0 28 28" aria-label="海贝"><path d="M14 24 3 14 4 8 9 5 14 4 19 5 24 8 25 14Z M5 9 14 24 10 6 M14 4V24L18 6 M14 24 23 9 M10 25H18"/></svg><div><span id="shellValue">0</span><small id="shellKey">E 行囊</small></div><span id="shellDelta"></span><small id="joined"></small></div>
@@ -75,7 +82,7 @@
    <div>F<span>栖息 / 起飞</span></div><div>Q<span>绕岛 / 离开</span></div>
    <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
    <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
-   <div>E<span>行囊</span></div><div>← / →<span>键盘转向</span></div>
+   <div>E<span>行囊</span></div><div>X<span>潮石散投</span></div><div>← / →<span>键盘转向</span></div>
    <div>M<span>海图</span></div><div>↑ / ↓<span>升降</span></div><div>N<span>环境声</span></div><div>A / D<span>左右转向</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
   <div class="touchHelp">滑动屏幕转向，按住「环视」同时滑动可自由观察，松开自动回正。暂停后可拖动取景。</div>

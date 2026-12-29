@@ -10,7 +10,7 @@ const toolshed={
 }
 const friends={
  gull:{name:'白翎鸥',cost:16,blurb:'跟随你的航迹盘旋。你每投中三次，它便循着落点，衔来三石。'},
- swift:{name:'乌尾燕',cost:20,blurb:'擅长在浪间寻宝。每两投捎来一石和一枚海贝，背上装不下，就在下一投后补上。'}
+ swift:{name:'乌尾燕',cost:20,blurb:'擅长在浪间寻宝。每两投捎来一石和一枚海贝，途中的奇遇也会多得四枚海贝。'}
 }
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
@@ -19,7 +19,9 @@ function cleanBook(data,legacy=0){
   throws:data?natural(data.throws):legacy,
   assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
   best:natural(data?.best),gullBeat:natural(data?.gullBeat,2),swiftBeat:natural(data?.swiftBeat,1),
-  tool:null,friend:null,levels:{},bonds:{}
+  tool:null,friend:null,levels:{},bonds:{},eventsOn:data?.eventsOn!==false,
+  charges:natural(data?.charges,6),
+  records:Object.fromEntries(['wind','sail','whale','tide'].map(k=>[k,natural(data?.records?.[k])]))
  }
  for(const key of Object.keys(toolshed)){
   book.levels[key]=natural(data?.levels?.[key],toolshed[key].cost.length)

@@ -1,0 +1,41 @@
+/* A small horizon cue stays clear of the central flight reticle. */
+#encounter,#eventPointer,#currentCharge{position:fixed;color:#fff1c8;font-size:16px;pointer-events:none;text-shadow:var(--shadow)}
+body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#encounter,#eventPointer,#currentCharge){display:none}
+#encounter{top:6%;left:var(--pad);padding-left:12px;border-left:2px solid #ffdd91}
+#encounter b{font-size:21px;font-weight:normal;letter-spacing:.15em}
+#eventMeter{font:15px Georgia,serif;margin-left:11px;color:#fff8e3}
+#eventTask{display:block;margin-top:5px;color:#e6eff2}
+#tideMeter{position:relative;margin:15px 0 6px;height:2px;background:#d8edfb70;width:162px}
+#tideMeter i{position:absolute;left:58.6%;right:6.2%;background:#ffdc8c;height:4px;top:-1px}
+#tideMeter b{position:absolute;width:10px;height:10px;top:1px;background:#f1f3ea;transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 6px #122c42}
+#encounter:not([data-kind=tide]) #tideMeter{display:none}
+#encounter.catch #eventTask{color:#ffe996}
+#encounter.catch #tideMeter b{background:#fff7ce;box-shadow:0 0 13px 3px #ffcd6f}
+#eventPointer{transform:translate(-50%,-100%);font:16px Georgia,serif;color:#ffe6ab;white-space:nowrap}
+#eventPointer i{display:block;width:10px;height:10px;background:#ffdd91;transform:rotate(45deg);box-shadow:0 0 7px #273a43;margin:0 auto 8px}
+#eventPointer.outside i{transform:rotate(var(--a));clip-path:polygon(0 0,100% 50%,0 100%,20% 50%);width:21px;height:18px}
+#currentCharge{right:var(--pad);bottom:calc(5% + 53px);color:#e0ecec;letter-spacing:.07em}
+#currentCharge.charged{color:#ffe4a6}
+#chargeBtn{display:none}
+.flying:not(.locked) #encounter{top:15%}
+@media(pointer:coarse){
+ #chargeBtn{display:inline-block;border:1px solid var(--hair);pointer-events:auto;margin-left:6px;font-size:15px;padding:5px 10px;background:#19354b6b}
+ #currentCharge{bottom:14%;right:auto;left:var(--pad)}
+}
+@media(max-width:740px),(max-height:510px){
+ #encounter{padding-left:7px;font-size:13px}
+ #encounter b{font-size:16px}
+ #eventMeter{font-size:13px;margin-left:5px}
+ #eventTask{margin-top:2px}
+ #tideMeter{width:111px;margin:10px 0 4px}
+ #eventPointer{font-size:13px}
+ #currentCharge{font-size:13px}
+ .flying:not(.locked) #encounter{top:24%}
+ .flying:has(#encounter:not([hidden])) #line{top:17%;font-size:13px}
+}
+@media(max-width:590px){
+ #currentCharge{bottom:23%}
+ #encounter{top:23%}
+ .flying.locked #encounter{top:5%}
+}
+@media(max-height:410px){#currentCharge{bottom:9%} .flying:not(.locked) #encounter{top:26%}}

@@ -117,6 +117,10 @@
  #bindings{font-size:15px;padding:9px 0;gap:5px 20px;margin-bottom:8px}
  #options .tune{margin:9px 0}
 }
-@media(max-width:740px) and (pointer:fine){#options #bindings{font-size:13px;gap:4px 12px}}
+@media(max-width:740px) and (pointer:fine){#options #bindings{font-size:13px;gap:3px 12px;padding:8px 0}}
+@media(min-width:540px) and (max-width:740px) and (max-height:455px) and (pointer:fine){
+ #options{padding-block:6px;gap:3px 12px}
+ #options #bindings{padding:2px 0;row-gap:3px}
+}
 @media(pointer:coarse){#shellKey{display:none} .flying #line{top:14.5%}}
 

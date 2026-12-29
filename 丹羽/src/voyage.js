@@ -139,6 +139,7 @@ function plotGoal(){
 function hud(){
  coastHud()
  journalHud()
+ encounterHud()
  plotGoal()
  if(t>lineEnd)$('line').classList.remove('show')
  const status=pebble.visible?(notice>t?'已衔石':'衔石'):(falls.length?'投石中':(low>0?'衔石 '+Math.floor(100*low)+'%':'贴海或近岸'))

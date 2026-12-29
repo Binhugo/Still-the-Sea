@@ -18,8 +18,15 @@
 
 ![白翎鸥绕岛投石](画面/同行.jpg)
 
+### 奇遇
+
+自由飞行时，穿过连续的风门，掠过一叶折纸舟，或飞近浮出水面的鲸。环飞时，留意浪尖的金光，指针进入金线时投石。完成奇遇能拾到潮石，靠近岛屿按 X 一次散投十石。想安静地飞，可以在行囊的「奇遇」页关闭提示和事件。
+
+![金潮的投石时机](画面/金潮.jpg)
+
 ### 版本
 
+- [v1.3.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.3.0)　穿云、一叶舟、鲸息、金潮和潮石散投。
 - [v1.2.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.2.0)　行囊、三种可升级的器具、两位同行伙伴，兼容旧版进度。
 - [v1.1.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.1.0)　《海未平》　岛岸扩建、环飞、栖息和再次起飞。
 - [v1.0.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.0.0)　改名前的自由飞行试玩版。早期 HTML 入口保持兼容，旧存档可以继续使用。

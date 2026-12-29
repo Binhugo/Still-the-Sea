@@ -54,10 +54,11 @@ const uniforms={
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
  air:{value:new T.Vector2(0,0)},
+ guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
 const common=`
-uniform vec4 glide,ripple,swellShift,seaOffset, wash[9];
+uniform vec4 guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9];
 uniform vec2 air;
 #define night air.x
 #define flurry air.y
@@ -212,6 +213,23 @@ surface(grid,`
   mark+=.23*(1.-smoothstep(.01,.093+age*.31,abs(track-.49-.09*wp.y)));
   float wind=mark*best.w*smoothstep(0.,.075,age)*(1.-smoothstep(.07,.91,age));
   col+=vec3(.22,.257,.275)*wind*(.48+rippleLight);
+ }
+ // Foamy bow wash around the paper boat and the surfacing whale.
+ if(guest.w>.001){
+  vec2 toward=p-guest.xy;
+  if(dot(toward,toward)<1350.){
+   vec2 q=vec2(dot(toward,guestDrift.xy),dot(toward,vec2(-guestDrift.y,guestDrift.x)));
+   vec2 crossWave=q/max(guestDrift.zw,vec2(.2));
+   float len=length(crossWave);
+   float flank=smoothstep(-1.2,-.35,crossWave.x);
+   float ring=abs(len-.89+wp.y*.062+.031*sin(q.y*2.4+t*1.85));
+   float above=1.-smoothstep(.04,.19,ring);
+   float rim=1.-smoothstep(.018,.098,abs(ring-.29+.034*sin(q.y*1.8-t)));
+   float f=(1.-smoothstep(0.,.132,abs(abs(crossWave.y)-1.-.56*crossWave.x+.036*wp.y)));
+   f*=smoothstep(.03,.38,crossWave.x)*(1.-smoothstep(.72,2.33,crossWave.x));
+   col*=1.-guest.w*.32*(1.-smoothstep(.4,1.11,len));
+   col+=vec3(.46,.572,.582)*(1.-.45*night)*guest.w*(above+.43*rim+.53*f*flank)*(.39+.65*rippleLight);
+  }
  }
  if(ripple.w>0.){
   float q=length(p-ripple.xy);
