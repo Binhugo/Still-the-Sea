@@ -35,7 +35,7 @@ function avoidLand(dt,nominal,prior){
 // Keep the final descent vertical on the last few metres of a crowded island.
 function approachProfile(c){
  let crown=0
- const dx=c.reef.x-c.entry.x,dz=c.reef.z-c.entry.z
+ const dx=c.site.x-c.entry.x,dz=c.site.z-c.entry.z
  const len=dx*dx+dz*dz
  for(const island of nearReefs){
   for(const o of island.obstacles){
@@ -51,8 +51,8 @@ function approachPoint(c,u){
  const needRise=c.crown>start.y+.01
  const glide=ease01((u-(needRise?.19:0))/(needRise?.51:.7))
  const cruise=max(start.y,c.crown)
- pos.x=start.x+(c.reef.x-start.x)*glide
- pos.z=start.z+(c.reef.z-start.z)*glide
+ pos.x=start.x+(c.site.x-start.x)*glide
+ pos.z=start.z+(c.site.z-start.z)*glide
  const join=ease01(u/.24),land=ease01((u-.62)/.38)
  const high=start.y+(cruise-start.y)*join
  const lift=max(0,high-c.crown)*(1-ease01(u/.83))

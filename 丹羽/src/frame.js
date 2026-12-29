@@ -74,6 +74,7 @@ function frame(now){
 
  restPose()
  flightPose(dt)
+ footPose()
  moveTrims(heroSuit,t,tailBank,coast.fold)
  animateCompanion(dt)
  if(flying){encounterFrame(dt);animatePlaces(dt)}

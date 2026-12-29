@@ -4,7 +4,7 @@ function yardStart(){
  yard.moving=false;yard.detail=false
  if(land!==yard.land){yard.land=land;yard.slot=0}
  const from=land?.decor?.find(v=>v.slot===yard.slot)
- yard.turn=from?.turn||0
+ yard.turn=from?.turn||0;yard.anchor=from?.anchor||null
  packState.key=from?.key||'vane'
 }
 function freeDisplay(){
@@ -25,6 +25,7 @@ function checkSite(reef,slot,key){
  else if(spec.single&&hasPlace(reef,key)&&!same)block='这座岛已有'+spec.name
  else if(!old&&(reef.decor?.length||0)>=decorLimit(reef.n))block='空位已满，可替换或继续扩岛'
  else if(due>journal.shells)block='还差 '+(due-journal.shells)+' 贝'
+ if(!block&&slot===yard.slot)block=canPlace(reef,slot,key,yard.anchor)
  return {block,due,old,same}
 }
 function saveLayout(land,items){
@@ -45,7 +46,8 @@ function buildHere(key,slot,turn,remove=false){
  }else{
   if(block)return false
   journal.shells=min(1e9,journal.shells-due)
-  items.push({key,slot,turn})
+  const anchor=slot===yard.slot?yard.anchor:old?.anchor
+  items.push(anchor?{key,slot,turn,anchor}:{key,slot,turn})
  }
  saveLayout(land,items)
  return true
@@ -54,7 +56,8 @@ function moveHere(to){
  const land=yard.land
  if(!settled()||land!==coast.reef||!Number.isInteger(to)||to<0||to>7||to===yard.slot)return false
  if(!land.decor?.some(v=>v.slot===yard.slot))return false
- const items=land.decor.map(v=>({...v,slot:v.slot===yard.slot?to:v.slot===to?yard.slot:v.slot}))
+ const source=land.decor.find(v=>v.slot===yard.slot),destination=land.decor.find(v=>v.slot===to)
+ const items=land.decor.map(v=>v.slot===yard.slot?{...v,slot:to,anchor:destination?.anchor}:v.slot===to?{...v,slot:yard.slot,anchor:source?.anchor}:v)
  saveLayout(land,items)
  return true
 }
@@ -65,19 +68,19 @@ function handlePin(i){
  yard.slot=i;yard.moving=false
  const item=land.decor?.find(v=>v.slot===i)
  if(item)packState.key=item.key
- yard.turn=item?.turn||0
+ yard.turn=item?.turn||0;yard.anchor=item?.anchor||null
  drawPack()
  if(edit)$('packNote').textContent='已移到'+placeNames[i]+'面'
 }
 function showPlot(land,key){
  const placing=land.n>=structures[key].min&&!yard.moving
- const decor=placing?(land.decor||[]).filter(v=>v.slot!==yard.slot&&(!structures[key].single||v.key!==key)).concat([{key,slot:yard.slot,turn:yard.turn}]):land.decor
+ const decor=placing?(land.decor||[]).filter(v=>v.slot!==yard.slot&&(!structures[key].single||v.key!==key)).concat([{key,slot:yard.slot,turn:yard.turn,anchor:yard.anchor}]):land.decor
  const copy={n:land.n,x:0,z:0,seed:land.seed,rim:land.rim,decor}
  const model=reefMesh(copy,true)
  yard.display=model
  const pins=[]
  for(let i=0;i<8;i++){
-  const {x,y,z}=plotCoords(copy,i)
+  const {x,y,z}=lotAt(copy,i)
   const placed=land.decor?.find(v=>v.slot===i)
   pins.push({position:V(x,y+.04,z),slot:i,placed})
  }
@@ -125,6 +128,7 @@ function projectMark(key){
   ['15,30 21,30 21,52 50,52 50,30 56,30 56,54 66,61 5,61 15,54','32,31 39,32 40,45 32,45','2,28 22,21 37,4 55,23 67,28 40,33'],
   ['13,61 23,11 47,11 54,61','17,27 51,27 47,38 22,38','6,46 24,36 13,32 29,21 18,17 35,3 56,17 42,21 60,33 46,36 66,46']
  ]
+ if(index>=images.length)images[index]=['9,31 61,31 49,51 20,51','11,30 28,20 57,24 63,32 29,38','24,26 29,14 39,15 46,29 37,35']
  return '<svg class="paperMark" viewBox="0 0 70 64">'+images[index].map((v,i)=>'<polygon points="'+v+'" fill="'+['#a09e96','#edbc76',key==='plum'?'#efe0d7':key==='vane'?'#bd492e':'#70a4a5'][i]+'"/>').join('')+'</svg>'
 }
 function drawYard(key){
@@ -150,18 +154,19 @@ function drawYard(key){
  const slot=yard.slot
  const {block,old,due,same}=checkSite(land,slot,key)
  $('rank').textContent=siteName(land)+'　'+(land.decor?.length||0)+' / '+decorLimit(land.n)
- tell.textContent='第 '+(slot+1)+' 位　·　'+placeNames[slot]+'面　·　'+(old?structures[old.key].name:'空地')
- note.textContent='点编号选址，拖动岛屿旋转。收回物件会退还全部海贝。'
+ tell.textContent=(yard.anchor?'自选　':'')+'第 '+(slot+1)+' 位　·　'+placeNames[slot]+'面　·　'+(old?structures[old.key].name:'空地')
+ note.textContent='选编号，轻点岛面改址，拖动旋转。收回可全额退贝。'
  if(yard.moving){
   tell.textContent='点另一处移位，已有物件会互换位置'
   smallButton('取消移位',()=>{yard.moving=false;drawPack()},use,'wear')
  }else if(same){
   smallButton('收回'+(data.price?' +'+data.price+' 贝':''),()=>{
-   if(buildHere(key,slot,0,true)){yard.turn=0;drawPack();$('packNote').textContent='已收回'+data.name+(data.price?'，退回 '+data.price+' 海贝':'')}
+   if(buildHere(key,slot,0,true)){yard.turn=0;yard.anchor=null;drawPack();$('packNote').textContent='已收回'+data.name+(data.price?'，退回 '+data.price+' 海贝':'')}
   },use,'wear')
   smallButton('移位',()=>{yard.moving=true;drawPack()},use,'wear')
-  smallButton('转向 45°',()=>{
-   yard.turn=(old.turn+1)%8
+  smallButton(yard.anchor!==(old.anchor||null)?'确认改址':'转向 45°',()=>{
+   if(block){$('packNote').textContent=block;return}
+   yard.turn=yard.anchor!==(old.anchor||null)?old.turn:(old.turn+1)%8
    if(buildHere(key,slot,yard.turn))drawPack()
   },use,'trade')
  }else if(block){
@@ -180,5 +185,9 @@ function drawYard(key){
   yard.display.rotation.y=yard.turn*PI/4
   showModel(yard.display,'structure')
  }else showPlot(land,key)
+ if(!yard.detail&&!yard.moving){
+  const scale=smallButton('大小 '+Math.round((yard.anchor?.[2]||1)*100)+'%',sizeAnchor,$('art'),'lotScale')
+  scale.title='循环切换 75%、100%、120%'
+ }
  if(!yard.moving)smallButton(yard.detail?'看全岛':'看单件',()=>{yard.detail=!yard.detail;drawPack()},$('art'),'showPiece')
 }

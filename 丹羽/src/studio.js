@@ -62,16 +62,22 @@ function newStudio(){
  surface.onpointerdown=e=>{
   if(e.button!==0)return
   e.stopPropagation();e.preventDefault()
-  card.pointer={x:e.clientX,y:e.clientY,id:e.pointerId}
+  card.pointer={x:e.clientX,y:e.clientY,id:e.pointerId,travel:0}
   surface.setPointerCapture(e.pointerId)
  }
  surface.onpointermove=e=>{
   const p=card.pointer
   if(!p||p.id!==e.pointerId)return
+  p.travel+=Math.hypot(e.clientX-p.x,e.clientY-p.y)
   rotate(e.clientX-p.x,e.clientY-p.y)
   p.x=e.clientX;p.y=e.clientY
  }
- surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=()=>card.pointer=null
+ surface.onpointercancel=surface.onlostpointercapture=()=>card.pointer=null
+ surface.onpointerup=e=>{
+  const was=card.pointer
+  card.pointer=null
+  if(was&&was.travel<5&&card.kind==='island')plantAnchor(e.clientX,e.clientY)
+ }
  surface.onwheel=e=>{
   e.preventDefault();e.stopPropagation()
   card.zoom=min(card.kind==='island'?1.55:2.5,max(.68,card.zoom*Math.exp(-e.deltaY*.0011)))

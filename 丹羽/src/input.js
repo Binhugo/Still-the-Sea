@@ -111,18 +111,19 @@ canvas.onpointerdown=e=>{
   return
  }
  if(look)return
- look={id:e.pointerId,x:e.clientX,y:e.clientY}
+ look={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY}
  canvas.setPointerCapture(e.pointerId)
 }
 canvas.onpointermove=e=>{
  if(look?.id!==e.pointerId)return
+ if(moveTouch(e))return
  const dx=e.clientX-look.x,dy=e.clientY-look.y
  if(paused||lens.held)panLook(dx,dy)
  else turn(dx*2.65,dy*2.65)
  look.x=e.clientX;look.y=e.clientY
 }
 function releasePointer(e){
- if(look?.id===e.pointerId)look=null
+ if(look?.id===e.pointerId){clearStep();look=null}
  if(manual&&e.pointerType==='mouse')endLook()
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=releasePointer

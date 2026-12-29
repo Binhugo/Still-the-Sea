@@ -41,3 +41,4 @@
  #art .showPiece{font-size:12px;padding:2px 5px;right:2px;bottom:2px}
  #art .pin{width:20px;height:20px;font-size:13px}
 }
+#art .lotScale{position:absolute;left:8px;bottom:6px;z-index:4;border:1px solid #a0bebf55;border-radius:2em;background:#112b3dd9;font-size:13px;padding:4px 10px;letter-spacing:.035em}

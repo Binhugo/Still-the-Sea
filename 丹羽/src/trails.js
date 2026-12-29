@@ -79,6 +79,8 @@ function recenterSea(){
  if(Math.abs(pos.x)<1900&&Math.abs(pos.z)<1900)return
  const x=Math.round(pos.x/(512*2.30))*512*2.30,z=Math.round(pos.z/(512*1.79))*512*1.79
  const shift=p=>{p.x-=x;p.z-=z}
+ if(coast.site)shift(coast.site)
+ if(stride.hop){shift(stride.hop.from);shift(stride.hop.to)}
  shift(shelf.root.position)
  if(updraft)shift(updraft)
  shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)

@@ -51,19 +51,20 @@ function updateCamera(dt){
  if(!paused&&!pending)orbit+=((keys.KeyC&&!first?1:0)-orbit)*(1-exp(-5*dt))
  const wantsCircle=coast.mode==='circle'&&!first?coast.sign:0
  if(!paused&&!pending)lens.shoreAngle+=(wantsCircle-lens.shoreAngle)*(1-exp(-4.35*dt))
+ const noise=settled()?stride.offset:0
  const angle=yaw+az+(first?0:orbit*1.38+lens.shoreAngle*.91+coast.fold*.94)
  if(first){
-  cam.position.set(pos.x-.91*sin(yaw)*cos(tilt),max(1.32,pos.y+.5+.91*sin(tilt)),pos.z-.91*cos(yaw)*cos(tilt))
+  cam.position.set(pos.x-.91*sin(yaw)*cos(tilt),max(1.32,pos.y+.5+.91*sin(tilt)-noise*.75),pos.z-.91*cos(yaw)*cos(tilt))
   cam.rotation.set(max(-1.52,min(1.52,tilt+el)),angle,-bank*.12,'YXZ')
  }else{
   const radius=max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*coast.fold)
   const pitch=flying?tilt*(1-orbit)*cos(az)-Math.abs(lens.shoreAngle)*.216-coast.fold*.158:-.212
   const elevation=min(1.45,max(Math.asin(max(-.99,(1.38-pos.y)/radius)),.135-pitch-el))
   const back=radius*cos(elevation)
-  cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation),pos.z+cos(angle)*back)
+  cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation)-noise*.91,pos.z+cos(angle)*back)
   cam.position.y=viewClearance(cam.position.x,cam.position.z,back,cam.position.y,dt)
   if(coast.fold>.1)cam.position.y=max(cam.position.y,pos.y+coast.fold*.65)
-  cam.rotation.set(.135-Math.atan2(cam.position.y-pos.y,back),angle,-bank*.075,'YXZ')
+  cam.rotation.set(.135-Math.atan2(cam.position.y-pos.y+noise*.91,back),angle,-bank*.075,'YXZ')
  }
 }
 

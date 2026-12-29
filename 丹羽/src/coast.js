@@ -10,6 +10,7 @@ const groundMode=()=>['approach','rest','leave'].includes(coast.mode)
 const circleRadius=reef=>max(13,reefRadius(reef)+7.5)
 function localReef(){
  if(coast.reef)return coast.reef
+ if(shoalFloor(pos.x,pos.z)>1.21){const owner=shoalOwner(pos);if(owner)return owner}
  if(guide&&goal&&metersTo(pos,goal)<=approachOf(goal))return goal
  return nearestReef&&metersTo(pos,nearestReef)<=approachOf(nearestReef)?nearestReef:null
 }
@@ -28,6 +29,7 @@ function freeCoast(){
 }
 function assignCoast(mode,reef){
  if(shelf.mode){shelf.mode=false;speed=shelf.cruise||16}
+ if(settled()){yaw+=stride.facing;az=wrapAngle(az-stride.facing);fixFeet()}
  if(!boundToCoast())coast.cruise=speed
  coast.mode=mode;coast.reef=reef;coast.elapsed=0
  coast.entry.copy(pos)
@@ -36,7 +38,11 @@ function assignCoast(mode,reef){
  rollInput=0;rollVelocity=0;terrainLift=0
  if(!lens.held)homeLook()
 }
-function perchY(reef){return (reef.mesh?.scale.x||1)*reefHeight(reef.n)+.54}
+function perchY(reef){
+ const s=coast.site
+ if(s&&coast.mode==='approach')return max(.54,groundSurface(s.x,s.z)+.54)
+ return (reef.mesh?.scale.x||1)*reefHeight(reef.n)+.54
+}
 function landOrFly(selected=null){
  if(!flying||pending||paused)return
  if(settled()||coast.mode==='approach')return riseFromLand()
@@ -45,7 +51,8 @@ function landOrFly(selected=null){
  if(!reef&&requestApproach('rest'))return
  if(!reef)return showLine(isles.length?'靠近岛岸后再栖息　·　G 寻礁':'先投一石，给自己一处落脚的地方',2.6)
  assignCoast('approach',reef)
- coast.duration=min(3.85,max(1.08,.62+Math.hypot(metersTo(pos,reef),pos.y-perchY(reef))/21))
+ coast.site=choosePerch(reef)
+ coast.duration=min(3.85,max(1.08,.62+Math.hypot(metersTo(pos,coast.site),pos.y-perchY(reef))/21))
  approachProfile(coast)
  coast.startSpeed=speed
  cargo.held=false
@@ -110,7 +117,7 @@ function guidedFlight(dt){
   targetBank=-rate*.51
   c.cruise=speed
  }else if(c.mode==='approach'){
-  const dx=reef.x-c.entry.x,dz=reef.z-c.entry.z
+  const dx=c.site.x-c.entry.x,dz=c.site.z-c.entry.z
   const target=Math.hypot(dx,dz)>.6?Math.atan2(-dx,-dz):c.startYaw
   yaw=c.startYaw+wrapAngle(target-c.startYaw)*smooth(min(1,u*2.5))
   const floor=perchY(reef)
@@ -119,16 +126,16 @@ function guidedFlight(dt){
   tilt=c.startTilt*(1-ease)-.19*sin(PI*2*u)
   if(u>=1){
    c.mode='rest';c.elapsed=c.rested=0;speed=0
-   pos.set(reef.x,floor,reef.z)
+   pos.set(c.site.x,floor,c.site.z);fixFeet()
    tilt=0
    saveSea()
   }
  }else if(c.mode==='rest'){
-  pos.set(reef.x,perchY(reef),reef.z)
+  hopMove(dt)
   speed=0;tilt=0
-  c.rested+=dt
-  if(c.rested>=3&&c.rested-dt<3){
-   c.boost=hasPlace(reef,'pier')?5:3
+  if(!stride.hop)c.rested+=dt
+  if(!stride.hop&&c.rested>=3&&c.rested-dt<3){
+   c.boost=hasPlace(reef,'pier')||hasPlace(reef,'nest')?5:3
    restedAt(reef)
    saveSea()
   }
@@ -178,12 +185,12 @@ function coastHud(){
  const circle=c.mode==='circle'
  const f=settled()?'起飞':c.mode==='approach'?'取消':'栖息'
  const q=circle?'离开':'绕岛'
- const line=settled()?(c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'):c.mode==='approach'?'收翼':c.mode==='leave'?'展翅':circle?'环飞':''
+ const line=settled()?(stride.hop?'跃步':c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'):c.mode==='approach'?'收翼':c.mode==='leave'?'展翅':circle?'环飞':''
  const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
  label('landButton',f)
  label('orbitButton',q)
  label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
- const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()&&reef.n>=3?'　 E 营造':'')
+ const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 跳行'+(reef.n>=3?'　 E 营造':''):'')
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }

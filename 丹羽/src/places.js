@@ -6,7 +6,8 @@ const structures={
  plum:{name:'白梅',price:16,min:5,h:3.98,r:1.83,blurb:'老枝斜向海面，花瓣折成一小片一小片，落在灰蓝的石头上。'},
  mill:{name:'采石轮',price:30,min:8,h:5.11,r:1.92,single:true,blurb:'你在近岸时，风轮每转动九秒，便向本岛送来两石。栖息时也能运作。'},
  pier:{name:'听潮亭',price:32,min:12,h:4.96,r:2.08,single:true,blurb:'梁下悬灯，檐角朝海。栖息满三秒，蓄势从三投延长到五投。'},
- tower:{name:'引潮塔',price:56,min:24,h:9.12,r:2.1,single:true,blurb:'三重青瓦，一塔暖灯。本岛能从更远处接住石子，投石和补石范围增加十八米。'}
+ tower:{name:'引潮塔',price:56,min:24,h:9.12,r:2.1,single:true,blurb:'三重青瓦，一塔暖灯。本岛能从更远处接住石子，投石和补石范围增加十八米。'},
+ nest:{name:'枝巢',price:18,min:5,h:1.43,r:.94,single:true,blurb:'用枝条编成一个浅窝。栖息满三秒，下五投各多一石。'}
 }
 const placeIDs=Object.keys(structures)
 const placeNames=['北','东北','东','东南','南','西南','西','西北']
@@ -19,8 +20,10 @@ function readDecor(v){
   const n=v.reefs[+id][2],items=[]
   if(rows.length>decorLimit(n))throw Error('Too many places')
   for(const data of rows){
-   if(!Number.isInteger(data)||data<0||data>=placeIDs.length*64)throw Error('Unknown piece')
-   const key=placeIDs[Math.floor(data/64)],slot=data%8,turn=(data>>3)%8
+   const raw=Array.isArray(data)?data[0]:data
+   if(!Number.isInteger(raw)||raw<0||raw>=384&&raw<512||raw>=(placeIDs.length+2)*64)throw Error('Unknown piece')
+   const {key,slot,turn,anchor}=decodeLot(data)
+   if(anchor&&(anchor.length!==3||!anchor.every(Number.isFinite)||Math.hypot(anchor[0],anchor[1])>1||anchor[2]<.75||anchor[2]>1.2))throw Error('Anchor')
    const spec=structures[key]
    if(n<spec.min||items.some(v=>v.slot===slot||v.key===key&&spec.single))throw Error('Invalid placement')
    items.push({slot,key,turn})
@@ -29,10 +32,15 @@ function readDecor(v){
  }
  return safe
 }
-function decodeLot(data){return {slot:data%8,key:placeIDs[Math.floor(data/64)],turn:(data>>3)%8}}
+function decodeLot(data){
+ const num=Array.isArray(data)?data[0]:data
+ const row={slot:num%8,key:placeIDs[Math.floor(num/64)-(num>=512?2:0)],turn:(num>>3)%8}
+ if(Array.isArray(data))row.anchor=data.slice(1)
+ return row
+}
 function packPlaces(reefs){
  return Object.fromEntries(reefs.flatMap((reef,i)=>reef.decor?.length?
- [[i,reef.decor.map(d=>d.slot+8*d.turn+64*placeIDs.indexOf(d.key))]]:[]))
+ [[i,reef.decor.map(lotCode)]]:[]))
 }
 function plotCoords(reef,slot){
  const a=PI-slot*PI/4
@@ -110,7 +118,8 @@ function buildStructure(key){
   tier(y+.15*k,.25*k,.12*k,.18*k,brass)
   tier(y+.4*k,.38*k,.18*k,.011*k,brass)
  }
- if(key==='vane'){
+ if(key==='nest')weaveNest(root,pin,tier,wood)
+ else if(key==='vane'){
   tier(-.38,.76,.48,.26,stone)
   tier(.25,3.11,.065,.036,wood)
   tier(3.26,.19,.11,0,brass)
@@ -218,7 +227,7 @@ function makePlum(root,pin){
 function planLots(reef){
  reef.lots=(reef.decor||[]).map(item=>{
   const spec=structures[item.key]
-  const p=plotCoords(reef,item.slot)
+  const p=lotAt(reef,item.slot,item)
   return {...p,...item,h:p.y+spec.h*p.scale,r:spec.r*p.scale}
  })
 }

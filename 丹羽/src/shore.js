@@ -61,7 +61,7 @@ function reefMesh(reef,display=false){
  shapeCoast(reef)
  const {n,x,z}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
  const points=[],colors=[]
- reef.obstacles=[]
+ reef.obstacles=[];reef.boulders=[]
  planLots(reef)
  function face(color,a,b,c){
   const rgb=new T.Color(color)
@@ -116,6 +116,7 @@ function reefMesh(reef,display=false){
    edge.push([u+sin(theta)*scale,-1.44,v+cos(theta)*scale])
    top.push([u+sin(theta)*scale*.6,y*(.66+.3*rnd()),v+cos(theta)*scale*.57])
   }
+  reef.boulders.push({x:u,z:v,h:y,r:q})
   shell(edge,top,shale)
   for(let k=0;k<6;k++)face(k%3?0x7e928f:0x93a4a8,top[k],top[(k+1)%6],[u,y,v])
  }
