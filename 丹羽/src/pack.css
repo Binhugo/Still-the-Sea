@@ -1,3 +1,32 @@
+@media(pointer:coarse){
+ .flying #touch{gap:8px}
+ .flying #touch button{padding:0;font-size:14px;width:clamp(43px,15.5vw,55px);height:clamp(43px,15.5vw,55px)}
+ #currentCharge{max-width:130px}
+}
+@media(pointer:coarse) and (max-width:670px){
+ .flying #touch{bottom:12%;max-width:95vw}
+ .flying #currentCharge{bottom:22%;left:auto;right:var(--pad)}
+ .flying #closeToLand{bottom:auto;top:18.5%}
+ .flying:has(#encounter:not([hidden])) #closeToLand{left:auto;right:var(--pad);transform:none;top:24%}
+ #state #shells{bottom:103%}
+}
+@media(pointer:coarse) and (max-height:475px) and (min-width:550px){
+ .flying #touch{bottom:4%}
+ .flying #currentCharge{bottom:7%;left:var(--pad);right:auto}
+ body.flying:not(.locked) #line{top:18%}
+ .flying #closeToLand{top:24%}
+}
+@media(min-width:671px) and (max-width:940px) and (pointer:fine){
+ .flying #closeToLand{bottom:15%}
+ .flying #currentCharge{bottom:16%}
+}
+.flying:not(.locked) #line{top:14%}
+#stoneHUD{position:relative}
+#stoneHUD.skip{color:#ffe6ae}
+#stoneHUD.skip #gem{fill:#f2b95c7a}
+#stonePower{position:absolute;height:2px;border-radius:1px;background:#f0d097;bottom:-4px;left:0;right:0;transform-origin:left;box-shadow:0 1px 4px #203f56}
+#state #joined{font-variant-numeric:tabular-nums}
+@media(min-width:740px) and (max-width:1180px){#state #joined{display:none}#state #shells{margin-left:11px}}
 /* The inventory is readable from the title, in flight or on land. */
 :root{--gold:#eed4a1;--muted:#b0c7ce;--glass:#0c2434}
 #shells{position:relative;display:flex;gap:8px;align-items:center;margin-left:26px;margin-right:auto}

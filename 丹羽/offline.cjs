@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 const folder='测试记录/离线解压'
 const url=require('url').pathToFileURL(require('path').resolve(folder,'海未平.html')).href
 ;(async()=>{
- const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ const b=await chromium.launch({channel:process.argv[2]||'chrome',args:['--enable-unsafe-swiftshader']})
  try{
   const errors=[]
   const p=await b.newPage({viewport:{width:783,height:561},offline:true})

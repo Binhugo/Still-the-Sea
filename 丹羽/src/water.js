@@ -142,7 +142,9 @@ function tossFrom(origin,amount,preferred=null,source='player',offset=0){
  o.position.copy(origin)
  const v=V()
  const {seconds,reef}=shotPlan(o.position,v,preferred,offset)
- falls.push({o,v,left:seconds,reef,amount,source})
+ const skips=source==='player'&&!reef&&skimCharge===1&&skimming()?2:0
+ if(skips)skimCharge=0
+ falls.push({o,v,left:seconds,reef,amount,source,skips})
 }
 function releaseStone(amount=1){
  const point=pebble.getWorldPosition(V())
@@ -150,17 +152,28 @@ function releaseStone(amount=1){
 }
 function advanceStones(dt){
  for(let i=falls.length-1;i>=0;i--){
-  const {o,v,left,reef,amount,source}=falls[i]
-  const p=o.position,step=min(left,dt)
-  p.addScaledVector(v,step)
-  p.y-=7*step*step
-  v.y-=14*step
-  o.rotation.x+=step*6
-  falls[i].left-=step
-  if(left<=dt){
-   impact(p,reef,amount,source)
+  const f=falls[i],{o,v,reef,source}=f
+  const p=o.position
+  let remaining=dt
+  while(remaining>0){
+   const step=min(f.left,remaining)
+   p.addScaledVector(v,step)
+   p.y-=7*step*step
+   v.y-=14*step
+   o.rotation.x+=step*6
+   f.left-=step
+   remaining-=step
+   if(f.left>1e-10)break
+   if(f.skips>0&&!reef&&!findReef(p)){
+    bounceAt(f,t-remaining)
+    f.skipped=(f.skipped||0)+1
+    continue
+   }
+   const land=impact(p,reef,f.amount,source)
    scene.remove(o);o.geometry.dispose();o.material.dispose()
    falls.splice(i,1)
+   finishThrow(f,land)
+   break
   }
  }
  waterEffects(dt)

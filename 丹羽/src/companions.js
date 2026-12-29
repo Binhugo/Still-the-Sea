@@ -52,7 +52,7 @@ function animateCompanion(dt){
  if(!wingmates[kind])refreshFriend()
  const {bird,leftRight}=wingmates[kind],swift=kind==='swift'
  const returning=exp(-max(0,t-follow.lastDrop)*1.88)
- const roost=settled()&&coast.reef.n>=3
+ const roost=settled()
  const side=swift?-1:1
  const circle=coast.mode==='circle'
  const x=side*(4.55+sin(t*.73)*.5)*(circle?.82:1)
@@ -60,11 +60,9 @@ function animateCompanion(dt){
  const air=1.36+.58*sin(t*1.83)-returning*1.5
  const target=follow.anchor.set(pos.x+x*cos(yaw)-ahead*sin(yaw),pos.y+air,pos.z-x*sin(yaw)-ahead*cos(yaw))
  if(roost){
-  const angle=t*.71
-  const d=min(4.8,reefSize(coast.reef.n)*.65)
+  const angle=t*.438
+  const d=max(9.4,min(16,reefSize(coast.reef.n)*.82))
   target.set(pos.x+d*sin(angle),pos.y+1.65+.28*sin(2*angle),pos.z+d*cos(angle))
- }else if(settled()){
-  target.y+=.85
  }
  target.y=max(target.y,clearance(target.x,target.z)+.86)
  const coords=flock.position
@@ -73,7 +71,7 @@ function animateCompanion(dt){
  }
  follow.move.subVectors(target,coords)
  coords.lerp(target,1-exp(-dt*(roost?4.5:7.7)))
- let bearing=roost?t*.71-PI/2:yaw
+ let bearing=roost?t*.438-PI/2:yaw
  if(!roost&&follow.move.lengthSq()>.25)bearing+=wrapAngle(Math.atan2(-follow.move.x,-follow.move.z)-yaw)*.3
  follow.heading+=wrapAngle(bearing-follow.heading)*(1-exp(-dt*7))
  const roll=roost?.28:clamp(wrapAngle(bearing-follow.heading)*1.28)-bank*.34
@@ -85,6 +83,8 @@ function animateCompanion(dt){
   hand.rotation.z=side*(-.24+.41*power*sin(follow.phase-1.04))
  }
  bird.scale.setScalar(swift?.57:.81)
+ // Let the camera pass behind a circling companion, even at max zoom.
+ if(roost&&cam.position.distanceToSquared(coords)<5.76)flock.visible=false
 }
 function assistPlayer(reef){
  const kind=journal.friend

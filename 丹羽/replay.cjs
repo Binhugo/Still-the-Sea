@@ -5,8 +5,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const output=path.resolve('实机画面')
 fs.mkdirSync(output,{recursive:true})
 fs.mkdirSync('测试记录',{recursive:true})
-const width=1024,height=576,fps=30,seconds=10
-const file=path.join(output,'丹羽-环视与回正.mp4')
+const showcase=process.argv.includes('--sea')
+const width=showcase?1280:1024,height=showcase?720:576,fps=30,seconds=showcase?22:10
+const file=path.join(output,showcase?'海未平-飞行与归栖.mp4':'丹羽-环视与回正.mp4')
 const frames=[],keys=[]
 let desc
 const cat=(...a)=>Buffer.concat(a)
@@ -46,7 +47,7 @@ function save(){
    frames.push(Buffer.from(data,'base64'))
    if(frames.length%60===0)console.log(frames.length)
   })
-  const result=await p.evaluate(async({fps,seconds,width,height})=>{
+  const result=await p.evaluate(async({fps,seconds,width,height,showcase})=>{
    const encode=bytes=>{
     const data=new Uint8Array(bytes)
     let s=''
@@ -60,8 +61,83 @@ function save(){
     const data=meta.decoderConfig?.description
     sent=sent.then(()=>window.sendChunk(encode(buffer),data?encode(data):null,chunk.type==='key',chunk.timestamp))
    },error:e=>{fault=e}})
-   writer.configure({codec:'avc1.42001f',width,height,framerate:fps,bitrate:6700000,latencyMode:'realtime',avc:{format:'avc'}})
+   writer.configure({codec:'avc1.42001f',width,height,framerate:fps,bitrate:showcase?9700000:6700000,latencyMode:'realtime',avc:{format:'avc'}})
    manual=true;play();setQuality('detail');document.body.classList.add('hide')
+   if(showcase){
+   // Four cuts from the live simulation. A prepared island is introduced
+   // halfway through to show what can be built during a longer voyage.
+   Math.random=seeded(701)
+   quietFor=999
+   speed=14.4;pos.y=7.35;t=22.7;yaw=-.03
+   const progress=v=>smooth(Math.max(0,Math.min(1,v)))
+   let firstShore=0,lightSeen=false,home=null
+   startEncounter('whale')
+   const side=encounter.side
+   for(let i=0;i<seconds*fps;i++){
+    const s=i/fps
+    if(s<5.75){
+     const u=progress((s-.66)/5.58)
+     az=-side*(.03+.88*u)
+     el=-.038-.084*u
+     zoom=.95+.39*u
+     if(encounter?.rewarded)lightSeen=true
+    }
+    if(i===Math.ceil(5.75*fps)){
+     retireEvent();quietFor=999;changeSky(0,true)
+     speed=27.5;pos.set(720,2.24,250);yaw=-.305;tilt=0
+     resetLook();az=-.414;el=-.128;lens.distance=zoom=1.08
+     for(const w of wake)w.w=0
+    }
+    if(s>=5.75&&s<10.5){
+     const u=progress((s-5.75)/4.75)
+     if(i===Math.round(6.72*fps)){drop();landOrFly()}
+     az=-.414+.57*u
+     el=-.095-.236*u;zoom=1.08+.45*u
+     if(isles.length)firstShore=isles[0].n
+    }
+    if(i===10.5*fps){
+     freeCoast();coast.fold=0;coast.boost=0
+     speed=16;pos.set(0,11.6,38);yaw=tilt=0
+     resetLook();az=.22;el=-.19;zoom=lens.distance=1.7
+     for(const w of wake)w.w=0
+     home=impact(V(0,0,0),null,68)
+     home.decor=['vane','tower','mill','plum','pier','lamp','plum','lamp'].map((key,slot)=>({slot,turn:0,key}))
+     rebuildLand(home,68);arrangeReefs(.01)
+     coast.rested=0
+     journal.bonds.gull=true;chooseFriend('gull')
+     storeStones(1);journal.charges=1;circleIsland()
+     coast.elapsed=coast.duration+1
+     coast.radius=circleRadius(home)
+     coast.bearing=.72;coast.sign=1;coast.targetHeight=11.6
+     yaw=coast.bearing-PI*.5
+     lens.shoreAngle=1
+     changeSky(2,true)
+    }
+    if(s>=10.5&&s<16){
+     const q=progress((s-10.5)/5.3)
+     zoom=1.7-.25*q;az=.22+.26*q;el=-.184+.038*q
+     if(i===12*fps)useTide()
+     if(i===13*fps)keys.Space=true
+    }
+    if(i===16*fps){
+     keys.Space=false;landOrFly()
+     changeSky(0)
+    }
+    if(s>=16){
+     const u=progress((s-16)/5.66)
+     zoom=1.45-.4*u
+     el=-.154+.13*u
+     az=.48+.82*u
+    }
+    frame(last+1000/fps)
+    const vf=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)})
+    writer.encode(vf,{keyFrame:i%60===0||i===Math.ceil(5.75*fps)||s===10.5});vf.close()
+    if(writer.encodeQueueSize>4||i%12===11){await writer.flush();await sent}
+    if(fault)throw fault
+   }
+   await writer.flush();await sent;writer.close()
+   return {firstShore,lightSeen,home:home.n,settled:settled(),tall:home.decor.length}
+   }
    t=9.7;speed=19;pos.y=5.5;yaw=.035;changeSky(0,true)
    const angle=yaw,x=pos.x,z=pos.z
    const ease=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)}
@@ -88,9 +164,10 @@ function save(){
    }
    await writer.flush();await sent;writer.close()
    return {drift:yaw-angle,meters:Math.hypot(pos.x-x,pos.z-z),az,el,count}
-  },{fps,width,height,seconds})
+  },{fps,width,height,seconds,showcase})
   console.log(result)
-  assert.equal(result.drift,0);assert.equal(result.az,0);assert.equal(result.el,0)
+  if(showcase)assert(result.lightSeen&&result.firstShore===3&&result.home>=78&&result.settled&&result.tall===8)
+  else {assert.equal(result.drift,0);assert.equal(result.az,0);assert.equal(result.el,0)}
   assert.deepEqual(errors,[]);assert(desc);assert.equal(frames.length,fps*seconds)
   save()
   const test=await browser.newPage({viewport:{width,height}})
@@ -100,6 +177,13 @@ function save(){
   assert.deepEqual(info,[seconds,width,height])
   await test.waitForFunction(()=>!document.querySelector('video').seeking)
   await test.screenshot({path:path.join('测试记录','回放检查.jpg'),quality:96})
+  if(showcase){
+   for(const n of [3.7,7.8,10.3,13.4,16.1,20.7]){
+    await test.evaluate(n=>{document.querySelector('video').currentTime=n},n)
+    await test.waitForFunction(()=>!document.querySelector('video').seeking)
+    await test.screenshot({path:path.join('测试记录','剪影-'+n+'.jpg'),quality:93})
+   }
+  }
   console.log('playback checked',info)
  }finally{await browser.close()}
 })()

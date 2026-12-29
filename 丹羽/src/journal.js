@@ -19,7 +19,7 @@ function cleanBook(data,legacy=0){
   dress:cleanWardrobe(data?.dress),
   shells:data?natural(data.shells):min(90,legacy?legacy+6:0),
   throws:data?natural(data.throws):legacy,
-  deliveries:natural(data?.deliveries),mills:natural(data?.mills),assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
+  skips:natural(data?.skips),deliveries:natural(data?.deliveries),mills:natural(data?.mills),assists:natural(data?.assists),rests:natural(data?.rests),hits:natural(data?.hits),
   best:natural(data?.best),gullBeat:natural(data?.gullBeat,2),swiftBeat:natural(data?.swiftBeat,1),
   tool:null,friend:null,levels:{},bonds:{},eventsOn:data?.eventsOn!==false,
   charges:natural(data?.charges,6),
@@ -132,7 +132,7 @@ function journalHud(){
  if(t>=shellUntil)$('shellDelta').classList.remove('show')
  $('shells').hidden=!journal.throws&&!journal.shells
  const name=journal.tool?toolshed[journal.tool].name:''
- const friend=journal.friend?friends[journal.friend].name:''
+ const friend=journal.friend?friends[journal.friend].name+' '+(journal.friend==='gull'?journal.gullBeat+'/3':journal.swiftBeat+'/2'):''
  const text=[name,friend].filter(Boolean).join(' · ')
  if($('joined').textContent!==text)$('joined').textContent=text
 }

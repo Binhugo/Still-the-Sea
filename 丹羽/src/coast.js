@@ -34,11 +34,12 @@ function assignCoast(mode,reef){
  if(!lens.held)homeLook()
 }
 function perchY(reef){return (reef.mesh?.scale.x||1)*reefHeight(reef.n)+.54}
-function landOrFly(){
+function landOrFly(selected=null){
  if(!flying||pending||paused)return
  if(settled()||coast.mode==='approach')return riseFromLand()
  if(coast.mode==='leave')return
- const reef=localReef()
+ const reef=selected||localReef()
+ if(!reef&&requestApproach('rest'))return
  if(!reef)return showLine(isles.length?'靠近岛岸后再栖息　·　G 寻礁':'先投一石，给自己一处落脚的地方',2.6)
  assignCoast('approach',reef)
  coast.duration=min(3.85,max(1.08,.62+Math.hypot(metersTo(pos,reef),pos.y-perchY(reef))/21))
@@ -57,11 +58,12 @@ function riseFromLand(){
  coast.rested=0
  keys.Space=false;cargo.held=false
 }
-function circleIsland(){
+function circleIsland(selected=null){
  if(!flying||pending||paused)return
  if(coast.mode==='circle'){freeCoast();showLine('离开环飞',1.4);return}
  if(groundMode()&&!settled())return
- const reef=localReef()
+ const reef=selected||localReef()
+ if(!reef&&requestApproach('circle'))return
  if(!reef)return showLine('靠近岛岸后可环飞',2.2)
  const start=settled()
  assignCoast('circle',reef)
@@ -146,16 +148,23 @@ function updatePerch(dt){
  if(coast.fold<.0005&&target===0)coast.fold=0
 }
 function refill(dt){
+ chargeSkim(dt)
  resupply(dt,shorelineSupply(),pos.y<2.85)
  if((keys.Space||cargo.held)&&pebble.visible&&t>=cargo.cooldown&&!groundMode())drop()
 }
 function coastHud(){
  const reef=localReef(),active=!!reef
+ const preparing=!active&&falls.some(v=>v.source==='player')
  const c=coast
  const free=c.mode==='free'
+ $('touchSpeed').hidden=$('drop').hidden=groundMode()
  $('closeToLand').hidden=!active
- $('landButton').hidden=!active||c.mode==='leave'
- $('orbitButton').hidden=!active||groundMode()&&!settled()
+ $('landButton').hidden=(!active&&!preparing)||c.mode==='leave'
+ $('orbitButton').hidden=(!active&&!preparing)||groundMode()&&!settled()
+ if(preparing){
+  $('landButton').textContent='栖息'
+  $('orbitButton').textContent='绕岛'
+ }
  document.body.classList.toggle('resting',settled())
  if(!active)return
  const circle=c.mode==='circle'
@@ -170,8 +179,8 @@ function coastHud(){
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }
-$('landButton').onclick=landOrFly
-$('orbitButton').onclick=circleIsland
+$('landButton').onclick=()=>landOrFly()
+$('orbitButton').onclick=()=>circleIsland()
 
 function restPose(){
  const q=coast.fold

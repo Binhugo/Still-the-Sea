@@ -126,6 +126,11 @@ function releasePointer(e){
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=releasePointer
 
+$('touchSpeed').onclick=()=>{
+ if(!flying||paused||pending||groundMode())return
+ speed=speed<15?16:speed<24?26:speed<33?36:9
+ showLine('飞行速度　'+speed+' m/s',1.4)
+}
 $('peek').onpointerdown=e=>{
  e.preventDefault()
  $('peek').setPointerCapture(e.pointerId)

@@ -36,10 +36,19 @@ function loadSea(){
   return readVoyage(lastWritten)
  }catch{return null}
 }
+function saveIslands(){
+ // When saving between the five impacts of a paid scatter, include the
+ // outstanding stones exactly once. Their destination was fixed at launch.
+ const pending=new Map()
+ for(const f of falls){
+  if(f.source==='tide'&&f.reef&&f.left>1e-10)pending.set(f.reef,(pending.get(f.reef)||0)+f.amount)
+ }
+ return isles.map(i=>[i.x,i.z,i.n+(pending.get(i)||0),i.seed])
+}
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:2,links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:isles.map(i=>[i.x,i.z,i.n,i.seed]),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:2,links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -85,7 +94,7 @@ function showLine(text,duration=3.4){
 let lineEnd=0
 function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
  earnImpact(reef,was,amount,source)
- if(count===1)showLine(isTouch()?'第一处礁石　·　靠近后轻触「栖息」':'第一处礁石　·　F 栖息　 Q 绕岛　 G 寻回',5)
+ if(journal.throws===1&&source==='player')showLine(isTouch()?'第一处礁石　·　靠近后轻触「栖息」':'第一处礁石　·　F 栖息　 Q 绕岛　 G 寻回',5)
  else if(was<3&&reef.n>=3)showLine('积石成滩　·　择一处栖息',3.2)
  else if(was<5&&reef.n>=5)showLine('海上，第一抹青',4)
  else if(was<8&&reef.n>=8)showLine('松立潮间',4)
@@ -155,9 +164,9 @@ function hud(){
   const node=$(id)
   if(node.textContent!==value)node.textContent=value
  }
- const carried=capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
+ const carried=supplyMeter()?'可打水漂':capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
  label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
- label('total','已投 '+count+' 石')
+ label('total','已筑 '+count+' 石')
  label('height',String(Math.round(pos.y)))
  label('velocity',String(Math.round(coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
