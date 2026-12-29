@@ -1150,8 +1150,12 @@ function drop(){
   if(journal.friend==='swift')storeStones(carryCount()+1)
   cargo.delivery=false
  }
- if(carryCount()===0)low=0
- nod=1;cargo.cooldown=t+(level('basket')?.205:.26)
+ // On held input, keep fractional refill progress and carry forward only
+ // the timing error of the last frame. A pause must never bank throws.
+ const held=keys.Space||cargo.held
+ if(!held&&carryCount()===0)low=0
+ const due=held&&cargo.cooldown>0&&t-cargo.cooldown<.08?cargo.cooldown:t
+ nod=1;cargo.cooldown=due+(level('basket')?.205:.26)
  const extra=coast.boost>0?1:0
  coast.boost-=extra
  releaseStone(throwPower()+extra+tideShot())

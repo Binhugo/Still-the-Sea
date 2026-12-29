@@ -53,6 +53,7 @@
 
 ### 版本
 
+- [v1.8.1](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.8.1)　持续投石保留每帧剩余的补石时间，减少不同帧率造成的连投差异。
 - [v1.8.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.8.0)　掠海打水漂、投石时预先选择栖息或环飞、触屏调速与演示回放。
 - [v1.7.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.7.0)　航记、六枚印记与可解锁的初明。
 - [v1.6.0](https://github.com/Binhugo/Still-the-Sea/tree/versions/v1.6.0)　海图题名、岛间传灯与航线纪录。
