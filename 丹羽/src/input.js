@@ -50,7 +50,11 @@ function lock(){
 }
 document.addEventListener('pointerlockchange',()=>{
  let was=locked;locked=document.pointerLockElement===canvas;document.body.classList.toggle("locked",locked)
- if(locked){pending=false;if(paused||manual)document.exitPointerLock()}
+ if(locked){
+  pending=false
+  if(paused||manual)document.exitPointerLock()
+  else restoreFlightAudio()
+ }
  if(was&&!locked&&!paused&&!manual)pause()
 })
 document.addEventListener('pointerlockerror',e=>{if(!usesPromise)lockFailed(e)})
@@ -85,7 +89,19 @@ document.addEventListener('mousemove',e=>{
  }else lastPointer=null
 })
 onblur=()=>{hush();stopInput();if(flying&&!paused&&!pending)pause()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&flying&&!paused)pause()})
+// A focus change during pointer-lock acquisition silences playback but
+// does not pause flight. Resume only once the foreground flight is active.
+function restoreFlightAudio(){
+ if(!flying||paused||pending||document.hidden||!document.hasFocus())return
+ if(!score.failed)startMusic()
+ wakeAir()
+}
+window.addEventListener('focus',restoreFlightAudio)
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)return
+ if(flying&&!paused)pause()
+ else hush()
+})
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('mousedown',e=>{
  if(!$('veil').hidden)return

@@ -78,6 +78,7 @@ $('drop').onpointerup=$('drop').onpointercancel=$('drop').onlostpointercapture=(
 $('drop').onclick=e=>{if(e.detail===0)settled()?jumpFromGround():drop()}
 $('guideBtn').onclick=()=>toggleGuide()
 onkeydown=e=>{
+ if(e.target===$('music')&&(!flying||paused)&&(e.code==='Enter'||e.code==='Space'))return
  if(!$('veil').hidden){
   if(e.code==='KeyE'&&!$('pack').hidden&&!e.repeat){e.preventDefault();exitPack();return}
   if(e.code==='Escape'||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}

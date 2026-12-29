@@ -22,7 +22,13 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   const measured=await p.evaluate(async()=>{
    const {source,gain}=score.node,b=source.buffer,a=b.getChannelData(0)
    const peak=a.reduce((v,x)=>max(v,Math.abs(x)),0)
-   const seam=Math.abs(a[0]-a[a.length-1])
+   const seam=Math.max(...[0,1].map(ch=>{
+    const side=b.getChannelData(ch)
+    return Math.abs(side[0]-side[side.length-1])
+   }))
+   // A detectable signal alone used to pass an almost inaudible intro.
+   const intro=a.subarray(0,b.sampleRate)
+   const firstSecond=Math.sqrt(intro.reduce((sum,x)=>sum+x*x,0)/intro.length)*score.volume
    const probe=audioEngine.createAnalyser()
    gain.connect(probe)
    const values=new Float32Array(probe.fftSize)
@@ -33,10 +39,11 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
     rms=max(rms,Math.sqrt(values.reduce((v,x)=>v+x*x,0)/values.length))
    }
    gain.disconnect(probe)
-   return {duration:b.duration,stereo:b.numberOfChannels===2,peak,seam,rms}
+   return {duration:b.duration,stereo:b.numberOfChannels===2,peak,seam,rms,firstSecond}
   })
   console.log(measured)
-  assert(measured.stereo&&Math.abs(measured.duration-78)<.05&&measured.peak<.96&&measured.seam<.015&&measured.rms>.0003)
+  assert(measured.stereo&&Math.abs(measured.duration-78)<.05&&measured.peak<.96&&measured.seam<.015)
+  assert(measured.firstSecond>.06&&measured.rms>.04,'intro or output too quiet')
   await press('n')
   assert(await p.evaluate(()=>liveSound&&acoustics.ctx===audioEngine&&!!score.node))
   await press('u')
@@ -57,16 +64,47 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   await p.reload()
   assert(await initial())
   await p.click('#music')
+  await playing()
+  assert(await p.isVisible('#mix')&&await p.evaluate(()=>!flying))
+  await p.locator('#musicVolume').press('ArrowLeft')
+  assert(await p.evaluate(()=>score.volume===.85&&!flying&&$('mixLevel').textContent==='85%'))
+  await p.evaluate(()=>window.previewSource=score.node.source)
+  await p.click('#start')
+  await wait(()=>locked&&!paused)
+  assert(await p.evaluate(()=>score.node.source===window.previewSource&&$('center').hidden))
+  await press('p');await wait(()=>paused&&!locked&&!score.node)
+  await p.click('#music');await playing()
+  assert(await p.evaluate(()=>paused&&!$('mix').hidden))
+  await p.click('#music')
   await p.click('#start')
   await wait(()=>flying&&!paused&&!pending)
-  assert(await p.evaluate(()=>!audioEngine&&!score.node&&!score.enabled))
+  assert(await p.evaluate(()=>!score.node&&!score.enabled))
   await press('u');await press('u')
   await p.evaluate(()=>score.buffer)
   assert(await p.evaluate(()=>!score.node&&!score.enabled))
   await press('u');await playing()
+  await p.evaluate(()=>{
+   pending=true
+   window.dispatchEvent(new Event('blur'))
+   pending=false
+   window.dispatchEvent(new Event('focus'))
+  })
+  await playing()
   await p.evaluate(()=>window.dispatchEvent(new Event('blur')))
   await wait(()=>paused&&!score.node)
+  await p.reload()
+  await p.evaluate(()=>{
+   const resume=AudioContext.prototype.resume
+   AudioContext.prototype.resume=function(){
+    AudioContext.prototype.resume=resume
+    return Promise.reject(new Error('blocked for test'))
+   }
+  })
+  await p.click('#music')
+  await wait(()=>score.failed&&!$('musicError').hidden)
+  await p.click('#music');await playing()
+  assert(await p.isHidden('#musicError'))
   assert.deepEqual(errors,[])
-  console.log('Offline music starts on first play, loops, mutes independently, resumes and resets on reload')
+  console.log('Offline intro, preview, volume, loop, mute, resume, focus recovery and retry OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -21,7 +21,7 @@
   <b id="skyModeText">流转</b><small id="skyPeriod"></small>
   <svg class="skyCaret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg><kbd>J</kbd>
  </button>
- <button id="music" aria-label="音乐" title="关闭音乐 (U)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 17V6l12-3v11M8 10l12-3"/><ellipse cx="5.3" cy="18" rx="2.7" ry="2.1"/><ellipse cx="17.3" cy="15" rx="2.7" ry="2.1"/><path class="quiet" d="M3 3l18 18"/></svg></button>
+ <button id="music" aria-label="试听《潮痕》 (U)" title="试听《潮痕》 (U)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 17V6l12-3v11M8 10l12-3"/><ellipse cx="5.3" cy="18" rx="2.7" ry="2.1"/><ellipse cx="17.3" cy="15" rx="2.7" ry="2.1"/><path class="quiet" d="M3 3l18 18"/></svg><span id="musicText">试听</span></button>
  <button id="sound" aria-label="环境声" title="开启环境声 (N)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 14q2.5-3 5 0t5 0 5 0 5 0M2 19q2.5-3 5 0t5 0 5 0 5 0"/><path class="quiet" d="m9 3 6 6m-6 0 6-6"/><path class="playing" d="M3 5h11a2.5 2.5 0 1 0-2.5-2.5M5 9h14q2 0 2-2"/></svg></button>
  <button id="view"><span>第一视角</span></button>
  <button id="guideBtn" hidden>寻礁</button>
@@ -57,6 +57,8 @@
 <div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
 <div id="touch"><button id="touchBank" aria-label="切换定点筑堤">筑堤</button><button id="touchSail" aria-label="按住滑翔">滑翔</button><button id="touchSpeed" aria-label="切换速度">调速</button><button id="landButton" hidden>栖息</button><button id="orbitButton" hidden>绕岛</button><button id="drop">投石</button><button id="peek">环视</button></div>
 <div id="center">
+ <label id="mix" hidden>潮痕<input id="musicVolume" aria-label="音乐音量" type="range" min="5" max="100" step="5" value="90"><output id="mixLevel" for="musicVolume">90%</output></label>
+ <div id="musicError" role="status" hidden>音乐未能播放，点音符重试</div>
  <div id="actions"><button id="start">展翅</button><button id="fallback" hidden>自由飞行</button></div>
  <div id="msg"></div>
 </div>
