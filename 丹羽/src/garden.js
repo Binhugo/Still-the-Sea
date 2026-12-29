@@ -12,6 +12,11 @@ function lotAt(reef,slot,holder){
 function blocksWalker(land,site,key){
  const dx=land.x+site.x,dz=land.z+site.z
  const hit=p=>(p.x-dx)**2+(p.z-dz)**2<(structures[key].r*site.scale+turnRoom+.03)**2
+ if(stride.jump){
+  const {from,to}=stride.jump,u=to.x-from.x,v=to.z-from.z
+  const f=max(0,min(1,((dx-from.x)*u+(dz-from.z)*v)/max(.001,u*u+v*v)))
+  if(hit({x:from.x+f*u,z:from.z+f*v}))return true
+ }
  return hit(pos)||!!(stride.step&&hit(stride.step.to))
 }
 function canPlace(land,slot,key,anchor){

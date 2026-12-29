@@ -68,16 +68,24 @@ start.onclick=()=>{manual=false;play()}
 $('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{
  if(e.button!==0)return
  e.preventDefault()
+ if(settled()){jumpFromGround();return}
  $('drop').setPointerCapture(e.pointerId)
  cargo.held=true;drop()
 }
 $('drop').onpointerup=$('drop').onpointercancel=$('drop').onlostpointercapture=()=>{cargo.held=false}
-$('drop').onclick=e=>{if(e.detail===0)drop()}
+$('drop').onclick=e=>{if(e.detail===0)settled()?jumpFromGround():drop()}
 $('guideBtn').onclick=()=>toggleGuide()
 onkeydown=e=>{
  if(!$('veil').hidden){
   if(e.code==='KeyE'&&!$('pack').hidden&&!e.repeat){e.preventDefault();exitPack();return}
   if(e.code==='Escape'||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
+  return
+ }
+ // Consume a ground press once; OS key repeat must not turn a held
+ // jump into a stone throw if the player takes off before keyup.
+ if(e.code==='Space'&&(e.repeat||groundMode())){
+  e.preventDefault()
+  if(!e.repeat)jumpFromGround()
   return
  }
  keys[e.code]=true

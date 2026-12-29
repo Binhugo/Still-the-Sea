@@ -7,7 +7,7 @@ fs.mkdirSync(output,{recursive:true})
 fs.mkdirSync('测试记录',{recursive:true})
 const shore=process.argv.includes('--shore'),showcase=shore||process.argv.includes('--sea')
 const width=showcase?1280:1024,height=showcase?720:576,fps=30,seconds=shore?16:showcase?22:10
-const file=path.join(output,shore?'海未平-越塔与步行.mp4':showcase?'海未平-飞行与归栖.mp4':'丹羽-环视与回正.mp4')
+const file=path.join(output,shore?'海未平-步行与跳跃.mp4':showcase?'海未平-飞行与归栖.mp4':'丹羽-环视与回正.mp4')
 const frames=[],keys=[]
 let desc
 const cat=(...a)=>Buffer.concat(a)
@@ -67,7 +67,7 @@ function save(){
     if(![...pos.toArray(),...cam.position.toArray(),...cam.quaternion.toArray()].every(Number.isFinite))throw Error('Invalid replay pose at '+t)
    }
    if(shore){
-   // One continuous climb, alight, walk and launch from the live simulation.
+   // One continuous climb, alight, walk, jump and launch from the live simulation.
    Math.random=seeded(4385)
    journal.eventsOn=false
    changeSky(4,true);almanac=339
@@ -78,12 +78,15 @@ function save(){
    yaw=tilt=0;speed=18;t=15.6;pos.set(0,1.85,72)
    az=-.43;el=-.119;zoom=lens.distance=1.34
    const originalYaw=yaw
-   let top=0,touch=false,perch,steps=0,walked=0,drift=0
+   let top=0,touch=false,perch,steps=0,walked=0,drift=0,jumpHeight=0
    const sceneFrame=i=>{
     const seconds=i/fps
     if(i===fps*4)landOrFly()
     if(i===fps*7)keys.KeyD=true
-    if(i===fps*9.5)keys.KeyD=false
+    if(i===fps*8)jumpFromGround()
+    if(i===fps*9)keys.ShiftLeft=true
+    if(i===fps*9.5)keys.ShiftLeft=keys.KeyD=false
+    if(stride.jump)jumpHeight=max(jumpHeight,pos.y-groundSurface(pos.x,pos.z)-.54)
     if(i===fps*12){walked=metersTo(perch,pos);steps=stride.count;landOrFly()}
     if(seconds<4){
      az=-.43-.43*ease01((seconds-.3)/3.55)
@@ -115,7 +118,7 @@ function save(){
     if(fault)throw fault
    }
    await writer.flush();await sent;writer.close()
-   return {touch,top,steps,walked,drift,departed:coast.mode==='free'}
+   return {touch,top,steps,walked,jumpHeight,drift,departed:coast.mode==='free'}
    }
    if(showcase){
    // Four cuts from the live simulation. A prepared island is introduced
@@ -225,7 +228,7 @@ function save(){
    return {drift:yaw-angle,meters:Math.hypot(pos.x-x,pos.z-z),az,el,count}
   },{fps,width,height,seconds,showcase,shore})
   console.log(result)
-  if(shore)assert(result.touch&&result.top>13&&result.drift<.001&&result.steps===14&&result.walked>5&&result.departed)
+  if(shore)assert(result.touch&&result.top>13&&result.drift<.001&&result.steps>=15&&result.walked>9&&result.jumpHeight>1&&result.departed)
   else if(showcase)assert(result.lightSeen&&result.firstShore===3&&result.home>=78&&result.settled&&result.tall===8)
   else {assert.equal(result.drift,0);assert.equal(result.az,0);assert.equal(result.el,0)}
   assert.deepEqual(errors,[]);assert(desc);assert.equal(frames.length,fps*seconds)
@@ -238,7 +241,7 @@ function save(){
   await test.waitForFunction(()=>!document.querySelector('video').seeking)
   await test.screenshot({path:path.join('测试记录','回放检查.jpg'),quality:96})
   if(showcase){
-   for(const n of (shore?[1.8,2.9,5.9,7.6,8.5,11,12.35,14.4]:[3.7,7.8,10.3,13.4,16.1,20.7])){
+   for(const n of (shore?[1.8,2.9,5.9,7.6,8.3,9.3,11,12.35,14.4]:[3.7,7.8,10.3,13.4,16.1,20.7])){
     await test.evaluate(n=>{document.querySelector('video').currentTime=n},n)
     await test.waitForFunction(()=>!document.querySelector('video').seeking)
     await test.screenshot({path:path.join('测试记录',(shore?'越塔-':'剪影-')+n+'.jpg'),quality:93})

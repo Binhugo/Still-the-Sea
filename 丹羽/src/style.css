@@ -212,6 +212,9 @@ header .booktitle{letter-spacing:.16em}
 #landName{font-size:17px;color:#f7f1d9;letter-spacing:.13em}
 #landActions{font-size:14px;margin-top:5px;color:#e1f0f4}
 #landActions:empty{display:none}
+@media(max-width:570px){
+ #landActions{max-width:92vw;white-space:normal;text-wrap:balance;word-break:keep-all;line-height:1.5}
+}
 body:not(.flying) #closeToLand,.observing #closeToLand,.resting #aim,.resting #hint{display:none}
 .flying:has(#closeToLand:not([hidden])) #hint{display:none}
 @media(pointer:coarse){

@@ -84,6 +84,7 @@ function recenterSea(){
  const shift=p=>{p.x-=x;p.z-=z}
  if(coast.site)shift(coast.site)
  for(const foot of stride.feet)shift(foot)
+ if(stride.jump){shift(stride.jump.from);shift(stride.jump.to)}
  if(stride.step)for(const p of [stride.step.from,stride.step.to,stride.step.heel,stride.step.target])shift(p)
  shift(shelf.root.position)
  if(updraft)shift(updraft)

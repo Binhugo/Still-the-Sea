@@ -74,7 +74,7 @@ function makeTrims(model,crown){
  bead(jadeNode,0,.137,.019,.143,.081,.229,0x76cbb5,0x197177)
  folded(jadeNode)
  parts.jadePin={node:jadeNode}
- // A tassel is a continuous strip, resting on the ground when perched.
+ // Gather the loose ends inside the folded tail when on foot.
  for(const key of ['ribbon','pennant']){
   const node=group(model,0,.02,.695),strips=[]
   const long=key==='ribbon',segments=long?13:11
@@ -95,10 +95,10 @@ function makeTrims(model,crown){
   const shape=(time,turn,fold)=>{
    for(const {s,vertices} of strips)for(let i=0;i<=segments;i++){
     const q=i/segments,wave=sin(q*6.2-time*4.2+s*.73)
-    const z=q*(long?3.31:2.96)*(1-fold*.25)
-    const y=(.17-q*.29+wave*q*.143)*(1-fold)+(.19-.57*q+.04*q*wave)*fold
+    const z=q*(long?3.31:2.96)*(1-fold*.66)
+    const y=(.17-q*.29+wave*q*.143)*(1-fold)+(.19-.054*q+.046*q*wave)*fold
     const x=s*(.084+.68*q-.11*q*q+(long?.09:.22)*wave*q)-.81*q*q*turn
-    const w=(.052+(long?.017:.117)*q)*(1-.6*(i===segments))
+    const w=(1-.24*fold)*(.052+(long?.017:.117)*q)*(1-.6*(i===segments))
     const twist=.64*cos(q*6.8-time*4.2)
     const row=vertices[i]
     for(let j=-1;j<=1;j++){

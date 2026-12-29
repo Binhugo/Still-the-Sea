@@ -104,7 +104,7 @@ function updateCamera(dt){
  if(!paused&&!pending)orbit+=((keys.KeyC&&!first?1:0)-orbit)*(1-exp(-5*dt))
  const wantsCircle=coast.mode==='circle'&&!first?coast.sign*(coast.lifting?ease01((coast.elapsed/coast.duration-.1)/.67):1):0
  if(!paused&&!pending)lens.shoreAngle+=(wantsCircle-lens.shoreAngle)*(1-exp(-4.35*dt))
- const noise=settled()?stride.offset:0
+ const noise=settled()?(stride.jump?stride.jump.air*stride.jump.height*(first?.16:.59)-.075*stride.jump.squat:stride.offset):0
  const footing=trackLand(dt)
  const heading=yaw-lens.turnLag,lookTilt=tilt-lens.pitchLag
  const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)

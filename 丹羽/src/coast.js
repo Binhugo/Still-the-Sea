@@ -185,7 +185,10 @@ function coastHud(){
  }
  const action=shelf.mode?'收堤':'筑堤'
  if($('touchBank').textContent!==action)$('touchBank').textContent=action
- $('touchSpeed').hidden=$('drop').hidden=groundMode()
+ $('touchSpeed').hidden=groundMode()
+ $('drop').hidden=groundMode()&&!settled()
+ const actionLabel=settled()?'跳跃':'投石'
+ if($('drop').textContent!==actionLabel)$('drop').textContent=actionLabel
  $('closeToLand').hidden=!active
  $('landButton').hidden=(!active&&!preparing)||c.mode==='leave'
  $('orbitButton').hidden=(!active&&!preparing)||groundMode()&&!settled()
@@ -198,12 +201,17 @@ function coastHud(){
  const circle=c.mode==='circle'
  const f=settled()?'起飞':c.mode==='approach'?'取消':'栖息'
  const q=circle?'离开':'绕岛'
- const line=settled()?(stride.walking?'步行':c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'):c.mode==='approach'?'收翼':c.mode==='leave'?'展翅':circle?'环飞':''
+ let line=c.mode==='approach'?'收翼':c.mode==='leave'?'展翅':circle?'环飞':''
+ if(settled()){
+  if(stride.jump)line='跳跃'
+  else if(stride.walking)line=stride.velocity>4.4?'快走':'步行'
+  else line=c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'
+ }
  const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
  label('landButton',f)
  label('orbitButton',q)
  label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
- const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走'+(reef.n>=3?'　 E 营造':''):'')
+ const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 E 营造':''):'')
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }
