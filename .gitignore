@@ -19,6 +19,8 @@ Thumbs.db
 # Per-player JSON exports
 丹羽-东海-*.json
 .env*
+**/.taptap/
+!丹羽/tap/medals/*.png
 
 海未平-东海-*.json
 !/画面/*.jpg

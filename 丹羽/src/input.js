@@ -4,6 +4,7 @@ let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
 const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
 function stopInput(){freezeView();keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
 const fallback=$('fallback'),normalHint=$('hint').textContent
+const tapWebFlight=document.documentElement.hasAttribute('data-taptap')
 let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
 let previewBlocked=false,touchInput=false,usesPromise=false
 document.addEventListener('pointerdown',e=>{touchInput=e.pointerType==='touch'},true)
@@ -18,6 +19,15 @@ fallback.onclick=()=>{manual=true;play()}
 function lockFailed(error){
  if(!pending||document.pointerLockElement===canvas)return
  pending=false
+ if(tapWebFlight){
+  // A host WebView can disallow pointer lock for its entire lifetime.
+  // Continue with relative cursor motion, including after a pause or film.
+  manual=previewBlocked=true
+  lastPointer=null
+  $('hint').textContent='移动鼠标控向　'+normalHint
+  if(!opening.active)restoreFlightAudio()
+  return
+ }
  if(opening.active){manual=true;return}
  if(paused)return
  console.warn('Pointer lock unavailable',error)
@@ -36,6 +46,7 @@ function lockFailed(error){
 }
 function lock(){
  fallback.hidden=true
+ if(tapWebFlight&&previewBlocked)manual=true
  $('hint').textContent=manual?'移动鼠标控向　'+normalHint:normalHint
  if(manual||touchInput||document.pointerLockElement===canvas||pending)return
  if(previewBlocked){pause();previewNotice();return}
@@ -47,13 +58,15 @@ function lock(){
   const result=canvas.requestPointerLock()
   usesPromise=typeof result?.catch==='function'
   if(usesPromise)result.catch(e=>{if(id===attempt)lockFailed(e)})
+  // Some embedded browsers return neither an error nor a lock event.
+  if(tapWebFlight)setTimeout(()=>{if(id===attempt&&pending)lockFailed()},1200)
  }catch(e){lockFailed(e)}
 }
 document.addEventListener('pointerlockchange',()=>{
  let was=locked;locked=document.pointerLockElement===canvas;document.body.classList.toggle("locked",locked)
  if(opening.active){
   if(locked){pending=false;if(opening.paused||manual)document.exitPointerLock()}
-  else if(was)pauseStory()
+  else if(was&&!(tapWebFlight&&manual))pauseStory()
   return
  }
  if(locked){

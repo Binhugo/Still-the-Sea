@@ -63,8 +63,10 @@ function saveSea(){
    return
   }
   const next=voyageText()
-  if(next!==lastWritten)localStorage.setItem(saveKey,next)
+  const changed=next!==lastWritten
+  if(changed)localStorage.setItem(saveKey,next)
   lastWritten=next; journalDirty=false
+  if(changed&&document.documentElement.hasAttribute('data-taptap'))window.dispatchEvent(new Event('sea-saved'))
  }catch{
   maySave=false
   showLine('此窗口无法自动保存，可从海图导出进度',5)

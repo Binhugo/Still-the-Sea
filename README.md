@@ -6,6 +6,12 @@
 
 **v3.4.0**　[离线分享包](海未平-Still-the-Sea.zip)　·　[独立网页](海未平.html)　·　[试玩说明](丹羽/试玩说明.txt)　·　[历史版本](#版本)
 
+### TapTap 横屏自测版 · v3.5.0-test.1
+
+在手机上滑动控制飞行，右下角投石。浏览器容器无法锁定鼠标时，移动光标也能转向。测试分支仅用于自测，保留原有离线版和存档格式。
+
+在 `丹羽` 目录下执行 `node build.cjs` 和 `node tap/build.cjs --preview`，打开 `.taptap/web-preview/index.html`。普通浏览器使用本地存档。自测包的云进度、五项成就及平台验证方法见 [TapTap 自测说明](丹羽/tap/README.md)。
+
 ### 试玩
 
 下载 [离线分享包](海未平-Still-the-Sea.zip) 并解压，用 Edge 或 Chrome 独立窗口打开 **海未平.html**。也可直接下载根目录的 HTML。无需服务器、安装或联网。预览框可能限制指针锁定。

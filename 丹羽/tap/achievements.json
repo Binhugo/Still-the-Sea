@@ -1,0 +1,9 @@
+{
+  "achievements": [
+    {"display_id":"sea_first","title":"第一声回响","sub_title":"投下一颗石，筑起第一处礁石。","is_step":false,"icon_file":"medals/first.png"},
+    {"display_id":"sea_rest","title":"歇一歇","sub_title":"落在自己筑起的岛上，歇满三秒。","is_step":false,"icon_file":"medals/rest.png"},
+    {"display_id":"sea_build","title":"此地有灯","sub_title":"在岛上安放第一盏岸灯。","is_step":false,"icon_file":"medals/build.png"},
+    {"display_id":"sea_friend","title":"风里多了一双翅膀","sub_title":"结识白翎鸥或乌尾燕。","is_step":false,"icon_file":"medals/friend.png"},
+    {"display_id":"sea_thousand","title":"千石屿","sub_title":"把同一座岛筑到一千石。","is_step":false,"icon_file":"medals/thousand.png"}
+  ]
+}

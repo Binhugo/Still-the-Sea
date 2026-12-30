@@ -59,6 +59,8 @@ $('applySea').onclick=()=>{
    return
   }
   if(readVoyage(prior))localStorage.setItem(previousKey,prior)
+  // An imported file or undo is a different branch of the voyage.
+  if(document.documentElement.hasAttribute('data-taptap'))localStorage.removeItem(saveKey+'.tap.revision')
   localStorage.setItem(saveKey,JSON.stringify(candidate))
   maySave=false // pagehide must not replace the newly imported islands
   location.reload()
