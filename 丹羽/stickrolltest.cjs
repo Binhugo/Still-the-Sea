@@ -26,8 +26,8 @@ const url=pathToFileURL(path.resolve(process.argv[3]||'.taptap/h5/index.html')).
   const step=n=>p.evaluate(n=>{
    for(let i=0;i<n;i++){
     frame(last+1000/60)
-    // Check the entire gesture, not just the heading once the roll has begun.
-    // Returning to the original bearing cannot undo an S-shaped flight path.
+    // After the first part of the circle, check every frame. Returning
+    // to the final bearing cannot undo an S-shaped flight path.
     const m=window.measuredFlight
     if(!m)continue
     const distance=tripDistance-m.distance
@@ -50,6 +50,17 @@ const url=pathToFileURL(path.resolve(process.argv[3]||'.taptap/h5/index.html')).
      point,{polling:10,timeout:3000})
    await step(n)
   }
+  const direction=()=>p.evaluate(()=>[yaw,tilt])
+  async function steerNow(dx,label){
+   const [before]=await direction()
+   await move(dx,0,1)
+   const [first]=await direction()
+   const sign=Math.sign(dx)
+   assert((before-first)*sign>.02,label+' had a dead first frame')
+   await step(14)
+   const [held]=await direction()
+   assert((first-held)*sign>.34,label+' stopped turning under a held thumb')
+  }
   async function arc(from,to,side,irregular=false){
    // Vary radius, angular speed, starting quadrant and sample intervals so
    // ordinary stick input cannot cancel itself through perfect symmetry.
@@ -65,6 +76,21 @@ const url=pathToFileURL(path.resolve(process.argv[3]||'.taptap/h5/index.html')).
   for(const [mode,side,end] of [['fixed',1,'touchEnd'],['dynamic',-1,'touchCancel']]){
    await p.evaluate(mode=>setStickMode(mode),mode)
    if(mode==='dynamic')center={x:266,y:168}
+   // No recognition delay on ordinary straight pushes or reversals.
+   await down()
+   await steerNow(47,mode+' straight push')
+   // Gradual diagonal corrections and a quick change of axis must never
+   // get swallowed by the start of a possible circle.
+   for(const deg of [16,31,48,65,90]){
+    const angle=deg*Math.PI/180
+    const [,before]=await direction()
+    await move(47*Math.cos(angle),-47*Math.sin(angle),1)
+    const [,after]=await direction()
+    assert(after>before+.002,mode+' late response during course correction at '+deg)
+    await step(11)
+   }
+   await steerNow(-47,mode+' reversal')
+   await send('touchEnd')
    // No accumulation across lift or cancellation.
    await down();await arc(0,6,side);await send(end)
    await down();await arc(6,12,side);await send(end)
@@ -75,52 +101,75 @@ const url=pathToFileURL(path.resolve(process.argv[3]||'.taptap/h5/index.html')).
    },side)
    await step(95) // Let the previous turn and camera spring settle.
    assert.equal(await p.evaluate(()=>first),mode==='dynamic')
+   const initial=await direction()
+   await down()
+   const entry=side===1?-1.1:2.5
+   for(const d of [10,19,29,35])await move(d*Math.cos(entry),d*Math.sin(entry),2)
+   await arc(0,4,side,true)
+   // The first outward push is allowed to steer immediately. Once the
+   // curve becomes clear, the remaining samples must not steer the bird.
+   const [bearing,pitch]=await direction()
+   const onset=Math.hypot(bearing-initial[0],pitch-initial[1])
+   assert(onset<.27,mode+' too much steering at the start of the circle: '+onset)
    await p.evaluate(()=>{
     window.measuredFlight={yaw,tilt,origin:pos.clone(),distance:tripDistance,camera:cam.quaternion.clone(),
      forward:V(-sin(yaw)*cos(tilt),sin(tilt),-cos(yaw)*cos(tilt)),
      peak:{heading:0,camera:0,horizon:0,drift:0}}
    })
-   await down()
-   // A real thumb slides out from the centre before its first tangent.
-   // Do not count this outward motion as a climb, dive or turn.
-   const entry=side===1?-1.1:2.5
-   for(const d of [10,19,29,35])await move(d*Math.cos(entry),d*Math.sin(entry),2)
-   await arc(0,10,side,true)
+   await arc(5,10,side,true)
    assert.equal(await roll(),0,mode+' incomplete circle')
    await arc(11,12,side,true)
    assert.equal(await roll(),side,mode+' roll direction')
-   // Keep the thumb on the rim, including a little overshoot, until the
-   // entire animation has finished. It must not become a steering command.
-   const overshoot=(side===1?-1.1:2.5)+side*.22
-   await move(46*Math.cos(overshoot),46*Math.sin(overshoot),3)
+   // Drift farther around the rim during the roll. The resting point
+   // must be the last finger location, not the point that triggered it.
+   const overshoot=entry+side*.54
+   const x=46*Math.cos(overshoot),y=46*Math.sin(overshoot)
+   await move(x,y,3)
    assert((await step(21))*side<-2.5,mode+' bird did not invert')
    assert(await p.evaluate(()=>Math.abs(cam.rotation.z)<.15&&wings.every(w=>Math.abs(w.tip.rotation.y)>.7)),
      'camera must stay steady while the wrists fold')
    const ending=await step(57)
+   assert.equal(await roll(),0)
+   await move(x+1.5,y,4)
+   await move(x,y-2,5)
+   await step(12)
    const result=await p.evaluate(()=>{
     const m=window.measuredFlight
     window.measuredFlight=null
     return {...m.peak,final:Math.hypot(wrapAngle(yaw-m.yaw),tilt-m.tilt),yaw}
    })
-   console.log(mode,'peak errors (rad, m)',result)
-   assert(result.heading<.012&&result.final<1e-6,mode+' changed the original flight direction')
-   assert(result.camera<.015&&result.horizon<.005,mode+' camera followed the gesture or roll')
-   assert(result.drift<.1,mode+' left the original flight line')
+   console.log(mode,'initial movement and peak errors after recognition (rad, m)',{onset,...result})
+   assert(result.heading<.012&&result.final<1e-6,mode+' steered during or after the roll')
+   // Normal bank can still ease out at the beginning of the measured window.
+   assert(result.camera<.15&&result.horizon<.13,mode+' camera followed the gesture or roll')
+   assert(result.drift<.1,mode+' left the flight line after recognition')
    assert(Math.abs(ending)<.15,mode+' bird did not settle')
    assert.equal(await roll(),0)
-   if(mode==='fixed')await move(0,0,3)
-   else{await send('touchEnd');await down()}
-   await move(47,0,30)
-   assert(await p.evaluate(y=>yaw<y-.45,result.yaw),mode+' did not rearm ordinary steering')
-   // Change course normally, then circle without lifting the thumb. Keep
-   // the heading reached at that instant, not the one at pointerdown.
+   // No lift and no centre crossing. A new movement at the edge should
+   // immediately resume steering in the stick's current radial direction.
+   const still=await direction()
+   for(const d of [1,2,3])await move(x+side*d,y,1)
+   assert.deepEqual(await direction(),still,mode+' tiny movement turned before threshold')
+   await move(x+side*5,y,1)
+   const [sliding]=await direction()
+   assert((still[0]-sliding)*side>.01,mode+' gradual slide failed to wake the stick')
+   await steerNow(side*47,mode+' slide after roll')
+   await send('touchEnd')
+   await down()
+   await steerNow(47,mode+' new contact')
+   // Change course normally, then circle without lifting the thumb.
    await move(40,-15,20)
    await move(47,0,28)
    const entryDirection=await p.evaluate(()=>[yaw,tilt])
-   await arc(4,15,1)
+   await arc(3,15,1)
    assert.equal(await roll(),1,mode+' roll after steering')
+   const rolling=await direction()
+   assert(Math.hypot(rolling[0]-entryDirection[0],rolling[1]-entryDirection[1])<.27,mode+' rewound an intentional turn')
    await step(56)
-   assert.deepEqual(await p.evaluate(()=>[yaw,tilt]),entryDirection,mode+' rewound an intentional turn')
+   assert.deepEqual(await direction(),rolling,mode+' lost the heading during the second roll')
+   await send('touchEnd')
+   await down()
+   await steerNow(-47,mode+' lift and push after roll')
    await send('touchEnd')
   }
 
@@ -156,6 +205,6 @@ const url=pathToFileURL(path.resolve(process.argv[3]||'.taptap/h5/index.html')).
   await step(1)
   assert(await p.evaluate(()=>Math.abs(cam.rotation.z)<.15),'reduced motion did not keep the horizon stable')
   assert.deepEqual(errors,[])
-  console.log('PASS both sticks, trajectory, horizon in both views, thumb release and recenter, steering, roll direction, animation, cancel, reversals, timing, low altitude, coast, building and Z')
+  console.log('PASS both sticks, immediate steering, stable roll, jitter, slide without lifting, re-press, horizon, animation, cancel, reversals, timing, low altitude, coast, building and Z')
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})

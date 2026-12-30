@@ -193,7 +193,7 @@ function releaseCanvas(){
 const mouseLooking=()=>lens.held&&!look?.free
 
 // Each control owns one pointer. A second thumb must never release the first.
-const stick={x:0,y:0,arc:null,waitUntil:0,consumed:false},throttle={held:false,braking:false,cruise:null,throwing:false}
+const stick={x:0,y:0,arc:null,rollEnd:null},throttle={held:false,braking:false,cruise:null,throwing:false}
 const touchReleases=new Map()
 function touchAction(id,visible,label,enabled=true,ready=enabled){
  const el=$(id)
@@ -238,17 +238,19 @@ window.addEventListener('resize',clearTouchControls)
 const pad=$('flightStick'),knob=$('stickKnob')
 function resetStickArc(){
  stick.arc=null
- stick.waitUntil=0
- stick.consumed=false
+ stick.rollEnd=null
 }
-// Keep the knob under the thumb, but only feed deliberate steering into
-// flight. A stationary thumb must take control even without new move events.
+// Ordinary pushes drive flight immediately. Only a sustained sweep around
+// the rim can take the stick away from steering.
 function steeringFromStick(dt){
  if(shelf.mode)return true
- if(aero.roll||stick.consumed||t-dt<stick.waitUntil)return false
- // After an incomplete circle keep just the current thumb angle. A new
- // circle can start here without steering back to an older heading.
- if(stick.arc?.progress)stick.arc.start=null
+ if(aero.roll||stick.rollEnd)return false
+ const arc=stick.arc
+ if(!arc?.circling)return true
+ // Stopping part way around must become a normal held direction, even
+ // when no further pointermove arrives.
+ if(t-dt-arc.advanced<(arc.progress>PI*.55 ? .16 : .08))return false
+ stick.arc=null
  return true
 }
 // Measure a winding around the actual thumb origin. Screen y points down,
@@ -256,41 +258,51 @@ function steeringFromStick(dt){
 function sampleStickArc(e){
  const x=e.clientX-stick.cx,y=e.clientY-stick.cy
  const length=Math.hypot(x,y)/stick.radius
- if(length<=.12||boundToCoast()||shelf.mode)return resetStickArc()
- if(stick.consumed||aero.roll)return
- // The first radial push is shared by a turn and a circle. Give the
- // first tangent a few frames to arrive instead of undoing motion later.
- if(!stick.waitUntil)stick.waitUntil=t+.095
+ if(boundToCoast()||shelf.mode)return resetStickArc()
+ // Use the last physical thumb position during the roll, even outside
+ // the clamped knob. Ignore tiny jitter, but let a new slide steer now.
+ if(aero.roll){
+  stick.arc=null
+  stick.rollEnd={x,y}
+  return
+ }
+ if(stick.rollEnd){
+  if(Math.hypot(x-stick.rollEnd.x,y-stick.rollEnd.y)<3.5)return
+  resetStickArc()
+ }
  if(length<.45){stick.arc=null;return}
  const now=e.timeStamp,angle=Math.atan2(y,x),arc=stick.arc
  const step=arc?wrapAngle(angle-arc.angle):0
  // A chord through the hub, a stalled thumb, or a slow steering adjustment
  // must not connect two unrelated arcs into a roll.
  if(!arc||Math.abs(step)>PI*.61){
-  // Start the short decision window at the rim for a smooth outward
-  // push. Do not delay a second time if already steering.
-  if(!arc&&length>=.6&&t<stick.waitUntil)stick.waitUntil=t+.095
-  stick.arc=length<.6?null:{angle,start:now,last:now,right:0,left:0,progress:0}
+  stick.arc=length<.6?null:{angle,start:now,last:now,began:t,advanced:t,turn:0,progress:0,steps:0}
   return
  }
- if(arc.start===null||now-arc.last>480||now-arc.start>2200){
+ // Reversing to make a correction immediately hands control back. A single
+ // jump between two directions is not evidence of a circular gesture.
+ const turn=arc.turn+step
+ const correction=turn*arc.turn<0||Math.abs(turn)<arc.progress-.16
+ const slow=!arc.circling&&(t-arc.advanced>.18||t-arc.began>.34)
+ if(slow||correction||now-arc.last>480||now-arc.start>2200){
   arc.start=now
-  arc.right=arc.left=arc.progress=0
+  arc.began=arc.advanced=t
+  arc.turn=arc.progress=arc.steps=0
+  arc.circling=false
  }
  arc.last=now;arc.angle=angle
- arc.right=max(0,arc.right+step);arc.left=max(0,arc.left-step)
- const sweep=max(arc.right,arc.left)
- // Renew the hold only for actual angular progress, never for jitter.
- // A partial circle that stops becomes a normal held direction.
- if(sweep>=.105&&sweep>arc.progress+.045){
+ arc.turn+=step
+ const sweep=Math.abs(arc.turn)
+ if(sweep>arc.progress+.045){
+  arc.steps++
   arc.progress=sweep
-  stick.waitUntil=t+(sweep>PI*.53 ? .23 : .135)
+  arc.advanced=t
+  if(arc.steps>=2&&sweep>=PI*.24)arc.circling=true
  }
  if(sweep<PI*1.88)return
  stick.arc=null
- // Consume the rest of this contact, even if it outlasts the animation.
- stick.consumed=true
- startRoll(arc.right>arc.left?1:-1)
+ startRoll(Math.sign(arc.turn))
+ if(aero.roll)stick.rollEnd={x,y}
 }
 function moveStick(e){
  // A busy WebView can merge several points of a quick circle into one move.
