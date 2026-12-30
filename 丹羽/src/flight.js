@@ -2,7 +2,7 @@ const clamp=x=>min(1,max(-1,x)),pos=rig.position
 let terrainLift=0
 function fly(dt){
  const oldLift=terrainLift,free=!boundToCoast()
- if((lens.held||coast.mode==='circle')&&(stick.x||stick.y)){
+ if((stickLooks()||(coast.mode==='circle'&&!look?.free))&&(stick.x||stick.y)){
   if(lens.home){lens.home=null;document.body.classList.remove('observing')}
   panLook(stick.x*460*dt,-stick.y*330*dt)
  }
@@ -41,7 +41,7 @@ function flyFree(dt){
  const gain=preferences.steerGain/100
  let steer=(+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0))*1.18+stick.x*1.85*gain
  let lift=+(keys.ArrowUp||0)-(keys.ArrowDown||0)+stick.y*gain
- if(lens.held)steer=lift=0
+ if(stickLooks())steer=lift=0
  yaw-=steer*dt
  tilt=max(-.97,min(.97,tilt+lift*dt))
  // Blend into level flight only inside the final fraction of a second

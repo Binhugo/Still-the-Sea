@@ -4,7 +4,7 @@ let flying=false,paused=false,first=false,keys={},yaw=0,tilt=0,bank=0,t=0,beat=0
 rig.position.y=8
 const center=$('center'),msg=$('msg'),start=$('start'),state=$('state')
 const isTouch=()=>matchMedia('(pointer:coarse)').matches
-msg.textContent=isTouch()?'左手摇杆转向升降　·　右手投石、按住加速':'点击后锁定鼠标　·　Esc 释放'
+msg.textContent=isTouch()?'左手摇杆控向　·　右侧滑动环视':'点击后锁定鼠标　·　Esc 释放'
 let hintUntil=0
 function pageMode(mode){
  closeSky()
@@ -134,8 +134,15 @@ onkeydown=e=>{
 onkeyup=e=>keys[e.code]=false
 const preferences={steerGain:100,lookGain:100}
 const prefKey='danyu.controls.1'
+const stickMode=$('stickMode')
+function setStickMode(value){
+ stickMode.value=value==='dynamic'?'dynamic':'fixed'
+ document.body.classList.toggle('dynamicStick',stickMode.value==='dynamic')
+}
+stickMode.onchange=()=>setStickMode(stickMode.value)
 try{
  const stored=JSON.parse(localStorage.getItem(prefKey))
+ setStickMode(stored?.stickMode)
  for(const key in preferences)if(Number.isFinite(stored?.[key]))preferences[key]=min(180,max(30,stored[key]))
 }catch{}
 function configure(key,value){
@@ -149,7 +156,7 @@ for(const key in preferences){
  configure(key,preferences[key])
  input.oninput=()=>configure(key,input.value)
 }
-$('defaultPrefs').onclick=()=>{setQuality('auto');for(const key in preferences)configure(key,100)}
+$('defaultPrefs').onclick=()=>{setQuality('auto');setStickMode('fixed');for(const key in preferences)configure(key,100)}
 function openPanel(){
  $('pack').hidden=true
  if(flying&&!paused)pause()
@@ -160,7 +167,7 @@ function openPanel(){
 function closePanel(){
  closePack()
  $('veil').hidden=true;$('chart').hidden=true
- try{localStorage.setItem(prefKey,JSON.stringify(preferences))}catch{}
+ try{localStorage.setItem(prefKey,JSON.stringify({...preferences,stickMode:stickMode.value}))}catch{}
 }
 $('settings').onclick=openPanel
 $('veil').onclick=e=>{if(e.target===$('veil'))closePanel()}

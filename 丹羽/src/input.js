@@ -152,15 +152,23 @@ canvas.onpointerdown=e=>{
   else if(!locked&&!pending)lock()
   return
  }
+ // Decide which hand owns a gesture at contact, never when crossing the middle.
+ const active=!paused&&!pending&&e.pointerType!=='mouse'
+ const free=active&&e.clientX>=innerWidth/2
+ if(active&&!free&&stickMode.value==='dynamic'){
+  if(!pad.hidden)pad.onpointerdown(e)
+  return
+ }
  if(look)return
- look={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY}
+ look={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,free}
  canvas.setPointerCapture(e.pointerId)
+ if(free){e.preventDefault();beginLook()}
 }
 canvas.onpointermove=e=>{
  if(look?.id!==e.pointerId)return
- if(moveTouch(e))return
+ if(!look.free&&moveTouch(e))return
  const dx=e.clientX-look.x,dy=e.clientY-look.y
- if(paused||lens.held)panLook(dx,dy)
+ if(paused||look.free||lens.held)panLook(dx,dy)
  else turn(dx*2.65,dy*2.65)
  look.x=e.clientX;look.y=e.clientY
 }
@@ -170,14 +178,31 @@ function releasePointer(e){
  if(e.pointerType==='touch'&&flying&&!paused&&(liveSound||score.enabled)&&audioEngine?.state==='suspended'){
   audioEngine.resume().catch(()=>{})
  }
- if(look?.id===e.pointerId){clearStep();look=null}
+ if(look?.id===e.pointerId)releaseCanvas()
  if(manual&&e.pointerType==='mouse')endLook()
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=releasePointer
+function releaseCanvas(){
+ if(!look)return
+ const {free,id}=look
+ clearStep();look=null
+ if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
+ if(free&&!$('peek').classList.contains('pressed'))endLook()
+}
+// A right-screen drag moves only the camera. The separate peek button instead
+// borrows the stick to look around, as in fixed-stick flight.
+const stickLooks=()=>lens.held&&!look?.free
 
 // Each control owns one pointer. A second thumb must never release the first.
 const stick={x:0,y:0},throttle={held:false,cruise:null,throwing:false}
 const touchReleases=new Map()
+function touchAction(id,available,label){
+ const el=$(id)
+ if(!available&&el.hidden)return
+ if(label&&label!==el.textContent)el.textContent=label
+ if(el.hidden===available)el.hidden=!available
+ el.classList.toggle('ready',available)
+}
 function bindHold(id,press,release,move){
  const el=$(id)
  let owner=null
@@ -202,6 +227,7 @@ function bindHold(id,press,release,move){
  el.onlostpointercapture=el.onpointerup=el.onpointercancel=up
 }
 function clearTouchControls(){
+ releaseCanvas()
  for(const up of touchReleases.values())up()
  if(throttle.cruise!==null){speed=throttle.cruise;throttle.cruise=null}
 }
@@ -221,6 +247,10 @@ function moveStick(e){
  stick.x=a*gain;stick.y=-b*gain
 }
 bindHold('flightStick',e=>{
+ if(stickMode.value==='dynamic'){
+  pad.style.setProperty('--origin-x',e.clientX+'px')
+  pad.style.setProperty('--origin-y',e.clientY+'px')
+ }
  const rect=pad.getBoundingClientRect()
  stick.cx=rect.left+rect.width/2;stick.cy=rect.top+rect.height/2
  stick.radius=rect.width*.34
@@ -247,23 +277,32 @@ bindHold('drop',()=>settled()?jumpFromGround():syncThrow(),syncThrow)
 $('drop').onclick=e=>{if(e.detail===0)settled()?jumpFromGround():drop()}
 $('touchBank').onclick=()=>{toggleShaping();coastHud()}
 bindHold('touchSail',()=>{keys.ShiftRight=true},()=>{keys.ShiftRight=false})
-bindHold('peek',beginLook,endLook)
+let peekOrigin=null
+bindHold('peek',e=>{
+ peekOrigin={x:e.clientX,y:e.clientY}
+ beginLook()
+},()=>{
+ peekOrigin=null
+ if(!look?.free)endLook()
+},e=>{
+ if(look?.free)return
+ panLook(e.clientX-peekOrigin.x,e.clientY-peekOrigin.y)
+ peekOrigin.x=e.clientX;peekOrigin.y=e.clientY
+})
+$('touchRange').onclick=()=>{
+ if(!flying||paused||pending||!shelf.mode)return
+ shelf.range=[6,12,17,25,37,49,57].find(r=>r>shelf.range+.4)||6
+ coastHud()
+}
 bindHold('touchSpeed',()=>{
- if(groundMode())return
- if(shelf.mode){
-  shelf.range=[6,12,17,25,37,49,57].find(r=>r>shelf.range+.4)||6
-  coastHud()
-  return
- }
+ if(groundMode()||shelf.mode)return
  throttle.cruise??=speed
  throttle.held=true
- const r=$('drop').getBoundingClientRect()
- throttle.target={x:r.left+r.width/2,y:r.top+r.height/2,r:r.width/2}
 },()=>{
  throttle.held=false
  slideThrow(false)
 },e=>{
- if(!throttle.held)return
- const {x,y,r}=throttle.target
- slideThrow(Math.hypot(e.clientX-x,e.clientY-y)<r+(throttle.throwing?8:0))
+ if(!throttle.held||$('drop').hidden)return
+ const r=$('drop').getBoundingClientRect()
+ slideThrow(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<r.width/2+(throttle.throwing?8:0))
 })

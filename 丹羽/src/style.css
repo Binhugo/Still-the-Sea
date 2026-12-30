@@ -300,4 +300,4 @@ body:not(.title) #alternate,.inStory>*:not(#opening):not(canvas){display:none!im
 @media(max-height:480px){#alternate{margin:0 auto -5px}#alternate button{padding:4px 10px;font-size:14px}}
 @keyframes arrive{from{opacity:0}}
 .flying #hint,.flying #state,.flying #aim,.flying nav{animation:arrive .68s ease-out}
-#flightStick{display:none}
+#flightStick,.stickChoice{display:none}

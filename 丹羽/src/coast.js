@@ -178,28 +178,23 @@ function coastHud(){
  const preparing=!active&&falls.some(v=>v.source==='player')
  const c=coast
  const free=c.mode==='free'
- $('touchBank').hidden=!free
- $('touchSail').hidden=!free||active||shelf.mode
- pad.hidden=groundMode()&&!settled()
- const tapRange=shelf.mode?Math.round(shelf.range)+'米':'加速'
- if($('touchSpeed').textContent!==tapRange){
-  $('touchSpeed').textContent=tapRange
-  $('touchSpeed').classList.toggle('range',shelf.mode)
-  $('touchSpeed').setAttribute('aria-label',shelf.mode?'变更投石距离，当前'+tapRange:'按住加速，松开恢复巡航')
- }
- const action=shelf.mode?'收堤':'筑堤'
- if($('touchBank').textContent!==action)$('touchBank').textContent=action
- $('touchSpeed').hidden=groundMode()
- $('drop').hidden=groundMode()&&!settled()
- const actionLabel=settled()?'跳跃':'投石'
- if($('drop').textContent!==actionLabel)$('drop').textContent=actionLabel
+ const airborne=!groundMode(),moving=airborne||settled()
+ const landing=active||preparing
+ const sail=free&&!landing&&!shelf.mode
+ if(!sail)touchReleases.get('touchSail')()
+ touchAction('touchBank',free,shelf.mode?'收堤':'筑堤')
+ if($('touchBank').ariaPressed!==String(shelf.mode))$('touchBank').ariaPressed=String(shelf.mode)
+ touchAction('touchRange',free&&shelf.mode,Math.round(shelf.range)+'米')
+ touchAction('touchSail',sail)
+ touchAction('touchSpeed',airborne&&!shelf.mode)
+ touchAction('peek',moving)
+ pad.hidden=!moving
+ // Once pressed, keep the target under the thumb through refill and cooldown.
+ const canThrow=pebble.visible&&t>=cargo.cooldown
+ touchAction('drop',settled()?!stride.jump:airborne&&(canThrow||cargo.held),settled()?'跳跃':'投石')
+ touchAction('landButton',landing&&c.mode!=='leave',settled()?'起飞':c.mode==='approach'?'取消':'栖息')
+ touchAction('orbitButton',landing&&moving,c.mode==='circle'?'离开':'绕岛')
  $('closeToLand').hidden=!active
- $('landButton').hidden=(!active&&!preparing)||c.mode==='leave'
- $('orbitButton').hidden=(!active&&!preparing)||groundMode()&&!settled()
- if(preparing){
-  $('landButton').textContent='栖息'
-  $('orbitButton').textContent='绕岛'
- }
  document.body.classList.toggle('resting',settled())
  if(!active)return
  const circle=c.mode==='circle'
@@ -212,8 +207,6 @@ function coastHud(){
   else line=c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'
  }
  const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
- label('landButton',f)
- label('orbitButton',q)
  label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
  const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 E 营造':''):'')
  label('landActions',caption)

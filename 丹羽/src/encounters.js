@@ -244,11 +244,19 @@ function encounterFrame(dt){
 }
 function encounterHud(){
  const charges=journal.charges
- $('currentCharge').hidden=!charges||groundMode()
+ const touch=isTouch()
+ const shore=!!charges&&!groundMode()&&!!shorelineSupply()
+ const canScatter=shore&&!(cargo.tideUntil>t)
+ $('currentCharge').hidden=touch?!canScatter:!charges||groundMode()
+ touchAction('chargeBtn',touch&&canScatter)
  if(charges){
-  const caption=(isTouch()?'':'X　')+'潮石 × '+charges
+  const caption=(touch?'':'X　')+'潮石 × '+charges
   if($('chargeCount').textContent!==caption)$('chargeCount').textContent=caption
-  $('currentCharge').classList.toggle('charged',!!shorelineSupply())
+  $('currentCharge').classList.toggle('charged',shore)
+  if(touch&&$('chargeBtn').dataset.count!==String(charges)){
+   $('chargeBtn').dataset.count=charges
+   $('chargeBtn').setAttribute('aria-label','散投，剩余潮石 '+charges)
+  }
  }
  const e=encounter
  eventPointer.hidden=eventPanel.hidden=!e||e.rewarded
