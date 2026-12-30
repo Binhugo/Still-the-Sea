@@ -23,7 +23,8 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick,panned
   const off=inactive.includes(el.id)
   if((el.getAttribute('aria-disabled')==='true')!==off)errors.push('wrong availability '+el.id)
   if(off&&Number(getComputedStyle(el).opacity)>=1)errors.push('not dimmed '+el.id)
-  if(el.classList.contains('ready')===off)errors.push('wrong highlight '+el.id)
+  const charging=el.id==='drop'&&!groundMode()&&(!pebble.visible||t<cargo.cooldown)
+  if(el.classList.contains('ready')===(off||charging))errors.push('wrong highlight '+el.id)
  }
  // Compare physical centre spacing to the old two-arc layout, even if
  // the updated version also scales down the buttons themselves.
@@ -70,6 +71,10 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick,panned
   page.setDefaultTimeout(6500)
   await page.addInitScript(()=>window.requestAnimationFrame=()=>0)
   await page.goto(url)
+  await page.tap('#settings')
+  assert.equal(await page.locator('#returnMode').inputValue(),'auto')
+  await page.selectOption('#returnMode','manual')
+  await page.tap('#done')
   await page.tap('#start')
   await page.evaluate(()=>{
    r.render=()=>{}
@@ -125,7 +130,7 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick,panned
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   await tick(1)
   assert(await page.evaluate(()=>!cargo.held))
-  await check('falling',shore,empty)
+  await check('falling',shore)
   // Advance to the first reef, inside its approach radius but beyond resupply.
   await page.evaluate(()=>{
    for(let i=0;i<240&&!isles.length;i++)frame(last+1000/60)
@@ -134,13 +139,13 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick,panned
    frame(last+1000/60)
   })
   assert(await page.evaluate(()=>localReef()&&!shorelineSupply()))
-  await check('approach',shore,empty)
+  await check('approach',shore)
   await tick(120)
   assert(await page.evaluate(()=>shorelineSupply()&&pebble.visible))
   await check('shore',[...shore,'chargeBtn'])
   await checkPanned('shore',[...shore,'chargeBtn'])
   await page.evaluate(()=>cargo.cooldown=t+.1)
-  await check('throw cooldown',[...shore,'chargeBtn'],empty)
+  await check('throw cooldown',[...shore,'chargeBtn'])
   await tick(7)
   await tap('touchBank')
   await check('building',['touchRange','chargeBtn',...near],{primary:'touchBank',slotLabel:'收堤'})

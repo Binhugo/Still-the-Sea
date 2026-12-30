@@ -65,9 +65,12 @@ function frame(now){
  body.position.y=.068*drift*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank
  nod*=exp(-4.3*dt)
  head.rotation.set(-.38*posePitch-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
+ // Fold at the wrists during the fastest part of the turn, then reach
+ // back out to catch the air. Flex the paper after positioning the joints.
+ const rollTuck=aero.roll?sin(PI*aero.roll)**2:0
  for(const w of wings){
   const {s,wing,tip}=w
-  const downstroke=.66*effort*stroke
+  const downstroke=.66*effort*stroke*(1-.83*rollTuck)
   const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*(.85+gale*.17)+.066*gale)
   wing.rotation.z=s*(.133+downstroke+.064*sin(t*2.1)-s*bank*.072+spanLift)
   tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
@@ -76,7 +79,7 @@ function frame(now){
    tip.rotation.z=tip.rotation.z*drift-s*.07*(1-drift)
   }
   const tuck=s<0?aero.left:aero.right
-  tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck)
+  tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck,.87*rollTuck)
   wing.rotation.z+=s*tuck*.19
   tip.rotation.x=.15*effort*cos(phase-.5)
   if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
@@ -88,6 +91,7 @@ function frame(now){
  }
 
  restPose()
+ if(rollTuck)for(const {s,wing} of wings)wing.rotation.y-=s*.34*rollTuck*(1-coast.fold)
  flightPose(dt)
  footPose()
  moveTrims(heroSuit,t,tailBank,coast.fold)

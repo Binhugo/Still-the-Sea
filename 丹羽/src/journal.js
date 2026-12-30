@@ -54,6 +54,9 @@ function resupply(seconds,ground,sea){
  let delay=settled()?.4:sea?.65:ground?1.22:Infinity
  if(jade)delay=min(delay*.74,toolshed.jade.power[jade-1])
  if(bag)delay*=[1,.6,.43,.31][bag]
+ // Away from water the touch button still recharges. A basket adds slots
+ // but only accelerates gathering near shore. Jade retains its aerial bonus.
+ if(!Number.isFinite(delay)&&isTouch())delay=3.6
  if(level('hammer'))delay*=1.31
  if(carryCount()<capacity()&&Number.isFinite(delay)){
   low+=seconds/delay

@@ -48,7 +48,7 @@ function drop(){
  }
  if(t<cargo.cooldown)return
  if(!pebble.visible){
-  if(!falls.length&&!shorelineSupply()&&!level('jade'))showLine('贴海低飞，或靠近岛岸补石',2.2)
+  if(!isTouch()&&!falls.length&&!shorelineSupply()&&!level('jade'))showLine('贴海低飞，或靠近岛岸补石',2.2)
   return
  }
  storeStones(carryCount()-1)
@@ -61,7 +61,8 @@ function drop(){
  const held=keys.Space||cargo.held
  if(!held&&carryCount()===0)low=0
  const due=held&&cargo.cooldown>0&&t-cargo.cooldown<.08?cargo.cooldown:t
- nod=1;cargo.cooldown=due+(level('basket')?.205:.26)
+ nod=1;cargo.interval=level('basket')?.205:.26
+ cargo.cooldown=due+cargo.interval
  const extra=coast.boost>0?1:0
  coast.boost-=extra
  releaseStone(throwPower()+extra+tideShot())
@@ -141,7 +142,15 @@ onkeydown=e=>{
 onkeyup=e=>keys[e.code]=false
 const preferences={steerGain:100,lookGain:100}
 const prefKey='danyu.controls.1'
-const stickMode=$('stickMode')
+const stickMode=$('stickMode'),returnMode=$('returnMode')
+const manualView=()=>returnMode.value==='manual'&&isTouch()
+function applyReturnMode(){
+ // Opening settings pauses the game. On resume, play() starts the same
+ // smooth return as a gesture release if we just switched back to auto.
+ lens.kept=manualView()&&Math.hypot(az,el)>.001
+ $('recenterView').hidden=true
+}
+returnMode.onchange=applyReturnMode
 function setStickMode(value){
  stickMode.value=value==='dynamic'?'dynamic':'fixed'
  document.body.classList.toggle('dynamicStick',stickMode.value==='dynamic')
@@ -150,6 +159,7 @@ stickMode.onchange=()=>setStickMode(stickMode.value)
 try{
  const stored=JSON.parse(localStorage.getItem(prefKey))
  setStickMode(stored?.stickMode)
+ returnMode.value=stored?.returnMode==='manual'?'manual':'auto'
  for(const key in preferences)if(Number.isFinite(stored?.[key]))preferences[key]=min(180,max(30,stored[key]))
 }catch{}
 function configure(key,value){
@@ -163,7 +173,11 @@ for(const key in preferences){
  configure(key,preferences[key])
  input.oninput=()=>configure(key,input.value)
 }
-$('defaultPrefs').onclick=()=>{setQuality('auto');setStickMode('fixed');for(const key in preferences)configure(key,100)}
+$('defaultPrefs').onclick=()=>{
+ setQuality('auto');setStickMode('fixed')
+ returnMode.value='auto';applyReturnMode()
+ for(const key in preferences)configure(key,100)
+}
 function openPanel(){
  $('pack').hidden=true
  if(flying&&!paused)pause()
@@ -174,8 +188,15 @@ function openPanel(){
 function closePanel(){
  closePack()
  $('veil').hidden=true;$('chart').hidden=true
- try{localStorage.setItem(prefKey,JSON.stringify({...preferences,stickMode:stickMode.value}))}catch{}
+ try{localStorage.setItem(prefKey,JSON.stringify({...preferences,stickMode:stickMode.value,returnMode:returnMode.value}))}catch{}
 }
 $('settings').onclick=openPanel
+// A fast swipe can suppress the next synthetic click. Handle a touch
+// release on the settings icon once, before the dialog covers the icon.
+$('settings').addEventListener('touchend',e=>{
+ e.preventDefault()
+ const {clientX,clientY}=e.changedTouches[0]
+ if($('settings').contains(document.elementFromPoint(clientX,clientY)))openPanel()
+},{passive:false})
 $('veil').onclick=e=>{if(e.target===$('veil'))closePanel()}
 $('close').onclick=$('done').onclick=closePanel

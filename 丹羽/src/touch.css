@@ -13,12 +13,14 @@
   display:flex;align-items:center;justify-content:space-between;
   gap:10px;color:var(--paper);font-size:16px;margin:8px 0;
  }
- #stickMode{
+ .stickChoice select{
   color:var(--paper);font:inherit;letter-spacing:.12em;
   background:#28485a;border:1px solid #cfe6f480;padding:8px 14px;border-radius:3px;
  }
- #stickMode:focus-visible{outline:1px solid #fbe7b7}
+ .stickChoice select:focus-visible{outline:1px solid #fbe7b7}
  #options #lesson{display:none}
+ #options .panelTop{justify-content:flex-start;gap:12px}
+ #options #close{order:-1}
  #options .touchHelp{margin-top:12px;font-size:15px;line-height:1.65}
  #options .tune{grid-template-columns:94px minmax(42px,1fr) 48px;font-size:15px;gap:6px}
  #options .tune input{width:100%;min-width:0}
@@ -83,6 +85,36 @@
  .flying #touch #drop{
   width:var(--stone);height:var(--stone);
  }
+ /* A paper-gold rim winds clockwise around the existing touch target.
+    The inner disc stays readable even against bright water. */
+ .flying #touch #drop[data-stone]{
+  outline:0;background:linear-gradient(155deg,#345669a8,#0c2d42ab);
+ }
+ .flying #drop[data-stone]:after{
+  content:"";position:absolute;inset:2px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(#e5a653,#fff1b9 var(--stone-fill),#d8eff52e var(--stone-fill));
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),black calc(100% - 3px));
+  mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),black calc(100% - 3px));
+ }
+ .flying #touch #drop[data-stone=full]{
+  color:#fff4d5;border-color:#ffe4a3cc;background:linear-gradient(155deg,#625f50a6,#142f3fac)
+ }
+ .flying #drop[data-stone=full]:after{background:#ffdf97}
+ .flying #drop[data-stone=full]:before{filter:drop-shadow(0 0 3px #ffcc70b0)}
+ .flying #drop[data-stone=charging]:before{opacity:.58}
+ @media(prefers-reduced-motion:no-preference){
+  .flying #drop[data-stone=cast]:before{animation:stoneCast .11s ease-out both}
+  .flying #drop[data-stone=full]:before{animation:stoneFill .24s ease-out}
+ }
+ @keyframes stoneCast{
+  from{opacity:1;transform:translateY(-1px) scale(1.08)}
+  to{opacity:.3;transform:translateY(3px) scale(.8)}
+ }
+ @keyframes stoneFill{
+  0%{transform:scale(.85)}
+  55%{transform:scale(1.16)}
+  100%{transform:scale(1)}
+ }
  .flying #touch #touchSpeed,.flying #touch[data-mode=build] #touchBank,.flying #touch[data-mode=land] #landButton{
   --x:1.10;--y:3.67;
   width:var(--boost);height:var(--boost);
@@ -128,21 +160,31 @@
   .flying #touch button.ready,.flying #chargeBtn.ready{animation:none}
  }
 }
-@media(pointer:coarse) and (max-height:550px){
- .flying #touch #touchSpeed.pressed:before,.flying #touch:has(#touchBrake.pressed) #touchSpeed:before{display:none}
- .flying #touchSpeed.pressed:after,.flying #touch:has(#touchBrake.pressed) #touchSpeed:after{
-  content:attr(data-velocity);white-space:nowrap;pointer-events:none;font:12px Georgia,serif;letter-spacing:0;
- }
-}
-@media(pointer:coarse) and (min-width:560px) and (max-height:550px){
+@media(pointer:coarse) and (min-width:460px) and (max-height:550px){
  #options{width:min(95vw,740px);display:grid;grid-template-columns:1fr 1fr;
   padding:10px 18px;gap:4px 20px;align-items:center}
  #options .panelTop,#options .panelEnd{grid-column:1/-1;margin:0}
  #options .panelTop h2{font-size:24px}
  #options .stickChoice,#options .tune,#skyOptions,#quality{margin:2px 0}
- #options .touchHelp{grid-column:2;grid-row:2/7;align-self:stretch;display:flex;align-items:center;
+ #options .stickChoice select{padding-block:5px}
+ #options .touchHelp{grid-column:2;grid-row:2/8;align-self:stretch;display:flex;align-items:center;
   border-left:1px solid var(--hair);margin:0;padding-left:16px;font-size:14px;line-height:1.68}
  #quality button{padding:5px 0}
+}
+@media(pointer:coarse) and (min-width:460px) and (max-height:355px){
+ #options{padding:5px 10px;gap:2px 12px}
+ #options #close{padding-block:1px}
+ #options .touchHelp{padding-left:10px;font-size:13px;line-height:1.44;letter-spacing:.02em}
+ #options .tune{font-size:14px;grid-template-columns:86px minmax(42px,1fr) 42px}
+ #options .stickChoice,#options .tune,#skyOptions,#quality{margin:1px 0}
+ #options .stickChoice select,#skyOptions{padding-block:4px}
+}
+@media(pointer:coarse) and (max-width:355px) and (max-height:620px){
+ #options{padding-inline:12px}
+ #options .stickChoice{margin:4px 0}
+ #options .stickChoice select{padding-block:5px}
+ #options .touchHelp{font-size:14px;line-height:1.5;letter-spacing:.02em}
+ #options .panelEnd,#options .tune{margin-top:6px}
 }
 @media(pointer:coarse) and (min-height:551px){
  .flying{--edge-b:max(10vh,calc(env(safe-area-inset-bottom) + 62px))}
@@ -164,13 +206,45 @@
 @media(pointer:coarse) and (min-width:795px){
  body.resting:not(.locked) nav button#buildBtn span,body.resting:not(.locked) nav button#packBtn span{display:inline}
 }
-@media(pointer:coarse) and (max-width:600px){
+/* Leave the native menu clear and keep the reading stable when buttons appear. */
+@media(pointer:coarse){
+ body.flying:not(.locked) nav{
+  right:max(108px,calc(98px + env(safe-area-inset-right)));
+  gap:clamp(2px,.62vw,8px);row-gap:2px
+ }
+ body.flying:not(.locked) nav button{padding-inline:clamp(3px,.65vw,8px)}
+}
+@media(pointer:coarse) and (max-width:1100px){
+ body.flying:not(.locked) nav :is(#mapBtn,#photo,#settings) span{display:none}
+}
+@media(pointer:coarse) and (max-width:930px){
+ body.flying.resting:not(.locked) nav #skyPeriod{display:none}
+}
+@media(pointer:coarse) and (max-width:810px){
  body:not(.locked) nav button#view{font-size:0;gap:0}
  body:not(.locked) nav #view:before{content:"视角";font-size:13px}
- body:not(.locked) nav #skyDial b{display:none}
- body:not(.locked) nav #skyPeriod{display:none}
+ body:not(.locked) nav #skyPeriod,body:not(.locked) nav #skyDial .skyCaret{display:none}
+}
+@media(pointer:coarse) and (max-width:760px){
+ body:not(.locked) nav #skyDial b,#speedHUD svg{display:none}
+ body.flying:not(.locked) nav button{padding-inline:clamp(3px,4vw - 22px,8px)}
+ body.flying:not(.locked) nav button svg{width:18px}
+ body.flying:not(.locked) nav{gap:1px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:590px){
+ body.flying:not(.locked) nav{gap:0;right:max(108px,calc(env(safe-area-inset-right) + 82px))}
+ body.flying:not(.locked) nav button{padding-inline:2px;font-size:13px}
+ body.flying:not(.locked) nav #speedHUD{position:absolute;top:100%;left:0}
+ body.flying:not(.locked) #line{width:calc(100vw - 150px - 2 * env(safe-area-inset-left));top:55px}
+ body.flying:not(.locked) #closeToLand{top:77px}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ body.flying:not(.locked) nav{right:10px;top:max(55px,env(safe-area-inset-top))}
+ body.flying:not(.locked) nav #speedHUD{position:absolute;bottom:calc(100% + 4px);left:0}
+ body.flying:not(.locked) #line{top:max(15%,110px)}
+ body.flying:not(.locked) #closeToLand,body.flying:not(.locked) #encounter{top:max(22%,135px)}
 }
 @media(pointer:coarse) and (max-width:380px){
  body:not(.locked) nav button svg{width:17px;height:17px}
- body:not(.locked) nav button{padding-inline:2px}
+ body.flying:not(.locked) nav button{padding-inline:2px}
 }

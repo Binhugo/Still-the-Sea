@@ -195,7 +195,7 @@ const mouseLooking=()=>lens.held&&!look?.free
 // Each control owns one pointer. A second thumb must never release the first.
 const stick={x:0,y:0},throttle={held:false,braking:false,cruise:null,throwing:false}
 const touchReleases=new Map()
-function touchAction(id,visible,label,enabled=true){
+function touchAction(id,visible,label,enabled=true,ready=enabled){
  const el=$(id)
  if(!visible&&el.hidden)return
  if(label&&label!==el.textContent)el.textContent=label
@@ -203,7 +203,7 @@ function touchAction(id,visible,label,enabled=true){
  if(!enabled){
   if(el.getAttribute('aria-disabled')!=='true')el.setAttribute('aria-disabled','true')
  }else if(el.hasAttribute('aria-disabled'))el.removeAttribute('aria-disabled')
- el.classList.toggle('ready',visible&&enabled)
+ el.classList.toggle('ready',visible&&ready)
 }
 function bindHold(id,press,release,move){
  const el=$(id)
@@ -236,7 +236,31 @@ function clearTouchControls(){
 window.addEventListener('resize',clearTouchControls)
 
 const pad=$('flightStick'),knob=$('stickKnob')
+// Measure a winding around the actual thumb origin. Screen y points down,
+// so a positive turn means a clockwise (right) roll.
+function sampleStickArc(e){
+ const x=e.clientX-stick.cx,y=e.clientY-stick.cy
+ const length=Math.hypot(x,y)/stick.radius
+ if(length<.45||aero.roll||boundToCoast()||shelf.mode){stick.arc=null;return}
+ const now=e.timeStamp,angle=Math.atan2(y,x),arc=stick.arc
+ const step=arc?wrapAngle(angle-arc.angle):0
+ // A chord through the hub, a stalled thumb, or a slow steering adjustment
+ // must not connect two unrelated arcs into a roll.
+ if(!arc||Math.abs(step)>PI*.61||now-arc.last>480||now-arc.start>2200){
+  stick.arc=length<.6?null:{angle,start:now,last:now,right:0,left:0}
+  return
+ }
+ arc.last=now;arc.angle=angle
+ arc.right=max(0,arc.right+step);arc.left=max(0,arc.left-step)
+ if(max(arc.right,arc.left)<PI*1.88)return
+ stick.arc=null
+ startRoll(arc.right>arc.left?1:-1)
+}
 function moveStick(e){
+ // A busy WebView can merge several points of a quick circle into one move.
+ const samples=e.getCoalescedEvents?.()
+ if(samples?.length)for(const point of samples)sampleStickArc(point)
+ else sampleStickArc(e)
  const dx=e.clientX-stick.cx,dy=e.clientY-stick.cy
  const distance=Math.hypot(dx,dy),scale=1/max(stick.radius,distance)
  const x=dx*scale,y=dy*scale
@@ -259,6 +283,7 @@ bindHold('flightStick',e=>{
  moveStick(e)
 },()=>{
  stick.x=stick.y=0
+ stick.arc=null
  knob.style.transform=''
  if(coast.mode==='circle'&&!lens.held)keepView()
 },moveStick)

@@ -47,7 +47,6 @@ nav #musicText{font-size:.9em;white-space:nowrap}
 #state small{display:block;font-size:14px;letter-spacing:.09em;color:#d7e6ef}
 #meters{font:14px Georgia,serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 #meters small{font:13px STKaiti,KaiTi,serif}#meters span{font-size:23px}
-#meters i{width:1px;height:29px;transform:rotate(19deg);margin:0 9px;background:#cddde4aa}
 #meters div{min-width:63px}
 #touch,.touchHelp,.title #state,.paused #hint,.flying #center{display:none}
 #aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:12px;height:12px;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 2px #162e41;display:grid;place-items:center;transition:opacity .15s}
@@ -310,6 +309,20 @@ body:not(.locked) nav{
  left:max(clamp(6px,1.6vw,24px),calc(env(safe-area-inset-left) + 6px));
  right:auto;justify-content:flex-start;top:max(env(safe-area-inset-top),min(2.4vh,18px));
 }
+/* Keep one speed reading even when the compact flight layout hides the footer. */
+#speedHUD{display:none}
+body.flying nav #speedHUD{
+ display:flex;align-items:baseline;flex:none;gap:4px;pointer-events:none;
+ color:#fdf8e9;font:13px/1 Georgia,serif;letter-spacing:.02em;white-space:nowrap;
+ text-shadow:0 1px 4px #041d30,0 1px 12px #051827
+}
+#speedHUD #velocity{font-size:21px;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+#speedHUD svg{align-self:center;width:20px;height:18px;color:#ffecc4;stroke-width:1.6}
+body.flying.locked nav #speedHUD{display:flex;order:-1}
+body.flying.observing.locked nav #speedHUD{display:none}
+body.flying:not(.locked) nav{right:max(14px,env(safe-area-inset-right));pointer-events:none;flex-wrap:wrap}
+body.flying:not(.locked) nav button{flex:none;pointer-events:auto}
+body.flying:not(.locked) nav #speedHUD{margin-left:auto;padding:3px 0}
 body.paused #pauseTitle{top:max(12%,70px)}
 body.title header{top:max(11%,56px)}
 @media(max-height:400px){
@@ -787,12 +800,14 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   display:flex;align-items:center;justify-content:space-between;
   gap:10px;color:var(--paper);font-size:16px;margin:8px 0;
  }
- #stickMode{
+ .stickChoice select{
   color:var(--paper);font:inherit;letter-spacing:.12em;
   background:#28485a;border:1px solid #cfe6f480;padding:8px 14px;border-radius:3px;
  }
- #stickMode:focus-visible{outline:1px solid #fbe7b7}
+ .stickChoice select:focus-visible{outline:1px solid #fbe7b7}
  #options #lesson{display:none}
+ #options .panelTop{justify-content:flex-start;gap:12px}
+ #options #close{order:-1}
  #options .touchHelp{margin-top:12px;font-size:15px;line-height:1.65}
  #options .tune{grid-template-columns:94px minmax(42px,1fr) 48px;font-size:15px;gap:6px}
  #options .tune input{width:100%;min-width:0}
@@ -857,6 +872,36 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  .flying #touch #drop{
   width:var(--stone);height:var(--stone);
  }
+ /* A paper-gold rim winds clockwise around the existing touch target.
+    The inner disc stays readable even against bright water. */
+ .flying #touch #drop[data-stone]{
+  outline:0;background:linear-gradient(155deg,#345669a8,#0c2d42ab);
+ }
+ .flying #drop[data-stone]:after{
+  content:"";position:absolute;inset:2px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(#e5a653,#fff1b9 var(--stone-fill),#d8eff52e var(--stone-fill));
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),black calc(100% - 3px));
+  mask:radial-gradient(closest-side,transparent calc(100% - 3.5px),black calc(100% - 3px));
+ }
+ .flying #touch #drop[data-stone=full]{
+  color:#fff4d5;border-color:#ffe4a3cc;background:linear-gradient(155deg,#625f50a6,#142f3fac)
+ }
+ .flying #drop[data-stone=full]:after{background:#ffdf97}
+ .flying #drop[data-stone=full]:before{filter:drop-shadow(0 0 3px #ffcc70b0)}
+ .flying #drop[data-stone=charging]:before{opacity:.58}
+ @media(prefers-reduced-motion:no-preference){
+  .flying #drop[data-stone=cast]:before{animation:stoneCast .11s ease-out both}
+  .flying #drop[data-stone=full]:before{animation:stoneFill .24s ease-out}
+ }
+ @keyframes stoneCast{
+  from{opacity:1;transform:translateY(-1px) scale(1.08)}
+  to{opacity:.3;transform:translateY(3px) scale(.8)}
+ }
+ @keyframes stoneFill{
+  0%{transform:scale(.85)}
+  55%{transform:scale(1.16)}
+  100%{transform:scale(1)}
+ }
  .flying #touch #touchSpeed,.flying #touch[data-mode=build] #touchBank,.flying #touch[data-mode=land] #landButton{
   --x:1.10;--y:3.67;
   width:var(--boost);height:var(--boost);
@@ -902,21 +947,31 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   .flying #touch button.ready,.flying #chargeBtn.ready{animation:none}
  }
 }
-@media(pointer:coarse) and (max-height:550px){
- .flying #touch #touchSpeed.pressed:before,.flying #touch:has(#touchBrake.pressed) #touchSpeed:before{display:none}
- .flying #touchSpeed.pressed:after,.flying #touch:has(#touchBrake.pressed) #touchSpeed:after{
-  content:attr(data-velocity);white-space:nowrap;pointer-events:none;font:12px Georgia,serif;letter-spacing:0;
- }
-}
-@media(pointer:coarse) and (min-width:560px) and (max-height:550px){
+@media(pointer:coarse) and (min-width:460px) and (max-height:550px){
  #options{width:min(95vw,740px);display:grid;grid-template-columns:1fr 1fr;
   padding:10px 18px;gap:4px 20px;align-items:center}
  #options .panelTop,#options .panelEnd{grid-column:1/-1;margin:0}
  #options .panelTop h2{font-size:24px}
  #options .stickChoice,#options .tune,#skyOptions,#quality{margin:2px 0}
- #options .touchHelp{grid-column:2;grid-row:2/7;align-self:stretch;display:flex;align-items:center;
+ #options .stickChoice select{padding-block:5px}
+ #options .touchHelp{grid-column:2;grid-row:2/8;align-self:stretch;display:flex;align-items:center;
   border-left:1px solid var(--hair);margin:0;padding-left:16px;font-size:14px;line-height:1.68}
  #quality button{padding:5px 0}
+}
+@media(pointer:coarse) and (min-width:460px) and (max-height:355px){
+ #options{padding:5px 10px;gap:2px 12px}
+ #options #close{padding-block:1px}
+ #options .touchHelp{padding-left:10px;font-size:13px;line-height:1.44;letter-spacing:.02em}
+ #options .tune{font-size:14px;grid-template-columns:86px minmax(42px,1fr) 42px}
+ #options .stickChoice,#options .tune,#skyOptions,#quality{margin:1px 0}
+ #options .stickChoice select,#skyOptions{padding-block:4px}
+}
+@media(pointer:coarse) and (max-width:355px) and (max-height:620px){
+ #options{padding-inline:12px}
+ #options .stickChoice{margin:4px 0}
+ #options .stickChoice select{padding-block:5px}
+ #options .touchHelp{font-size:14px;line-height:1.5;letter-spacing:.02em}
+ #options .panelEnd,#options .tune{margin-top:6px}
 }
 @media(pointer:coarse) and (min-height:551px){
  .flying{--edge-b:max(10vh,calc(env(safe-area-inset-bottom) + 62px))}
@@ -938,15 +993,47 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 @media(pointer:coarse) and (min-width:795px){
  body.resting:not(.locked) nav button#buildBtn span,body.resting:not(.locked) nav button#packBtn span{display:inline}
 }
-@media(pointer:coarse) and (max-width:600px){
+/* Leave the native menu clear and keep the reading stable when buttons appear. */
+@media(pointer:coarse){
+ body.flying:not(.locked) nav{
+  right:max(108px,calc(98px + env(safe-area-inset-right)));
+  gap:clamp(2px,.62vw,8px);row-gap:2px
+ }
+ body.flying:not(.locked) nav button{padding-inline:clamp(3px,.65vw,8px)}
+}
+@media(pointer:coarse) and (max-width:1100px){
+ body.flying:not(.locked) nav :is(#mapBtn,#photo,#settings) span{display:none}
+}
+@media(pointer:coarse) and (max-width:930px){
+ body.flying.resting:not(.locked) nav #skyPeriod{display:none}
+}
+@media(pointer:coarse) and (max-width:810px){
  body:not(.locked) nav button#view{font-size:0;gap:0}
  body:not(.locked) nav #view:before{content:"视角";font-size:13px}
- body:not(.locked) nav #skyDial b{display:none}
- body:not(.locked) nav #skyPeriod{display:none}
+ body:not(.locked) nav #skyPeriod,body:not(.locked) nav #skyDial .skyCaret{display:none}
+}
+@media(pointer:coarse) and (max-width:760px){
+ body:not(.locked) nav #skyDial b,#speedHUD svg{display:none}
+ body.flying:not(.locked) nav button{padding-inline:clamp(3px,4vw - 22px,8px)}
+ body.flying:not(.locked) nav button svg{width:18px}
+ body.flying:not(.locked) nav{gap:1px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:590px){
+ body.flying:not(.locked) nav{gap:0;right:max(108px,calc(env(safe-area-inset-right) + 82px))}
+ body.flying:not(.locked) nav button{padding-inline:2px;font-size:13px}
+ body.flying:not(.locked) nav #speedHUD{position:absolute;top:100%;left:0}
+ body.flying:not(.locked) #line{width:calc(100vw - 150px - 2 * env(safe-area-inset-left));top:55px}
+ body.flying:not(.locked) #closeToLand{top:77px}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ body.flying:not(.locked) nav{right:10px;top:max(55px,env(safe-area-inset-top))}
+ body.flying:not(.locked) nav #speedHUD{position:absolute;bottom:calc(100% + 4px);left:0}
+ body.flying:not(.locked) #line{top:max(15%,110px)}
+ body.flying:not(.locked) #closeToLand,body.flying:not(.locked) #encounter{top:max(22%,135px)}
 }
 @media(pointer:coarse) and (max-width:380px){
  body:not(.locked) nav button svg{width:17px;height:17px}
- body:not(.locked) nav button{padding-inline:2px}
+ body.flying:not(.locked) nav button{padding-inline:2px}
 }
 
 /* The desktop chart keeps the archive below it. On a phone the chart
@@ -1085,6 +1172,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  <button id="photo" title="保存无界面截图 (K)" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>留影</span></button>
  <button id="settings"  aria-label="操作与设置"><svg viewBox="0 0 24 24"><path d="M4 6H10M14 6H20M4 12H6M10 12H20M4 18H14M18 18H20"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span>操作</span></button>
  <button id="pause">暂停</button>
+ <div id="speedHUD" aria-label="当前速度"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="m8 4 6 6-6 6M14 4l6 6-6 6M2 10h5"/></svg><span id="velocity">16</span> m/s</div>
 </nav>
 <div id="season" role="group" aria-label="选择天色" hidden>
  <button data-sky="4" title="昼夜和风雨随时间推移 (J)">
@@ -1106,7 +1194,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 <footer id="state">
  <div id="stoneHUD"><svg viewBox="0 0 40 40"><path id="gem" d="M4 23L13 9 27 7 36 22 25 33 10 31Z"/><path d="M4 23L17 20 27 7 26 21 36 22M17 20L10 31M17 20L26 21 25 33"/></svg><div><span id="carry">衔石</span><small id="total">已筑 0 石</small></div><i id="stonePower" hidden></i></div>
  <div id="shells" hidden><svg viewBox="0 0 28 28" aria-label="海贝"><path d="M14 24 3 14 4 8 9 5 14 4 19 5 24 8 25 14Z M5 9 14 24 10 6 M14 4V24L18 6 M14 24 23 9 M10 25H18"/></svg><div><span id="shellValue">0</span><small id="shellKey">E 行囊</small></div><span id="shellDelta"></span><small id="joined"></small></div>
- <div id="meters"><div><small>高度</small><span id="height">8</span> m</div><i></i><div><small>速度</small><span id="velocity">16</span> m/s</div></div>
+ <div id="meters"><div><small>高度</small><span id="height">8</span> m</div></div>
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
 <div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
@@ -1166,6 +1254,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  <section id="options" role="dialog" aria-modal="true" aria-label="操作与设置">
   <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
   <label class="stickChoice">摇杆模式<select id="stickMode" aria-label="摇杆模式"><option value="fixed">固定摇杆</option><option value="dynamic">动态摇杆</option></select></label>
+  <label class="stickChoice">视角回正<select id="returnMode" aria-label="视角回正"><option value="auto">自动回正</option><option value="manual">手动回正</option></select></label>
   <p id="lesson">贴海或近岸补石。岛上任意高度均可扩建。按 F 栖息，Q 环飞，按住空格连投。开阔海面贴海飞稳至 24 m/s 可打水漂。</p>
   <button id="skyOptions" aria-controls="season" aria-expanded="false">天色<span id="skyCurrent"></span><svg class="skyCaret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg></button>
   <div id="quality" aria-label="画质">
@@ -1182,7 +1271,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
    <div>E / I<span>行囊 / 营造</span></div><div>X<span>潮石散投</span></div><div>WASD<span>岛上步行</span></div>
    <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>U / N<span>音乐 / 风浪</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
-  <div class="touchHelp">固定摇杆在左下角，动态摇杆随左半屏落指出现。左右转向，上推爬升，下拉俯冲。右侧滑动环视，松手保留视角，点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。贴海或靠岸补石，按住「投石」连投。筑堤时点距离键改落点。上岛后从顶部「营造」布置岛屿。</div>
+  <div class="touchHelp">左手摇杆控向，上推爬升，下拉俯冲。摇杆沿外圈画一圈可翻滚。右侧滑动环视，松手自动回正。手动模式下点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。投石环满得一石，按住连投，贴海或靠岸更快。筑堤时点距离键改落点。上岛后点「营造」布置岛屿。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
@@ -1715,7 +1804,7 @@ function drop(){
  }
  if(t<cargo.cooldown)return
  if(!pebble.visible){
-  if(!falls.length&&!shorelineSupply()&&!level('jade'))showLine('贴海低飞，或靠近岛岸补石',2.2)
+  if(!isTouch()&&!falls.length&&!shorelineSupply()&&!level('jade'))showLine('贴海低飞，或靠近岛岸补石',2.2)
   return
  }
  storeStones(carryCount()-1)
@@ -1728,7 +1817,8 @@ function drop(){
  const held=keys.Space||cargo.held
  if(!held&&carryCount()===0)low=0
  const due=held&&cargo.cooldown>0&&t-cargo.cooldown<.08?cargo.cooldown:t
- nod=1;cargo.cooldown=due+(level('basket')?.205:.26)
+ nod=1;cargo.interval=level('basket')?.205:.26
+ cargo.cooldown=due+cargo.interval
  const extra=coast.boost>0?1:0
  coast.boost-=extra
  releaseStone(throwPower()+extra+tideShot())
@@ -1808,7 +1898,15 @@ onkeydown=e=>{
 onkeyup=e=>keys[e.code]=false
 const preferences={steerGain:100,lookGain:100}
 const prefKey='danyu.controls.1'
-const stickMode=$('stickMode')
+const stickMode=$('stickMode'),returnMode=$('returnMode')
+const manualView=()=>returnMode.value==='manual'&&isTouch()
+function applyReturnMode(){
+ // Opening settings pauses the game. On resume, play() starts the same
+ // smooth return as a gesture release if we just switched back to auto.
+ lens.kept=manualView()&&Math.hypot(az,el)>.001
+ $('recenterView').hidden=true
+}
+returnMode.onchange=applyReturnMode
 function setStickMode(value){
  stickMode.value=value==='dynamic'?'dynamic':'fixed'
  document.body.classList.toggle('dynamicStick',stickMode.value==='dynamic')
@@ -1817,6 +1915,7 @@ stickMode.onchange=()=>setStickMode(stickMode.value)
 try{
  const stored=JSON.parse(localStorage.getItem(prefKey))
  setStickMode(stored?.stickMode)
+ returnMode.value=stored?.returnMode==='manual'?'manual':'auto'
  for(const key in preferences)if(Number.isFinite(stored?.[key]))preferences[key]=min(180,max(30,stored[key]))
 }catch{}
 function configure(key,value){
@@ -1830,7 +1929,11 @@ for(const key in preferences){
  configure(key,preferences[key])
  input.oninput=()=>configure(key,input.value)
 }
-$('defaultPrefs').onclick=()=>{setQuality('auto');setStickMode('fixed');for(const key in preferences)configure(key,100)}
+$('defaultPrefs').onclick=()=>{
+ setQuality('auto');setStickMode('fixed')
+ returnMode.value='auto';applyReturnMode()
+ for(const key in preferences)configure(key,100)
+}
 function openPanel(){
  $('pack').hidden=true
  if(flying&&!paused)pause()
@@ -1841,9 +1944,16 @@ function openPanel(){
 function closePanel(){
  closePack()
  $('veil').hidden=true;$('chart').hidden=true
- try{localStorage.setItem(prefKey,JSON.stringify({...preferences,stickMode:stickMode.value}))}catch{}
+ try{localStorage.setItem(prefKey,JSON.stringify({...preferences,stickMode:stickMode.value,returnMode:returnMode.value}))}catch{}
 }
 $('settings').onclick=openPanel
+// A fast swipe can suppress the next synthetic click. Handle a touch
+// release on the settings icon once, before the dialog covers the icon.
+$('settings').addEventListener('touchend',e=>{
+ e.preventDefault()
+ const {clientX,clientY}=e.changedTouches[0]
+ if($('settings').contains(document.elementFromPoint(clientX,clientY)))openPanel()
+},{passive:false})
 $('veil').onclick=e=>{if(e.target===$('veil'))closePanel()}
 $('close').onclick=$('done').onclick=closePanel
 
@@ -2045,7 +2155,7 @@ const mouseLooking=()=>lens.held&&!look?.free
 // Each control owns one pointer. A second thumb must never release the first.
 const stick={x:0,y:0},throttle={held:false,braking:false,cruise:null,throwing:false}
 const touchReleases=new Map()
-function touchAction(id,visible,label,enabled=true){
+function touchAction(id,visible,label,enabled=true,ready=enabled){
  const el=$(id)
  if(!visible&&el.hidden)return
  if(label&&label!==el.textContent)el.textContent=label
@@ -2053,7 +2163,7 @@ function touchAction(id,visible,label,enabled=true){
  if(!enabled){
   if(el.getAttribute('aria-disabled')!=='true')el.setAttribute('aria-disabled','true')
  }else if(el.hasAttribute('aria-disabled'))el.removeAttribute('aria-disabled')
- el.classList.toggle('ready',visible&&enabled)
+ el.classList.toggle('ready',visible&&ready)
 }
 function bindHold(id,press,release,move){
  const el=$(id)
@@ -2086,7 +2196,31 @@ function clearTouchControls(){
 window.addEventListener('resize',clearTouchControls)
 
 const pad=$('flightStick'),knob=$('stickKnob')
+// Measure a winding around the actual thumb origin. Screen y points down,
+// so a positive turn means a clockwise (right) roll.
+function sampleStickArc(e){
+ const x=e.clientX-stick.cx,y=e.clientY-stick.cy
+ const length=Math.hypot(x,y)/stick.radius
+ if(length<.45||aero.roll||boundToCoast()||shelf.mode){stick.arc=null;return}
+ const now=e.timeStamp,angle=Math.atan2(y,x),arc=stick.arc
+ const step=arc?wrapAngle(angle-arc.angle):0
+ // A chord through the hub, a stalled thumb, or a slow steering adjustment
+ // must not connect two unrelated arcs into a roll.
+ if(!arc||Math.abs(step)>PI*.61||now-arc.last>480||now-arc.start>2200){
+  stick.arc=length<.6?null:{angle,start:now,last:now,right:0,left:0}
+  return
+ }
+ arc.last=now;arc.angle=angle
+ arc.right=max(0,arc.right+step);arc.left=max(0,arc.left-step)
+ if(max(arc.right,arc.left)<PI*1.88)return
+ stick.arc=null
+ startRoll(arc.right>arc.left?1:-1)
+}
 function moveStick(e){
+ // A busy WebView can merge several points of a quick circle into one move.
+ const samples=e.getCoalescedEvents?.()
+ if(samples?.length)for(const point of samples)sampleStickArc(point)
+ else sampleStickArc(e)
  const dx=e.clientX-stick.cx,dy=e.clientY-stick.cy
  const distance=Math.hypot(dx,dy),scale=1/max(stick.radius,distance)
  const x=dx*scale,y=dy*scale
@@ -2109,6 +2243,7 @@ bindHold('flightStick',e=>{
  moveStick(e)
 },()=>{
  stick.x=stick.y=0
+ stick.arc=null
  knob.style.transform=''
  if(coast.mode==='circle'&&!lens.held)keepView()
 },moveStick)
@@ -2186,6 +2321,8 @@ function adjustSpeed(dt){
  }
  speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
 }
+// Use the same along-track speed for movement and the HUD during glides.
+const travelSpeed=()=>speed+2.1*aero.wind
 function flyFree(dt){
  // The terrain only adds temporary clearance. A level pass over the pines
  // returns to the same height instead of permanently raising the flight path.
@@ -2217,7 +2354,7 @@ function flyFree(dt){
  posePitch+=(tilt-posePitch)*(1-exp(-13*dt))
  rollInput=0
  const climb=glideAir(dt)
- const travel=(speed+2.1*aero.wind)*dt
+ const travel=travelSpeed()*dt
  pos.x-=sin(yaw)*cos(tilt)*travel;pos.z-=cos(yaw)*cos(tilt)*travel
  pos.y=min(64,max(1.55,pos.y+sin(tilt)*travel+climb))
  if((pos.y===1.55&&tilt<0)||(pos.y===64&&tilt>0))tilt=0
@@ -2316,7 +2453,8 @@ function panLook(dx,dy){
 function keepView(){
  lens.held=false
  lens.home=null
- lens.kept=Math.hypot(az,el)>.001
+ lens.kept=manualView()&&Math.hypot(az,el)>.001
+ if(!lens.kept)return homeLook()
  document.body.classList.remove('observing')
 }
 function endLook(){
@@ -2325,8 +2463,7 @@ function endLook(){
  homeLook()
 }
 function homeLook(){
- // Retained touch angles survive pause, landing and takeoff. Only an
- // explicit recenter or a desktop look release starts the return.
+ // In manual mode keep the chosen bearing through pause, landing and takeoff.
  if(lens.kept)return
  // Normalize before interpolating to avoid a long rewind after a full orbit.
  az=wrapAngle(az-lens.panLag)
@@ -2351,7 +2488,7 @@ function resetLook(resetZoom=true){
  document.body.classList.remove('observing')
 }
 function recenterTouchView(){
- if(!flying||paused||pending)return
+ if(!manualView()||!flying||paused||pending)return
  if(look?.free)releaseCanvas()
  lens.kept=false
  homeLook()
@@ -2390,7 +2527,10 @@ function updateCamera(dt){
  const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
   cam.position.set(pos.x-.91*sin(heading)*cos(lookTilt),max(1.32,pos.y+.5+.91*sin(lookTilt)-noise*.75),pos.z-.91*cos(heading)*cos(lookTilt))
-  cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12,'YXZ')
+  // Only the pilot's view goes with the roll. A reduced-motion preference
+  // keeps the horizon steady even while the bird turns over.
+  const roll=aero.roll&&!reduceRoll.matches?rollAngle():0
+  cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12-roll,'YXZ')
  }else{
   const radius=viewRadius()
   const pitch=viewPitch(az-lens.panLag,lookTilt)
@@ -2755,7 +2895,7 @@ function clearance(x,z){
 // moving on land, but the camera cannot move the player away from a perch.
 const coast={mode:'free',reef:null,elapsed:0,duration:0,fold:0,turn:0,
  radius:0,bearing:0,cruise:16,rested:0,boost:0,entry:V(),startYaw:0,startTilt:0}
-const cargo={held:false,cooldown:0,reserve:0,delivery:false}
+const cargo={held:false,cooldown:0,interval:.26,reserve:0,delivery:false}
 const smooth=u=>u*u*(3-2*u)
 const settled=()=>coast.mode==='rest'
 const boundToCoast=()=>coast.mode!=='free'
@@ -2927,6 +3067,31 @@ function refill(dt){
  resupply(dt,shorelineSupply(),pos.y<2.85)
  if((keys.Space||cargo.held)&&pebble.visible&&t>=cargo.cooldown&&!groundMode())drop()
 }
+function stoneButton(airborne){
+ const button=$('drop')
+ const land=settled()
+ const canThrow=pebble.visible&&t>=cargo.cooldown
+ const enabled=land?!stride.jump:airborne
+ // Empty is still pressable, so holding through the last part of a charge
+ // can release the stone immediately, even after a slide from boost.
+ touchAction('drop',true,land?'跳跃':'投石',enabled,enabled&&(land||canThrow))
+ if(!isTouch())return
+ if(!airborne){
+  if(button.hasAttribute('data-stone')){
+   delete button.dataset.stone
+   button.style.removeProperty('--stone-fill')
+  }
+  return
+ }
+ // Use simulation time for both the refill and a full basket's short
+ // throwing interval. Neither advances while paused.
+ const cooldown=max(0,1-(cargo.cooldown-t)/cargo.interval)
+ const progress=min(1,pebble.visible?cooldown:min(low,cooldown))
+ const state=canThrow?'full':cooldown<.42?'cast':'charging'
+ if(button.dataset.stone!==state)button.dataset.stone=state
+ const fill=Math.floor(progress*360)+'deg'
+ if(button.style.getPropertyValue('--stone-fill')!==fill)button.style.setProperty('--stone-fill',fill)
+}
 function coastHud(){
  const reef=localReef(),active=!!reef
  const preparing=!active&&falls.some(v=>v.source==='player')
@@ -2947,12 +3112,10 @@ function coastHud(){
  // The upper slot exits construction, cancels landing or starts takeoff.
  touchAction('touchSpeed',!onLand&&!shelf.mode,null,airborne)
  touchAction('touchBrake',airborne&&!shelf.mode)
- touchAction('recenterView',lens.kept&&!lens.held&&!lens.home)
+ touchAction('recenterView',manualView()&&lens.kept&&!lens.held&&!lens.home)
  if($('buildBtn').hidden===settled())$('buildBtn').hidden=!settled()
  pad.hidden=!moving
- // Once pressed, keep the target under the thumb through refill and cooldown.
- const canThrow=pebble.visible&&t>=cargo.cooldown
- touchAction('drop',true,settled()?'跳跃':'投石',settled()?!stride.jump:airborne&&(canThrow||cargo.held))
+ stoneButton(airborne)
  touchAction('landButton',landing&&c.mode!=='leave',settled()?'起飞':c.mode==='approach'?'取消':'栖息')
  touchAction('orbitButton',landing&&moving,c.mode==='circle'?'离开':'绕岛')
  $('closeToLand').hidden=!active
@@ -3470,6 +3633,9 @@ function resupply(seconds,ground,sea){
  let delay=settled()?.4:sea?.65:ground?1.22:Infinity
  if(jade)delay=min(delay*.74,toolshed.jade.power[jade-1])
  if(bag)delay*=[1,.6,.43,.31][bag]
+ // Away from water the touch button still recharges. A basket adds slots
+ // but only accelerates gathering near shore. Jade retains its aerial bonus.
+ if(!Number.isFinite(delay)&&isTouch())delay=3.6
  if(level('hammer'))delay*=1.31
  if(carryCount()<capacity()&&Number.isFinite(delay)){
   low+=seconds/delay
@@ -4205,11 +4371,8 @@ function hud(){
  label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已筑 '+count+' 石')
  label('height',String(Math.round(pos.y)))
- label('velocity',String(Math.round(settled()?stride.velocity:coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
- if(throttle.held||throttle.braking){
-  const text=$('velocity').textContent+' m/s'
-  if($('touchSpeed').dataset.velocity!==text)$('touchSpeed').dataset.velocity=text
- }
+ const velocity=settled()?stride.velocity:coast.mode==='circle'?min(speed,coast.radius*1.18):groundMode()?speed:travelSpeed()
+ label('velocity',String(Math.round(velocity)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
  $('guideBtn').hidden=!goal||!flying
@@ -6622,11 +6785,13 @@ function glideAir(dt){
  if(level('vaneWing'))aero.wind+=3.2*aero.glide
  return climb*dt
 }
-function startRoll(){
+function startRoll(side=bank<-.05||keys.KeyA?-1:1){
  if(!flying||paused||pending||boundToCoast()||aero.roll)return
  if(pos.y<7+clearance(pos.x,pos.z))return showLine('飞高一些再翻身',1.5)
- aero.roll=.001;aero.rollSide=bank<-.05||keys.KeyA?-1:1
+ aero.roll=.001;aero.rollSide=side
 }
+const rollAngle=()=>aero.rollSide*PI*2*ease01(aero.roll)
+const reduceRoll=matchMedia('(prefers-reduced-motion:reduce)')
 function flightPose(dt){
  if(boundToCoast()){
   aero.left*=exp(-dt*6);aero.right*=exp(-dt*6)
@@ -6634,7 +6799,7 @@ function flightPose(dt){
  }
  if(aero.roll){
   aero.roll+=dt/.86
-  body.rotation.z-=aero.rollSide*PI*2*ease01(aero.roll)
+  body.rotation.z-=rollAngle()
   if(aero.roll>=1)aero.roll=0
  }
  const arrival=coast.mode==='approach'?ease01((coast.elapsed/coast.duration-.57)/.25)*(1-coast.fold):0
@@ -10682,9 +10847,12 @@ function frame(now){
  body.position.y=.068*drift*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank
  nod*=exp(-4.3*dt)
  head.rotation.set(-.38*posePitch-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
+ // Fold at the wrists during the fastest part of the turn, then reach
+ // back out to catch the air. Flex the paper after positioning the joints.
+ const rollTuck=aero.roll?sin(PI*aero.roll)**2:0
  for(const w of wings){
   const {s,wing,tip}=w
-  const downstroke=.66*effort*stroke
+  const downstroke=.66*effort*stroke*(1-.83*rollTuck)
   const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*(.85+gale*.17)+.066*gale)
   wing.rotation.z=s*(.133+downstroke+.064*sin(t*2.1)-s*bank*.072+spanLift)
   tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
@@ -10693,7 +10861,7 @@ function frame(now){
    tip.rotation.z=tip.rotation.z*drift-s*.07*(1-drift)
   }
   const tuck=s<0?aero.left:aero.right
-  tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck)
+  tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck,.87*rollTuck)
   wing.rotation.z+=s*tuck*.19
   tip.rotation.x=.15*effort*cos(phase-.5)
   if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
@@ -10705,6 +10873,7 @@ function frame(now){
  }
 
  restPose()
+ if(rollTuck)for(const {s,wing} of wings)wing.rotation.y-=s*.34*rollTuck*(1-coast.fold)
  flightPose(dt)
  footPose()
  moveTrims(heroSuit,t,tailBank,coast.fold)

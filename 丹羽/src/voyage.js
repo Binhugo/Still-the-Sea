@@ -173,11 +173,8 @@ function hud(){
  label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已筑 '+count+' 石')
  label('height',String(Math.round(pos.y)))
- label('velocity',String(Math.round(settled()?stride.velocity:coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
- if(throttle.held||throttle.braking){
-  const text=$('velocity').textContent+' m/s'
-  if($('touchSpeed').dataset.velocity!==text)$('touchSpeed').dataset.velocity=text
- }
+ const velocity=settled()?stride.velocity:coast.mode==='circle'?min(speed,coast.radius*1.18):groundMode()?speed:travelSpeed()
+ label('velocity',String(Math.round(velocity)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
  $('guideBtn').hidden=!goal||!flying

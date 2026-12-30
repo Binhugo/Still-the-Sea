@@ -2,7 +2,7 @@
 // moving on land, but the camera cannot move the player away from a perch.
 const coast={mode:'free',reef:null,elapsed:0,duration:0,fold:0,turn:0,
  radius:0,bearing:0,cruise:16,rested:0,boost:0,entry:V(),startYaw:0,startTilt:0}
-const cargo={held:false,cooldown:0,reserve:0,delivery:false}
+const cargo={held:false,cooldown:0,interval:.26,reserve:0,delivery:false}
 const smooth=u=>u*u*(3-2*u)
 const settled=()=>coast.mode==='rest'
 const boundToCoast=()=>coast.mode!=='free'
@@ -174,6 +174,31 @@ function refill(dt){
  resupply(dt,shorelineSupply(),pos.y<2.85)
  if((keys.Space||cargo.held)&&pebble.visible&&t>=cargo.cooldown&&!groundMode())drop()
 }
+function stoneButton(airborne){
+ const button=$('drop')
+ const land=settled()
+ const canThrow=pebble.visible&&t>=cargo.cooldown
+ const enabled=land?!stride.jump:airborne
+ // Empty is still pressable, so holding through the last part of a charge
+ // can release the stone immediately, even after a slide from boost.
+ touchAction('drop',true,land?'跳跃':'投石',enabled,enabled&&(land||canThrow))
+ if(!isTouch())return
+ if(!airborne){
+  if(button.hasAttribute('data-stone')){
+   delete button.dataset.stone
+   button.style.removeProperty('--stone-fill')
+  }
+  return
+ }
+ // Use simulation time for both the refill and a full basket's short
+ // throwing interval. Neither advances while paused.
+ const cooldown=max(0,1-(cargo.cooldown-t)/cargo.interval)
+ const progress=min(1,pebble.visible?cooldown:min(low,cooldown))
+ const state=canThrow?'full':cooldown<.42?'cast':'charging'
+ if(button.dataset.stone!==state)button.dataset.stone=state
+ const fill=Math.floor(progress*360)+'deg'
+ if(button.style.getPropertyValue('--stone-fill')!==fill)button.style.setProperty('--stone-fill',fill)
+}
 function coastHud(){
  const reef=localReef(),active=!!reef
  const preparing=!active&&falls.some(v=>v.source==='player')
@@ -194,12 +219,10 @@ function coastHud(){
  // The upper slot exits construction, cancels landing or starts takeoff.
  touchAction('touchSpeed',!onLand&&!shelf.mode,null,airborne)
  touchAction('touchBrake',airborne&&!shelf.mode)
- touchAction('recenterView',lens.kept&&!lens.held&&!lens.home)
+ touchAction('recenterView',manualView()&&lens.kept&&!lens.held&&!lens.home)
  if($('buildBtn').hidden===settled())$('buildBtn').hidden=!settled()
  pad.hidden=!moving
- // Once pressed, keep the target under the thumb through refill and cooldown.
- const canThrow=pebble.visible&&t>=cargo.cooldown
- touchAction('drop',true,settled()?'跳跃':'投石',settled()?!stride.jump:airborne&&(canThrow||cargo.held))
+ stoneButton(airborne)
  touchAction('landButton',landing&&c.mode!=='leave',settled()?'起飞':c.mode==='approach'?'取消':'栖息')
  touchAction('orbitButton',landing&&moving,c.mode==='circle'?'离开':'绕岛')
  $('closeToLand').hidden=!active

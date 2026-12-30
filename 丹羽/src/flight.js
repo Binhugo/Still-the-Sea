@@ -33,6 +33,8 @@ function adjustSpeed(dt){
  }
  speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
 }
+// Use the same along-track speed for movement and the HUD during glides.
+const travelSpeed=()=>speed+2.1*aero.wind
 function flyFree(dt){
  // The terrain only adds temporary clearance. A level pass over the pines
  // returns to the same height instead of permanently raising the flight path.
@@ -64,7 +66,7 @@ function flyFree(dt){
  posePitch+=(tilt-posePitch)*(1-exp(-13*dt))
  rollInput=0
  const climb=glideAir(dt)
- const travel=(speed+2.1*aero.wind)*dt
+ const travel=travelSpeed()*dt
  pos.x-=sin(yaw)*cos(tilt)*travel;pos.z-=cos(yaw)*cos(tilt)*travel
  pos.y=min(64,max(1.55,pos.y+sin(tilt)*travel+climb))
  if((pos.y===1.55&&tilt<0)||(pos.y===64&&tilt>0))tilt=0

@@ -73,7 +73,8 @@ function panLook(dx,dy){
 function keepView(){
  lens.held=false
  lens.home=null
- lens.kept=Math.hypot(az,el)>.001
+ lens.kept=manualView()&&Math.hypot(az,el)>.001
+ if(!lens.kept)return homeLook()
  document.body.classList.remove('observing')
 }
 function endLook(){
@@ -82,8 +83,7 @@ function endLook(){
  homeLook()
 }
 function homeLook(){
- // Retained touch angles survive pause, landing and takeoff. Only an
- // explicit recenter or a desktop look release starts the return.
+ // In manual mode keep the chosen bearing through pause, landing and takeoff.
  if(lens.kept)return
  // Normalize before interpolating to avoid a long rewind after a full orbit.
  az=wrapAngle(az-lens.panLag)
@@ -108,7 +108,7 @@ function resetLook(resetZoom=true){
  document.body.classList.remove('observing')
 }
 function recenterTouchView(){
- if(!flying||paused||pending)return
+ if(!manualView()||!flying||paused||pending)return
  if(look?.free)releaseCanvas()
  lens.kept=false
  homeLook()
@@ -147,7 +147,10 @@ function updateCamera(dt){
  const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
   cam.position.set(pos.x-.91*sin(heading)*cos(lookTilt),max(1.32,pos.y+.5+.91*sin(lookTilt)-noise*.75),pos.z-.91*cos(heading)*cos(lookTilt))
-  cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12,'YXZ')
+  // Only the pilot's view goes with the roll. A reduced-motion preference
+  // keeps the horizon steady even while the bird turns over.
+  const roll=aero.roll&&!reduceRoll.matches?rollAngle():0
+  cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12-roll,'YXZ')
  }else{
   const radius=viewRadius()
   const pitch=viewPitch(az-lens.panLag,lookTilt)

@@ -31,6 +31,7 @@
  <button id="photo" title="保存无界面截图 (K)" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>留影</span></button>
  <button id="settings"  aria-label="操作与设置"><svg viewBox="0 0 24 24"><path d="M4 6H10M14 6H20M4 12H6M10 12H20M4 18H14M18 18H20"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span>操作</span></button>
  <button id="pause">暂停</button>
+ <div id="speedHUD" aria-label="当前速度"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="m8 4 6 6-6 6M14 4l6 6-6 6M2 10h5"/></svg><span id="velocity">16</span> m/s</div>
 </nav>
 <div id="season" role="group" aria-label="选择天色" hidden>
  <button data-sky="4" title="昼夜和风雨随时间推移 (J)">
@@ -52,7 +53,7 @@
 <footer id="state">
  <div id="stoneHUD"><svg viewBox="0 0 40 40"><path id="gem" d="M4 23L13 9 27 7 36 22 25 33 10 31Z"/><path d="M4 23L17 20 27 7 26 21 36 22M17 20L10 31M17 20L26 21 25 33"/></svg><div><span id="carry">衔石</span><small id="total">已筑 0 石</small></div><i id="stonePower" hidden></i></div>
  <div id="shells" hidden><svg viewBox="0 0 28 28" aria-label="海贝"><path d="M14 24 3 14 4 8 9 5 14 4 19 5 24 8 25 14Z M5 9 14 24 10 6 M14 4V24L18 6 M14 24 23 9 M10 25H18"/></svg><div><span id="shellValue">0</span><small id="shellKey">E 行囊</small></div><span id="shellDelta"></span><small id="joined"></small></div>
- <div id="meters"><div><small>高度</small><span id="height">8</span> m</div><i></i><div><small>速度</small><span id="velocity">16</span> m/s</div></div>
+ <div id="meters"><div><small>高度</small><span id="height">8</span> m</div></div>
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
 <div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
@@ -112,6 +113,7 @@
  <section id="options" role="dialog" aria-modal="true" aria-label="操作与设置">
   <div class="panelTop"><h2>飞行手记</h2><button id="close" aria-label="关闭">×</button></div>
   <label class="stickChoice">摇杆模式<select id="stickMode" aria-label="摇杆模式"><option value="fixed">固定摇杆</option><option value="dynamic">动态摇杆</option></select></label>
+  <label class="stickChoice">视角回正<select id="returnMode" aria-label="视角回正"><option value="auto">自动回正</option><option value="manual">手动回正</option></select></label>
   <p id="lesson">贴海或近岸补石。岛上任意高度均可扩建。按 F 栖息，Q 环飞，按住空格连投。开阔海面贴海飞稳至 24 m/s 可打水漂。</p>
   <button id="skyOptions" aria-controls="season" aria-expanded="false">天色<span id="skyCurrent"></span><svg class="skyCaret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg></button>
   <div id="quality" aria-label="画质">
@@ -128,7 +130,7 @@
    <div>E / I<span>行囊 / 营造</span></div><div>X<span>潮石散投</span></div><div>WASD<span>岛上步行</span></div>
    <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>U / N<span>音乐 / 风浪</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
-  <div class="touchHelp">固定摇杆在左下角，动态摇杆随左半屏落指出现。左右转向，上推爬升，下拉俯冲。右侧滑动环视，松手保留视角，点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。贴海或靠岸补石，按住「投石」连投。筑堤时点距离键改落点。上岛后从顶部「营造」布置岛屿。</div>
+  <div class="touchHelp">左手摇杆控向，上推爬升，下拉俯冲。摇杆沿外圈画一圈可翻滚。右侧滑动环视，松手自动回正。手动模式下点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。投石环满得一石，按住连投，贴海或靠岸更快。筑堤时点距离键改落点。上岛后点「营造」布置岛屿。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>

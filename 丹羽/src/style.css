@@ -42,7 +42,6 @@ nav #musicText{font-size:.9em;white-space:nowrap}
 #state small{display:block;font-size:14px;letter-spacing:.09em;color:#d7e6ef}
 #meters{font:14px Georgia,serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 #meters small{font:13px STKaiti,KaiTi,serif}#meters span{font-size:23px}
-#meters i{width:1px;height:29px;transform:rotate(19deg);margin:0 9px;background:#cddde4aa}
 #meters div{min-width:63px}
 #touch,.touchHelp,.title #state,.paused #hint,.flying #center{display:none}
 #aim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:12px;height:12px;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 2px #162e41;display:grid;place-items:center;transition:opacity .15s}
@@ -305,6 +304,20 @@ body:not(.locked) nav{
  left:max(clamp(6px,1.6vw,24px),calc(env(safe-area-inset-left) + 6px));
  right:auto;justify-content:flex-start;top:max(env(safe-area-inset-top),min(2.4vh,18px));
 }
+/* Keep one speed reading even when the compact flight layout hides the footer. */
+#speedHUD{display:none}
+body.flying nav #speedHUD{
+ display:flex;align-items:baseline;flex:none;gap:4px;pointer-events:none;
+ color:#fdf8e9;font:13px/1 Georgia,serif;letter-spacing:.02em;white-space:nowrap;
+ text-shadow:0 1px 4px #041d30,0 1px 12px #051827
+}
+#speedHUD #velocity{font-size:21px;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+#speedHUD svg{align-self:center;width:20px;height:18px;color:#ffecc4;stroke-width:1.6}
+body.flying.locked nav #speedHUD{display:flex;order:-1}
+body.flying.observing.locked nav #speedHUD{display:none}
+body.flying:not(.locked) nav{right:max(14px,env(safe-area-inset-right));pointer-events:none;flex-wrap:wrap}
+body.flying:not(.locked) nav button{flex:none;pointer-events:auto}
+body.flying:not(.locked) nav #speedHUD{margin-left:auto;padding:3px 0}
 body.paused #pauseTitle{top:max(12%,70px)}
 body.title header{top:max(11%,56px)}
 @media(max-height:400px){
