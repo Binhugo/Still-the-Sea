@@ -15,7 +15,7 @@ function pageMode(mode){
 }
 function play(){
  if(graphicsLost||!$('veil').hidden)return
- if(!flying)restoreSea()
+ if(!flying){rememberStory();restoreSea()}
  wakeAir();homeLook();look=null;lastPointer=null
  hintUntil=t+(flying?1.5:7)
  flying=true;paused=false
@@ -78,6 +78,20 @@ $('drop').onpointerup=$('drop').onpointercancel=$('drop').onlostpointercapture=(
 $('drop').onclick=e=>{if(e.detail===0)settled()?jumpFromGround():drop()}
 $('guideBtn').onclick=()=>toggleGuide()
 onkeydown=e=>{
+ if(opening.active){
+  if(['Space','Enter','KeyP'].includes(e.code)){
+   e.preventDefault()
+   if(!e.repeat){
+    if(e.code==='KeyP'||(opening.paused&&e.code==='Enter'&&e.target!==$('skipStory')))toggleStory()
+    else finishStory()
+   }
+  }
+  return
+ }
+ if(!flying&&$('veil').hidden&&(e.code==='Enter'||e.code==='Space')&&!e.repeat){
+  if(e.target===start||e.target===$('beginStory'))return
+  if(e.target===document.body||e.target===canvas){e.preventDefault();depart();return}
+ }
  if(e.target===$('music')&&(!flying||paused)&&(e.code==='Enter'||e.code==='Space'))return
  if(!$('veil').hidden){
   if(e.code==='KeyE'&&!$('pack').hidden&&!e.repeat){e.preventDefault();exitPack();return}

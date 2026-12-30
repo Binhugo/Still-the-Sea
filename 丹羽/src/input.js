@@ -18,6 +18,7 @@ fallback.onclick=()=>{manual=true;play()}
 function lockFailed(error){
  if(!pending||document.pointerLockElement===canvas)return
  pending=false
+ if(opening.active){manual=true;return}
  if(paused)return
  console.warn('Pointer lock unavailable',error)
  pause()
@@ -50,6 +51,11 @@ function lock(){
 }
 document.addEventListener('pointerlockchange',()=>{
  let was=locked;locked=document.pointerLockElement===canvas;document.body.classList.toggle("locked",locked)
+ if(opening.active){
+  if(locked){pending=false;if(opening.paused||manual)document.exitPointerLock()}
+  else if(was)pauseStory()
+  return
+ }
  if(locked){
   pending=false
   if(paused||manual)document.exitPointerLock()
@@ -86,7 +92,7 @@ document.addEventListener('mousemove',e=>{
   lastPointer={x:e.clientX,y:e.clientY}
  }else lastPointer=null
 })
-onblur=()=>{hush();stopInput();if(flying&&!paused&&!pending)pause()}
+onblur=()=>{if(opening.active)return pauseStory();hush();stopInput();if(flying&&!paused&&!pending)pause()}
 // A focus change during pointer-lock acquisition silences playback but
 // does not pause flight. Resume only once the foreground flight is active.
 function restoreFlightAudio(){
@@ -97,11 +103,16 @@ function restoreFlightAudio(){
 window.addEventListener('focus',restoreFlightAudio)
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)return
+ if(opening.active)return pauseStory()
  if(flying&&!paused)pause()
  else hush()
 })
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('mousedown',e=>{
+ if(opening.active){
+  if(e.button===2){e.preventDefault();toggleStory()}
+  return
+ }
  if(!$('veil').hidden)return
  if(e.button===2){
   e.preventDefault()
@@ -113,6 +124,7 @@ document.addEventListener('mousedown',e=>{
 })
 document.addEventListener('mouseup',e=>{if(e.button===0)endLook()})
 canvas.onwheel=e=>{
+ if(opening.active)return
  if(shelf.mode&&!paused){e.preventDefault();shelf.range=max(5,min(57,shelf.range-e.deltaY*(e.deltaMode?.8:.024)));return}
  if(first)return
  e.preventDefault()
@@ -120,8 +132,8 @@ canvas.onwheel=e=>{
 }
 canvas.onpointerleave=()=>{lastPointer=null}
 canvas.onpointerdown=e=>{
- if(e.button!==0)return
- if(!flying){play();return}
+ if(opening.active||e.button!==0)return
+ if(!flying)return
  if(!paused&&e.pointerType==='mouse'){
   if(manual)canvas.setPointerCapture(e.pointerId)
   else if(!locked&&!pending)lock()

@@ -284,3 +284,19 @@ nav #skyDial{gap:7px;white-space:nowrap;color:#ffefd2;flex:none}
  body.flying:not(.locked) nav,body.paused nav{gap:0;left:6px;right:6px}
  body.flying:not(.locked) nav button,body.paused nav button{padding-inline:2px}
 }
+#alternate{margin:7px auto -2px}
+#alternate button{font-size:clamp(15px,1.1vw,19px);letter-spacing:.18em;padding:6px 16px}
+#alternate button:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg)}
+body:not(.title) #alternate,.inStory>*:not(#opening):not(canvas){display:none!important}
+#opening{position:fixed;inset:0;background:#061422;z-index:10;display:grid;place-items:center}
+#opening canvas{position:static;z-index:auto;display:block;width:min(100vw,177.77778vh);height:auto;grid-area:1/1}
+#skipStory{position:absolute;right:max(3vw,env(safe-area-inset-right));bottom:max(4vh,env(safe-area-inset-bottom));padding:8px 13px;gap:8px;background:#07192c52;border:1px solid #ecf5ef45;font-size:clamp(15px,1.04vw,19px);transition:opacity .3s}
+#skipStory small{font:inherit;font-size:.75em;opacity:.75}
+#skipStory svg{width:16px;height:16px}
+#skipStory:hover,#skipStory:focus-visible{opacity:1!important;background:#122b43d6}
+#opening.still canvas{filter:brightness(.54)}
+#resumeStory{grid-area:1/1;z-index:1;padding:10px 26px;border:1px solid #d6e9e5b3;background:#0d2439a8;letter-spacing:.22em;font-size:21px}
+@media(pointer:coarse){#skipStory small{display:none}}
+@media(max-height:480px){#alternate{margin:0 auto -5px}#alternate button{padding:4px 10px;font-size:14px}}
+@keyframes arrive{from{opacity:0}}
+.flying #hint,.flying #state,.flying #aim,.flying nav{animation:arrive .68s ease-out}

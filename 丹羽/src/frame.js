@@ -2,6 +2,7 @@ let frozenImage='',graphicsLost=false
 canvas.addEventListener('webglcontextlost',e=>{
  e.preventDefault()
  graphicsLost=true
+ if(opening.active)pauseStory()
  if(flying&&!paused)pause()
  hush()
  start.disabled=fallback.disabled=true
@@ -21,10 +22,11 @@ function frame(now){
  const dt=max(0,min(.08,(now-last)/1000))
  last=now
  if(graphicsLost)return
+ if(opening.active&&storyFrame())return
  previewFrame(now)
  tuneResolution(dt,flying&&!pending&&!paused)
  weather(dt)
- if(paused||pending){
+ if(paused||(pending&&!opening.active)){
   updateCamera(dt)
   if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
   plotGoal()
@@ -39,7 +41,7 @@ function frame(now){
  frozenImage=''
  t+=dt;uniforms.t.value=t
  if(flying)fly(dt)
- else {pos.z-=dt*3.4;recenterSea()}
+ else if(!opening.active){pos.z-=dt*3.4;recenterSea()}
  uniforms.bird.value.copy(pos)
  uniforms.glide.value.set(sin(yaw),cos(yaw),max(0,1-(pos.y-1.55)/2.9),min(1,speed/21))
  if(flying)sampleWake()
@@ -50,14 +52,17 @@ function frame(now){
  let boost=keys.KeyW&&!groundMode()
  let urge=max(boost?1:0,min(1,max(0,aero.lean*2)), min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
  urge*=1-.974*aero.glide
+ if(opening.active)urge=0
  effort+=(urge-effort)*(1-exp(-5*dt))
  sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
  wingLoad+=(effort-wingLoad)*(1-exp(-9*dt));beat+=dt*(5.65+wingLoad*2.84)
  let phase=beat-.21*cos(beat),stroke=sin(phase),recovery=max(0,cos(phase))
  if(liveSound&&acoustics)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
  rig.rotation.y=yaw
- body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*sin(t*1.7),'XZY')
- body.position.y=.068*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank
+ // Start level at the exact paper pose, then ease into the normal air motion.
+ const drift=opening.active?ease01((opening.elapsed-64.6)/1.4):1
+ body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*drift*sin(t*1.7),'XZY')
+ body.position.y=.068*drift*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank
  nod*=exp(-4.3*dt)
  head.rotation.set(-.38*posePitch-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
  for(const w of wings){
@@ -66,6 +71,10 @@ function frame(now){
   const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*(.85+gale*.17)+.066*gale)
   wing.rotation.z=s*(.133+downstroke+.064*sin(t*2.1)-s*bank*.072+spanLift)
   tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
+  if(opening.active){
+   wing.rotation.z=wing.rotation.z*drift+s*.028*(1-drift)
+   tip.rotation.z=tip.rotation.z*drift-s*.07*(1-drift)
+  }
   const tuck=s<0?aero.left:aero.right
   tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck)
   wing.rotation.z+=s*tuck*.19
@@ -75,6 +84,7 @@ function frame(now){
  for(let {s,tail} of tails){
   tail.rotation.x=.088*sin(t*3+s*.33)+.19*tilt+.073*effort*sin(phase-1.75)-skim*(.144+.114*gale+.107*max(0,bank*s))
   tail.rotation.z=s*.025-.14*(bank-tailBank);tail.rotation.y=tailBank*.31+s*(.135*sweep-.049*sin(t*1.35)-.13*Math.abs(bank))
+  if(opening.active){tail.rotation.x*=drift;tail.rotation.y*=drift}
  }
 
  restPose()
@@ -84,14 +94,16 @@ function frame(now){
  animateCompanion(dt)
  if(flying){encounterFrame(dt);animatePlaces(dt)}
  afterword()
- updateCamera(dt)
+ if(opening.active)storyCamera()
+ else updateCamera(dt)
  // Flight and collision use the precise heading. Keep the visible plumage
  // and the wingtip trails with the camera through a coalesced mouse burst.
  if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
  leaveTrails()
  drawSounding()
  if(flying)hud()
- r.render(scene,cam)
+ if(opening.active&&opening.elapsed<64.67)revealBird()
+ else r.render(scene,cam)
 }
 setPlumage()
 requestAnimationFrame(frame)

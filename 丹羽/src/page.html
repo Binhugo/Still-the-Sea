@@ -60,8 +60,13 @@
  <label id="mix" hidden>潮痕<input id="musicVolume" aria-label="音乐音量" type="range" min="5" max="100" step="5" value="90"><output id="mixLevel" for="musicVolume">90%</output></label>
  <div id="musicError" role="status" hidden>音乐未能播放，点音符重试</div>
  <div id="actions"><button id="start">展翅</button><button id="fallback" hidden>自由飞行</button></div>
+ <div id="alternate"><button id="beginStory" hidden>重温序章</button></div>
  <div id="msg"></div>
 </div>
+<section id="opening" aria-label="海未平 · 序章" hidden>
+ <button id="resumeStory" hidden>继续观看</button>
+ <button id="skipStory" aria-keyshortcuts="Space Enter"><span>跳过</span><small>空格</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zM19 5v14"/></svg></button>
+</section>
 <div id="pauseTitle">风 歇</div><div id="shutter" role="status"></div>
 <div id="veil" hidden>
  <section id="pack" role="dialog" aria-modal="true" aria-label="行囊" hidden>
