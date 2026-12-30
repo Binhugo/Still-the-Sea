@@ -264,6 +264,10 @@ function impact(point,preferred=null,amount=1,source='player'){
  const onLand=was>0&&landY(reef,point.x,point.z)>max(.1,swell(point.x,point.z))
  reef.time=t
  rebuildLand(reef,was)
+ // An in-flight landing request is resolved by finishThrow in this very
+ // frame, after arrangeReefs has run. Let the foot and camera samplers see
+ // the new island before they reserve the first perch.
+ if(!was&&metersTo(pos,reef)-reefRadius(reef)<86&&!nearReefs.includes(reef))nearReefs.push(reef)
  if(!goal||(!guide&&source==='player'))goal=reef
  if(onLand)scatterChips(point)
  else splashAt(point)

@@ -2,6 +2,12 @@
 
 本项目使用 Three.js 和 Canvas，面向 TapTap 横屏 H5。自测与商店上架分开进行，测试包不接排行榜。
 
+## v3.6.0-test.1
+
+从 v3.5.0-test.6 继续开发，沿用摇杆和回正模式。触屏与电脑共用飞行指南、同伴、拾遗、奇遇和营造逻辑。提示偏好保存在当前设备，游戏进度继续使用现有云存档。五项平台成就保持原标识。
+
+构建后在丹羽目录运行 `node fieldtest.cjs msedge` 检查手机指南、新手提示和海面分块。运行 `skimtest.cjs`、`clearancetest.cjs`、`friendtest.cjs`、`echotest.cjs`、`buildshoretest.cjs` 时也用相同命令格式。测试使用隔离配置，模拟触屏无法替代真机测帧。
+
 ## 编译
 
 在 `丹羽` 下运行 `node build.cjs`。本地预览执行 `node tap/build.cjs --preview`，入口为 `.taptap/web-preview/index.html`。浏览器里没有 TapTap 的服务时，使用本地存档，隐藏云同步与平台成就入口。

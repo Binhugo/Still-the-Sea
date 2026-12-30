@@ -1,4 +1,7 @@
 const yard={slot:0,turn:0,land:null,display:null,moving:false,detail:false}
+function lotSide(slot,anchor){
+ return placeNames[anchor?(Math.round(Math.atan2(anchor[0],-anchor[1])*4/PI)+8)%8:slot]+'面'
+}
 function yardStart(){
  const land=settled()?coast.reef:null
  yard.moving=false;yard.detail=false
@@ -25,7 +28,7 @@ function checkSite(reef,slot,key){
  else if(spec.single&&hasPlace(reef,key)&&!same)block='这座岛已有'+spec.name
  else if(!old&&(reef.decor?.length||0)>=decorLimit(reef.n))block='空位已满，可替换或继续扩岛'
  else if(due>journal.shells)block='还差 '+(due-journal.shells)+' 贝'
- if(!block&&slot===yard.slot)block=canPlace(reef,slot,key,yard.anchor)
+ if(!block)block=canPlace(reef,slot,key,slot===yard.slot?yard.anchor:old?.anchor)
  return {block,due,old,same}
 }
 function saveLayout(land,items){
@@ -60,7 +63,7 @@ function moveHere(to){
  const items=land.decor.map(v=>v.slot===yard.slot?{...v,slot:to,anchor:destination?.anchor}:v.slot===to?{...v,slot:yard.slot,anchor:source?.anchor}:v)
  for(const item of items){
   if(item.slot!==yard.slot&&item.slot!==to)continue
-  if(blocksWalker(land,lotAt(land,item.slot,item),item.key))return false
+  if(canPlace(land,item.slot,item.key,item.anchor,items))return false
  }
  saveLayout(land,items)
  return true
@@ -69,16 +72,17 @@ function handlePin(i){
  const land=yard.land
  if(!land||!settled())return
  const moving=yard.moving&&i!==yard.slot,edit=moving&&moveHere(i)
- if(moving&&!edit){$('packNote').textContent='请为精卫留出转身的空间';return}
+ if(moving&&!edit){$('packNote').textContent='这里放不下，换个编号或取消移位后点「寻址」。';return}
  yard.slot=i;yard.moving=false
  const item=land.decor?.find(v=>v.slot===i)
  if(item)packState.key=item.key
  yard.turn=item?.turn||0;yard.anchor=item?.anchor||null
  drawPack()
- if(edit)$('packNote').textContent='已移到'+placeNames[i]+'面'
+ if(edit)$('packNote').textContent='已移到'+lotSide(i,yard.anchor)
 }
 function showPlot(land,key){
- const placing=land.n>=structures[key].min&&!yard.moving
+ const placing=land.n>=structures[key].min&&!yard.moving&&
+  !(structures[key].single&&land.decor?.some(v=>v.slot!==yard.slot&&v.key===key))
  const decor=placing?(land.decor||[]).filter(v=>v.slot!==yard.slot&&(!structures[key].single||v.key!==key)).concat([{key,slot:yard.slot,turn:yard.turn,anchor:yard.anchor}]):land.decor
  const copy={n:land.n,x:0,z:0,seed:land.seed,rim:land.rim,decor}
  const model=reefMesh(copy,true)
@@ -100,13 +104,19 @@ function showPlot(land,key){
   pin.wire=line;wires.append(line)
   if(pin.slot===yard.slot)line.classList.add('targeted')
   const {slot:i,placed}=pin
-  const name=placeNames[i]+'　'+(placed?structures[placed.key].name:'空地')
+  const name=lotSide(i,placed?.anchor)+'　'+(placed?structures[placed.key].name:'空地')
   const b=smallButton(String(i+1),()=>handlePin(i),div,'pin')
   b.title=name;b.setAttribute('aria-label',name)
   b.dataset.slot=i
   b.setAttribute('aria-pressed',yard.slot===i)
   b.classList.toggle('built',!!placed)
   pin.button=b
+ }
+ const pair=placing&&pairedLot(copy,key,yard.slot)
+ const link=pair&&document.createElementNS(ns,'line')
+ if(link){
+  link.classList.add(wheelSeconds(copy.lots)===6?'connected':'distant')
+  wires.append(link)
  }
  studio.locate=cam=>{
   for(const pin of pins){
@@ -119,6 +129,11 @@ function showPlot(land,key){
    pin.wire.setAttribute('y1',y+'%')
    pin.wire.setAttribute('x2',(50+50*p.x)+'%')
    pin.wire.setAttribute('y2',(50-50*p.y)+'%')
+   if(link&&(pin.slot===yard.slot||pin.slot===pair.slot)){
+    const id=pin.slot===pair.slot?'1':'2'
+    link.setAttribute('x'+id,(50+50*p.x)+'%')
+    link.setAttribute('y'+id,(50-50*p.y)+'%')
+   }
   }
  }
  studio.locate(studio.camera)
@@ -134,6 +149,7 @@ function projectMark(key){
   ['13,61 23,11 47,11 54,61','17,27 51,27 47,38 22,38','6,46 24,36 13,32 29,21 18,17 35,3 56,17 42,21 60,33 46,36 66,46']
  ]
  images.push(['','',''],['13,61 54,61 50,52 18,52','18,52 20,13 31,6 47,13 48,52','30,15 36,15 36,45 30,45'],['8,58 14,58 14,29 8,29','5,39 19,27 41,23 62,35 62,43 40,30 18,33 5,47','56,31 61,31 61,60 56,60'],['12,57 16,57 16,15 51,15 51,57 56,57 56,10 12,10','16,29 54,29 54,35 16,35','16,49 54,49 54,54 16,54'])
+ images.push(['11,60 22,50 17,39 53,39 48,50 59,60','8,15 35,2 62,15 35,10','2,25 25,34 35,16 45,34 68,25 51,45 19,45'])
  if(index===6||index>=images.length)images[index]=['9,31 61,31 49,51 20,51','11,30 28,20 57,24 63,32 29,38','24,26 29,14 39,15 46,29 37,35']
  return '<svg class="paperMark" viewBox="0 0 70 64">'+images[index].map((v,i)=>'<polygon points="'+v+'" fill="'+['#a09e96','#edbc76',key==='plum'?'#efe0d7':key==='vane'?'#bd492e':'#70a4a5'][i]+'"/>').join('')+'</svg>'
 }
@@ -160,8 +176,16 @@ function drawYard(key){
  const slot=yard.slot
  const {block,old,due,same}=checkSite(land,slot,key)
  $('rank').textContent=siteName(land)+'　'+(land.decor?.length||0)+' / '+decorLimit(land.n)
- tell.textContent=(yard.anchor?'自选　':'')+'第 '+(slot+1)+' 位　·　'+placeNames[slot]+'面　·　'+(old?structures[old.key].name:'空地')
- note.textContent='选编号，轻点岛面改址，拖动旋转。收回可全额退贝。'
+ tell.textContent=(yard.anchor?'自选 ':'')+(slot+1)+' 号 · '+lotSide(slot,yard.anchor)+' · '+(old?structures[old.key].name:'空地')
+ note.textContent='选编号，点岛面改址，或用「寻址」找平地。收回全额退贝。'
+ const pair=pairedLot(land,key,slot)
+ if(pair&&!yard.moving&&land.n>=data.min){
+  const gap=metersTo(pair,lotAt(land,slot,{anchor:yard.anchor}))
+  const status=document.createElement('strong')
+  status.className='wheelGap'
+  status.textContent='距'+structures[pair.key].name+' '+(Math.ceil(gap*10)/10)+' 米 · '+(gap<=8?'每六秒两石':'每九秒两石')
+  tell.append(status)
+ }
  if(yard.moving){
   tell.textContent='点另一处移位，已有物件会互换位置'
   smallButton('取消移位',()=>{yard.moving=false;drawPack()},use,'wear')
@@ -170,11 +194,11 @@ function drawYard(key){
    if(buildHere(key,slot,0,true)){yard.turn=0;yard.anchor=null;drawPack();$('packNote').textContent='已收回'+data.name+(data.price?'，退回 '+data.price+' 海贝':'')}
   },use,'wear')
   smallButton('移位',()=>{yard.moving=true;drawPack()},use,'wear')
-  smallButton(yard.anchor!==(old.anchor||null)?'确认改址':'转向 45°',()=>{
+  smallButton(block|| (yard.anchor!==(old.anchor||null)?'确认改址':'转向 45°'),()=>{
    if(block){$('packNote').textContent=block;return}
    yard.turn=yard.anchor!==(old.anchor||null)?old.turn:(old.turn+1)%8
    if(buildHere(key,slot,yard.turn))drawPack()
-  },use,'trade')
+  },use,'trade').disabled=!!block
  }else if(block){
   smallButton(block,()=>{},use,'wear').disabled=true
  }else{
@@ -182,7 +206,7 @@ function drawYard(key){
   const label=(old?'替换':'安放')+(due>0?'　'+due+' 贝':due<0?'　退回 '+(-due)+' 贝':'')
   smallButton(label,()=>{
    if(buildHere(key,slot,yard.turn)){
-    drawPack();$('packNote').textContent='已在'+placeNames[slot]+'面安放'+data.name
+    drawPack();$('packNote').textContent='已在'+lotSide(slot,yard.anchor)+'安放'+data.name
    }
   },use,'trade')
  }
@@ -194,6 +218,8 @@ function drawYard(key){
  if(!yard.detail&&!yard.moving){
   const scale=smallButton('大小 '+Math.round((yard.anchor?.[2]||1)*100)+'%',sizeAnchor,$('plotTools'),'lotScale')
   scale.title='循环切换 75%、100%、120%'
+  if(land.n>=data.min&&(!data.single||same||!hasPlace(land,key)))
+   smallButton('寻址',suggestLot,$('plotTools'),'suggestLot').title='预选一处平地，优先让采石轮靠近承露台'
  }
  if(!yard.moving)smallButton(yard.detail?'看全岛':'看单件',()=>{yard.detail=!yard.detail;drawPack()},$('plotTools'),'showPiece')
 }

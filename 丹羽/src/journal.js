@@ -13,8 +13,9 @@ const toolshed={
  vaneWing:{name:'乘风羽',cost:[59],part:'风羽',take:2,fee:12,blurb:'按住 Shift 借风前行，滑翔时加快航速，乘上升气流爬得更快。'}
 }
 const friends={
- gull:{name:'白翎鸥',cost:16,blurb:'跟随你的航迹盘旋。你每投中三次，它便循着落点，衔来三石。'},
- swift:{name:'乌尾燕',cost:20,blurb:'擅长在浪间寻宝。每两投捎来一石和一枚海贝，途中的奇遇也会多得四枚海贝。'}
+ gull:{name:'白翎鸥',cost:16,benefit:'每三投　额外 3 石',blurb:'跟随你的航迹盘旋。你每投中三次，它便循着落点，衔来三石。'},
+ swift:{name:'乌尾燕',cost:20,benefit:'每两投　补充 1 石和 1 贝',blurb:'擅长在浪间寻宝。每两投捎来一石和一枚海贝，途中的奇遇也会多得四枚海贝。'},
+ fisher:{name:'翠鸟',cost:24,interval:1.6,benefit:'滑翔时　每 1.6 秒补 1 石',blurb:'它一头扎进浪里，衔着石子追上你。远离岛岸，滑翔时也能在高空补石。'}
 }
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
@@ -58,10 +59,16 @@ function resupply(seconds,ground,sea){
  // but only accelerates gathering near shore. Jade retains its aerial bonus.
  if(!Number.isFinite(delay)&&isTouch())delay=3.6
  if(level('hammer'))delay*=1.31
+ // The faster source wins. Keep the same fractional charge through a
+ // shoreline crossing so the touch ring and the actual stone agree.
+ const fishing=journal.friend==='fisher'&&coast.mode==='free'&&(keys.ShiftLeft||keys.ShiftRight)&&delay>friends.fisher.interval
+ if(fishing)delay=friends.fisher.interval
+ if(ground&&hasPlace(ground,'dew'))delay/=1.5
  if(carryCount()<capacity()&&Number.isFinite(delay)){
   low+=seconds/delay
   if(low>=1){
    storeStones(carryCount()+1)
+   if(fishing)follow.lastDrop=t
    notice=t+1.2;low=max(0,low-1);nod=.57
   }
  }else low=0
@@ -141,7 +148,8 @@ function journalHud(){
  if(t>=shellUntil)$('shellDelta').classList.remove('show')
  $('shells').hidden=!journal.throws&&!journal.shells
  const name=journal.tool?toolshed[journal.tool].name:''
- const friend=journal.friend?friends[journal.friend].name+' '+(journal.friend==='gull'?journal.gullBeat+'/3':journal.swiftBeat+'/2'):''
+ const beat=journal.friend==='gull'?journal.gullBeat+'/3':journal.friend==='swift'?journal.swiftBeat+'/2':''
+ const friend=journal.friend?friends[journal.friend].name+(beat?' '+beat:''):''
  const text=[name,friend].filter(Boolean).join(' · ')
  if($('joined').textContent!==text)$('joined').textContent=text
 }

@@ -14,7 +14,9 @@ const trimmings={
  jadePin:{name:'玉扣',place:'back',label:'背',price:16,blurb:'深青玉韘嵌在背上。两道细细的鎏金边延伸到翼根。',tint:'#76c7b2'},
  pennant:{name:'帆尾',place:'tail',label:'尾',event:'sail',blurb:'轻舟上迎风的小旗，系到尾羽上便是一对长长的风帆。',tint:'#f6d396'},
  star:{name:'流金',place:'trail',label:'翼迹',event:'tide',blurb:'翼尖沾了金色潮沫，滑翔和急转时留下两缕金线。',tint:'#ffdf81'},
- plume:{name:'云簪',place:'crown',label:'冠',event:'wind',blurb:'将风门的三片白羽收在冠后，配一粒天青色的玉珠。',tint:'#ccedf8'}
+ plume:{name:'云簪',place:'crown',label:'冠',event:'wind',blurb:'将风门的三片白羽收在冠后，配一粒天青色的玉珠。',tint:'#ccedf8'},
+ skiff:{name:'纸舟',place:'back',label:'背',price:12,blurb:'半张船票折成的小船。两道折痕之间，留着一线朱红。',tint:'#efd8ac'},
+ foam:{name:'潮光',place:'trail',label:'翼迹',price:20,blurb:'翼尖拖着两缕浅青的海光，掠过夜海时最清楚。',tint:'#8dece9'}
 }
 const dressSlots={crown:null,tail:null,back:null,trail:null}
 function cleanWardrobe(record){

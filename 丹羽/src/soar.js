@@ -36,7 +36,15 @@ function overflight(x,z,line=false){
  return y
 }
 function avoidLand(dt,nominal,prior){
- const target=max(0,overflight(pos.x,pos.z,true)+1.55-nominal)
+ // A roll can start high enough yet be nearly inverted at the end of a dive.
+ // Reserve room for the down-going wing before the quarter-turn. This lift
+ // is temporary and never feeds the stick, heading or nominal altitude.
+ const phase=aero.roll?min(1,aero.roll+dt/.86):0
+ const guard=ease01(phase/.18)*bell(phase-.81,.19)
+ const route=overflight(pos.x,pos.z,true)
+ const surface=clearance(pos.x,pos.z)
+ const hard=surface+1.55+guard*2.86
+ const target=max(0,max(route+1.55,hard+.27*guard)-nominal)
  // A broad spatial ramp starts before the wing tips arrive. Dampen retreat,
  // even after passing from one treetop to the next, without ever accumulating lift.
  const gain=(a,b)=>a+(b-a)*(1-exp(-dt*(b>a?15:4.8)))
@@ -44,7 +52,6 @@ function avoidLand(dt,nominal,prior){
  let lift=gain(prior,target)
  // Smoothly exhaust the last centimetres instead of leaving a residual bias.
  if(target===0&&prior<.53)lift=max(0,Math.sqrt(prior)-1.75*dt)**2
- const hard=clearance(pos.x,pos.z)+1.55
  // A sudden mouse turn changes the look-ahead cone in one frame. Limit the
  // response to that change while retaining a strict physical clearance.
  const response=dt*max(9,speed*.94)

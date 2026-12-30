@@ -53,8 +53,11 @@ function landOrFly(selected=null){
  const reef=selected||localReef()
  if(!reef&&requestApproach('rest'))return
  if(!reef)return showLine(isles.length?'靠近岛岸后再栖息　·　G 寻礁':'先投一石，给自己一处落脚的地方',2.6)
+ const site=choosePerch(reef)
+ if(!site)return showLine('此处难以落脚，靠近一块空地再试',2.3)
  assignCoast('approach',reef)
- coast.site=choosePerch(reef)
+ coast.site=site
+ coast.roof=wingRoof(site)
  approachProfile(coast)
  const horizontal=metersTo(pos,coast.site),down=Math.abs(pos.y-perchY(reef))
  const via=coast.direct?0:max(0,coast.crown-perchY(reef))
@@ -69,6 +72,7 @@ function landOrFly(selected=null){
 function riseFromLand(){
  const reef=coast.reef
  assignCoast('leave',reef)
+ coast.roof=wingRoof(pos)
  coast.takeoffYaw=null;coast.depart=0
  coast.duration=1.52
  coast.rested=0
@@ -84,6 +88,7 @@ function circleIsland(selected=null){
  const start=settled()
  coast.lifting=start
  assignCoast('circle',reef)
+ if(start)coast.roof=wingRoof(pos)
  coast.duration=start?min(4.8,1.45+reefRadius(reef)/38):1.35
  coast.radius=metersTo(pos,reef)
  coast.bearing=coast.radius<.0001?yaw+PI:Math.atan2(pos.x-reef.x,pos.z-reef.z)
@@ -161,11 +166,26 @@ function guidedFlight(dt){
  rollInput=0
  tripDistance+=Math.hypot(pos.x-x0,pos.z-z0)
 }
+// Check eaves and canopies beyond the folded footprint. A tower beside
+// the landing site can be taller than the first few metres of the climb.
+function wingRoof(site){
+ let top=0
+ for(const r of nearReefs){
+  const size=max(1,r.mesh.scale.x)
+  for(const o of r.obstacles){
+   if((site.x-r.x-o.x*size)**2+(site.z-r.z-o.z*size)**2<(o.r*size+4.35)**2)
+    top=max(top,o.h*max(1,r.mesh.scale.y))
+  }
+ }
+ return top
+}
 function updatePerch(dt){
  const u=coast.elapsed/max(.01,coast.duration)
- const approaching=coast.mode==='approach'?ease01((u-.53)/.4):0
+ const closeRoof=coast.roof>coast.site?.y
+ const approaching=coast.mode==='approach'?(closeRoof?ease01((u-(coast.direct?.01:.28))/.24):ease01((u-.53)/.4)):0
  const leaving=coast.mode==='leave'||(coast.mode==='circle'&&coast.lifting)
- const target=settled()?1:leaving?(coast.openFold||0)*(1-ease01((u-.08)/.22)):approaching
+ const spread=leaving?min(ease01((u-.08)/.22),ease01((pos.y-coast.roof-.25)/1.45)):0
+ const target=settled()?1:leaving?(coast.openFold||0)*(1-spread):approaching
  coast.fold+=(target-coast.fold)*(1-exp(-dt*(target>coast.fold?6:10)))
  if(coast.fold<.0005&&target===0)coast.fold=0
 }

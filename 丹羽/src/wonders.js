@@ -9,6 +9,8 @@ const sightings={
  geese:['归雁','追上迁徙的雁群，在两翼之间同行。','风羽',2],
  glass:['镜海','远处有一片不动的水，飞过它的中央。','',0]
 }
+// Unlike the eight supply signs, these leave only an illustrated page.
+const seaEchoes={liner:1,shoalFish:1}
 const wonderLayer=group(scene),wonderModels={},discoveryIDs=Object.keys(sightings)
 let wonder=null,wonderTime=26+Math.random()*15,lastWonder=null,quietPulse=0
 function memoryOfSea(data){
@@ -24,7 +26,52 @@ function createSign(kind){
   planes.push([c,...hi])
   for(let k=0;k<4;k++)planes.push([k%2?c:0x526775,lo[k],lo[(k+1)%4],hi[(k+1)%4],hi[k]])
  }
- if(kind==='city'){
+ if(kind==='liner'){
+  // The promenade, the two-tone funnel and the wing on the bow echo the opening.
+  const windows=group(root),porthole=group(root),lights=[],lamp=[]
+  for(const s of [-1,1]){
+   const deck=[-41,5.3,s*6],stern=[-37,-2,s*4],prow=[42,6.5,0],rim=[31,5.2,s*6]
+   planes.push([0x2e475f,deck,stern,[32,-2,s*4],rim],[0x536879,rim,[32,-2,s*4],prow],
+    [0x374f64,[32,-2,s*4],[34,-2,0],prow],[0x8facb4,deck,rim,prow,[-41,5.3,0]],
+    [0xe4e6d6,[22,3.1,s*6.04],[24,2.4,s*6.04],[27,3.4,s*6.04],[24,1.7,s*6.04]])
+   for(let j=0;j<5;j++){
+    const start=-35+j*.95,y=6.45+j*1.22
+    for(let i=0;i<39;i++){
+     const x=start+i*1.57,z=5.16*s
+     const pane=[[x,y,z],[x+1.07,y,z],[x+1.07,y+.52,z],[x,y+.52,z]]
+     if(i===6&&j===2)lamp.push([0xffd18c,...pane])
+     else if(rng()>.53)lights.push([rng()>.2?0xfbe2ac:0xd5f4fa,...pane])
+     else planes.push([0x415e70,...pane])
+    }
+   }
+   for(let j=0;j<12;j++)slab(-32+j*4.3,5.25,s*5.5,3.45,.86,1.2,0xc69b72,1.12)
+  }
+  slab(-5,5.1,0,65,7.54,10.24,0xa4b6bf,1)
+  slab(-1,12.64,0,61.5,.71,11.4,0xebf2de)
+  slab(2,13.35,0,54,1.18,9,0x73919e)
+  slab(2,14.53,0,54,.36,10,0xd5e3df)
+  slab(-12,14.89,0,8.4,4.3,6.4,0x3b546a,.68)
+  slab(-12,17.05,0,7.38,.7,5.8,0xe3e7d5)
+  slab(21,14.85,0,.54,6.65,.54,0x66828e,.32)
+  slab(21,18.41,0,3.5,.27,1.5,0x8598a6)
+  for(const x of [-21,-6,12,16])slab(x,14.85,0,2.7,1.9,2.7,0xd7e2de,.45)
+  for(let i=0;i<9;i++)slab(-40-i*1.91,.26,-1+sin(i)*2,3,.12,.55,0xbbd9e2)
+  // Individual inks allow the last window to linger after the rest fade out.
+  const bank=folded(windows,lights,signalStock.clone()),last=folded(porthole,lamp,signalStock.clone())
+  parts.push({bank,last})
+ }else if(kind==='shoalFish'){
+  for(let i=0;i<14;i++){
+   const fish=group(root),faces=[]
+   for(const s of [-1,1]){
+    const g=[.23*s,.09,0],tip=[0,0,-1],tail=[0,0,.86]
+    faces.push([0x4f929d,tip,g,tail],[0xc8efeb,tip,[0,-.24,0],tail,g],
+     [0xe8edd5,g,[1.25*s,.48,.58],[s*.42,.22,.49]],
+     [0x91cccf,g,[s*.42,.22,.49],tail],[0x70aeb9,[0,.05,.61],[s*.44,.18,1.18],tail])
+   }
+   folded(fish,faces,signalStock)
+   parts.push(fish)
+  }
+ }else if(kind==='city'){
   for(let i=-6;i<=6;i++){
    const x=i*7,h=3+Math.floor(rng()*6),z=-rng()*20
    slab(x,-3,z,7,4+h,5,0x92a7ad)
@@ -41,11 +88,11 @@ function createSign(kind){
   for(const k of [-1,1]){
    for(let j=0;j<5;j++){
     const h=j?4+6*rng():15
-    slab(k*(10+j*4),-1.68,-j*5,2.1,h,2.8,0x809397,.79)
-    slab(k*(10+j*4),h-1.73,-j*5,3.4,.82,3,0xa4a886)
+    slab(k*(14+j*4),-1.68,-j*5,2.1,h,2.8,0x809397,.79)
+    slab(k*(14+j*4),h-1.73,-j*5,3.4,.82,3,0xa4a886)
    }
-   slab(8.2*k,13.45,0,8.8,1.22,3.7,0x768583)
-   for(let j=0;j<4;j++)slab(k*10.1,1.86+j*.74,1.32,.49,.36,.2,0xe2c37f)
+   slab(13*k,13.45,0,6,1.22,3.7,0x768583)
+   for(let j=0;j<4;j++)slab(k*14.1,1.86+j*.74,1.32,.49,.36,.2,0xe2c37f)
   }
   // The crossing is open all the way to the sky.
   for(let j=0;j<7;j++)slab(0,-1.58,5+j*1.2,23-j*1.5,2.08-.12*j,1.3,0xa4aba0)
@@ -98,15 +145,35 @@ function createSign(kind){
  })
  return {root,parts,inks}
 }
+// A capsule along the proposed path, measured in world space after sea shifts.
+// Scan only on placement, movement of a few metres, or a change to the coastline.
+function clearSeaLane(x,z,pad,dx=0,dz=0){
+ const len=dx*dx+dz*dz
+ function blocked(u,v,r){
+  const a=u-x,b=v-z,k=len?max(0,min(1,(a*dx+b*dz)/len)):0
+  return (a-k*dx)**2+(b-k*dz)**2<(r+pad)**2
+ }
+ for(const island of isles)if(blocked(island.x,island.z,reefRadius(island)))return false
+ const origin=shelf.root.position
+ for(const dot of shelf.edits)if(blocked(origin.x+dot.x,origin.z+dot.z,10))return false
+ return true
+}
+const signRadii={city:54,liner:59,shoalFish:36,geese:44,flotilla:42,drift:7,cyclone:41,meteor:10,relic:38,glass:44}
+function roomForSign(kind,p,heading){
+ const ahead=kind==='geese'?49:kind==='flotilla'?23:0
+ const offset=kind==='liner'?14:kind==='meteor'?71:0
+ const reach=kind==='meteor'?34:ahead
+ return clearSeaLane(p.x,p.z,signRadii[kind]+5,offset*cos(heading)-reach*sin(heading),-offset*sin(heading)-reach*cos(heading))
+}
 function findWonder(kind){
- if(!journal.eventsOn||boundToCoast()||wonder||mail||encounter||shelf.mode||!sightings[kind])return false
- const model=wonderModels[kind]||(wonderModels[kind]=createSign(kind))
- const d=kind==='city'?170:max(88,min(152,speed*7.44))
+ if(!journal.eventsOn||boundToCoast()||wonder||mail||encounter||shelf.mode||!Object.hasOwn(signRadii,kind))return false
+ const d=kind==='city'?170:kind==='liner'?max(152,min(210,speed*7.7)):max(88,min(176,speed*7.44))
  const p=V(pos.x-sin(yaw)*d,0,pos.z-cos(yaw)*d)
- if(isles.some(i=>metersTo(i,p)<reefRadius(i)+47)||shoalOwner(p,31)){model.root.visible=false;return false}
+ if(!roomForSign(kind,p,yaw))return false
+ const model=wonderModels[kind]||(wonderModels[kind]=createSign(kind))
  model.root.position.copy(p);model.root.visible=true;model.root.scale.setScalar(1)
  model.root.rotation.set(0,yaw,0)
- wonder={kind,model,age:0,heading:yaw,seen:false,fade:0,altitude:max(7,min(43,pos.y+1.55)),start:p}
+ wonder={kind,model,age:0,heading:yaw,seen:false,fade:0,altitude:max(7,min(61,pos.y+1.55)),coastCount:count,nextCheck:.64}
  lastWonder=kind
  return true
 }
@@ -118,6 +185,10 @@ function eraseWonder(){
 function rememberWonder(a){
  if(a.seen)return
  a.seen=true
+ if(seaEchoes[a.kind]){
+  keepScrap(a.kind)
+  return
+ }
  const [name,,material,n]=sightings[a.kind]
  journal.found[a.kind]++
  if(material)journal.cargo[material]=min(99999,journal.cargo[material]+n)
@@ -125,18 +196,54 @@ function rememberWonder(a){
  markJournal()
 }
 function signFloor(x,z){
+ if(encounter&&(encounter.kind==='sail'||encounter.kind==='whale')){
+  const p=encounter.mark,d=Math.hypot(p.x-x,p.z-z)
+  if(encounter.kind==='sail')return (5.27+p.y)*bell(d-5.5,16)
+  const lift=encounter.actor.whale.position.y
+  return max(0,min(13.9,lift+10.5))*bell(d-25,28)
+ }
  const a=wonder
  if(!a)return 0
  const p=a.model.root.position
  const d=Math.hypot(p.x-x,p.z-z)
- if(d>55)return 0
- if(a.kind==='drift'||a.kind==='meteor')return 4*bell(d-5,13)
- if(a.kind==='flotilla')return 7*bell(d-22,19)
+ if(d>72)return 0
+ if(a.kind==='drift'||a.kind==='meteor')return 5*bell(d-6,16)
+ if(a.kind==='flotilla')return 10.8*bell(d-35,20)
  if(a.kind!=='relic')return 0
  const dx=(x-p.x)*cos(a.heading)-(z-p.z)*sin(a.heading)
  const dz=(z-p.z)*cos(a.heading)+(x-p.x)*sin(a.heading)
- const along=bell(Math.abs(dz+6)-16,25)
- return along*max(2.1,15.5*bell(Math.abs(Math.abs(dx)-17)-12,12))
+ const along=bell(Math.abs(dz+6)-18,27)
+ return along*max(2.1,16.4*bell(Math.abs(dx)-35,23)*ease01((Math.abs(dx)-2)/6))
+}
+// The school parts at low altitude. Each fish skips along a short arc on its
+// own beat and dives outside the flight corridor instead of crossing a wing.
+function schooling(a,age,d){
+ const {root,parts}=a.model
+ const side=(pos.x-root.position.x)*cos(a.heading)-(pos.z-root.position.z)*sin(a.heading)
+ const near=bell(d-28,26)*bell(pos.y-6,12)
+ for(let i=0;i<parts.length;i++){
+  const fish=parts[i],s=i%2?-1:1,p=(age*.56+i*.617)%1
+  const x=s*(5.9+(i%7)*1.6+sin(age+i)),z=(i%7-3)*5+8-16*p
+  const avoid=near*bell(Math.abs(x-side)-4.9,5)
+  const y=sin(PI*p)*(4.4+1.2*sin(i)+near*aero.glide*2.4)*(1-avoid)-1.48
+  fish.position.set(x+s*near*1.18,y,z)
+  fish.rotation.set(.74*cos(p*PI),.19*s,.27*s*sin(age*4+i),'YXZ')
+  fish.visible=y>-.96
+ }
+}
+function nextSign(){
+ const night=uniforms.air.value.x>.5
+ const choices=discoveryIDs.filter(k=>k!==lastWonder&&(k!=='meteor'||night))
+ const rare=choices.filter(k=>!journal.found[k])
+ const deck=rare.length?rare:choices
+ // Give a first sighting a higher chance without replacing the supply deck.
+ if(lastWonder!=='liner'&&lastWonder!=='shoalFish'){
+  if(night||!journal.echoes.liner)deck.push('liner')
+  if(pos.y<20)deck.push('shoalFish')
+  if(night&&!journal.echoes.liner)deck.push('liner','liner')
+  if(pos.y<13&&!journal.echoes.shoalFish)deck.push('shoalFish','shoalFish')
+ }
+ return deck[Math.floor(Math.random()*deck.length)]
 }
 function wonderPass(dt){
  if(!journal.eventsOn||mail){if(wonder)eraseWonder();return false}
@@ -144,26 +251,53 @@ function wonderPass(dt){
   if(encounter||boundToCoast()||shelf.mode||guide)return false
   wonderTime-=dt
   if(wonderTime>0)return false
-  const choices=discoveryIDs.filter(k=>k!==lastWonder&&(k!=='meteor'||uniforms.air.value.x>.5))
-  const rare=choices.filter(k=>!journal.found[k])
-  const deck=rare.length?rare:choices
-  if(!findWonder(deck[Math.floor(Math.random()*deck.length)])){wonderTime=9;return false}
+  if(!findWonder(nextSign())){wonderTime=9;return false}
  }
  const a=wonder,kind=a.kind,{root,parts,inks}=a.model
  a.age+=dt
  const age=a.age,run=kind==='geese'?min(9,speed*.54):kind==='flotilla'?3.05:0
  root.position.x-=dt*run*sin(a.heading);root.position.z-=dt*run*cos(a.heading)
+ if(kind==='liner'&&age<9){
+  root.position.x+=dt*1.42*cos(a.heading);root.position.z-=dt*1.42*sin(a.heading)
+ }
  const d=metersTo(pos,root.position),low=pos.y
- if(a.fade||age>36||boundToCoast()||shelf.mode||d>222||encounter||guide||shoalOwner(root.position,18)){
+ if(!a.fade&&(a.coastCount!==count||(run&&age>=a.nextCheck))){
+  a.coastCount=count;a.nextCheck=age+.64
+  if(!roomForSign(kind,root.position,a.heading))a.fade=.001
+ }
+ if(a.fade||age>(run?54:40)||boundToCoast()||shelf.mode||d>240||encounter||guide){
   a.fade+=dt
   if(a.fade>1){eraseWonder();return false}
  }
  let alpha=ease01(age/1.72)*(1-ease01(a.fade))
  let win=d<16&&low<18
- if(kind==='geese'){
+ if(kind==='liner'){
+  root.rotation.z=.012*sin(age*1.76)
+  root.position.y=.23*sin(age*1.3)
+  // Let it slip back into the fog on approach. No physical hull to collide with.
+  win=d<112&&age>1.4
+  if(d<67)a.fade=max(.001,a.fade)
+ }else if(kind==='shoalFish'){
+  schooling(a,age,d)
+  win=d<29&&low<14
+  if(d<21&&low<12&&aero.glide>.35&&!a.gift&&!a.fade){
+   a.gift=true
+   journal.cargo['青鳞']=min(99999,journal.cargo['青鳞']+2)
+   showLine('飞鱼伴游　·　青鳞 +2',2.8)
+   markJournal()
+  }
+ }else if(kind==='geese'){
   root.position.y=a.altitude
+  const fan=bell(d-39,29)
   parts.forEach(({unit,wings},i)=>{
-   unit.position.y=.85*sin(i*2.3+age)
+   const side=i>=6?1:-1
+   unit.position.x=(i-6)*5.1+side*7*fan
+   unit.position.y=.85*sin(i*2.3+age)+fan*2.8
+   const dx=pos.x-root.position.x,dz=pos.z-root.position.z
+   const across=dx*cos(a.heading)-dz*sin(a.heading)-unit.position.x
+   const depth=dz*cos(a.heading)+dx*sin(a.heading)-unit.position.z
+   const room=bell(Math.hypot(across,depth)-7,15)
+   unit.position.y+=room*max(0,min(13,low-a.altitude+5.5-unit.position.y))
    const lift=sin(age*5.8+i*.82)*.53
    wings[0].rotation.z=-lift;wings[1].rotation.z=lift
   })
@@ -177,8 +311,8 @@ function wonderPass(dt){
   })
   win=d<25&&low<25
  }else if(kind==='city'){
-  alpha*=.81*ease01((d-42)/53)
-  if(d<45&&a.seen)a.fade+=dt
+  alpha*=.81*ease01((d-59)/53)
+  if(d<59&&a.seen)a.fade+=dt
   win=d<82
  }else if(kind==='meteor'){
   const {gem,tail}=parts[0],u=ease01(age/2.75)
@@ -199,6 +333,13 @@ function wonderPass(dt){
  if(win&&!a.seen&&!a.fade)rememberWonder(a)
  if(a.seen&&kind==='drift'&&!a.fade)a.fade=dt
  for(const ink of inks.values())ink.opacity=alpha
+ if(kind==='liner'){
+  const {bank,last}=parts[0]
+  for(const ink of inks.values())ink.opacity*=.86*ease01((d-74)/41)
+  bank.material.opacity=alpha*ease01((d-91)/30)
+  last.material.opacity=alpha*ease01((d-66)/17)
+  root.visible=d>66
+ }
  return true
 }
 function signArchive(key){

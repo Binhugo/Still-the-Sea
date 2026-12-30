@@ -2,6 +2,12 @@
 // world transform, including its heading, until that foot swings again.
 const stride={step:null,jump:null,feet:[],side:1,walking:false,velocity:0,offset:0,facing:0,tip:0,count:0,press:null,planted:false}
 const turnRoom=2.1
+// Reuse directions for every terrain check along a stride.
+const footRays=Array.from({length:12},(_,i)=>[cos(i*PI/6),sin(i*PI/6)])
+const stepTurns=[0,.36,-.36,.72,-.72,1.07,-1.07,1.32,-1.32].map(a=>{
+ const pace=Math.sqrt(cos(a))
+ return [a,pace,cos(a)*pace]
+})
 function safeFoot(x,z,pad=turnRoom,escape=false,airborne=false){
  const y=groundSurface(x,z)
  if(!airborne&&y<1.21)return false
@@ -34,8 +40,8 @@ function roomToTurn(x,z){
  const dx=groundSurface(x+.45,z)-groundSurface(x-.45,z)
  const dz=groundSurface(x,z+.45)-groundSurface(x,z-.45)
  if(dx*dx+dz*dz>.47)return false
- for(let i=0;i<12;i++){
-  const a=i*PI/6,c=cos(a),s=sin(a),grade=(c*dx+s*dz)/.9
+ for(const [c,s] of footRays){
+  const grade=(c*dx+s*dz)/.9
   if(groundSurface(x+c*.5,z+s*.5)<1.03)return false
   const shoulder=groundSurface(x+c*1.12,z+s*1.12)-y
   const tail=groundSurface(x+c*2.02,z+s*2.02)-y
@@ -44,6 +50,17 @@ function roomToTurn(x,z){
  return true
 }
 function choosePerch(reef){
+ // A freshly created island begins as a 3.5% scale mesh. Landing takes
+ // longer than the rise, so reserve a point on its full-sized coast.
+ const scale=reef.mesh?.scale
+ if(scale&&scale.x<1){
+  const actual=scale.clone()
+  scale.setScalar(1)
+  try{return perchOnShore(reef)}finally{scale.copy(actual)}
+ }
+ return perchOnShore(reef)
+}
+function perchOnShore(reef){
  const onShoal=shoalFloor(pos.x,pos.z)>1.21&&shoalOwner(pos)===reef
  const over=metersTo(pos,reef)<reefRadius(reef)&&reef.n>=3
  if(onShoal||over){
@@ -54,10 +71,12 @@ function choosePerch(reef){
  }
  // Older custom lots could be placed right up against the landing pad.
  if(reef.n>=3&&(!safeFoot(reef.x,reef.z)||!roomToTurn(reef.x,reef.z))){
-  for(let d=.5;d<=8;d+=.65)for(let j=0;j<12;j++){
+  const limit=min(reefRadius(reef)*.72,32)
+  for(let d=.5;d<=limit;d+=d<8?.65:2)for(let j=0;j<12;j++){
    const x=reef.x-d*sin(yaw+j*PI/6),z=reef.z-d*cos(yaw+j*PI/6)
    if(safeFoot(x,z)&&roomToTurn(x,z))return V(x,groundSurface(x,z)+.54,z)
   }
+  return null
  }
  return V(reef.x,max(groundSurface(reef.x,reef.z),reefHeight(reef.n)*(reef.mesh?.scale.y||1))+.54,reef.z)
 }
@@ -66,7 +85,7 @@ function footAnchor(x,z,a,side,lead=0){
 }
 function fixFeet(){
  const f=stride
- f.press=f.step=f.jump=null;f.walking=false;f.velocity=f.offset=f.facing=0;f.side=1
+ f.press=f.step=f.jump=f.blocked=null;f.walking=false;f.velocity=f.offset=f.facing=0;f.side=1
  f.feet=settled()?[-1,1].map(s=>footAnchor(pos.x,pos.z,yaw,s)):[]
 }
 function queueStep(code){
@@ -74,27 +93,34 @@ function queueStep(code){
  const x=code==='KeyA'||code==='ArrowLeft'?-1:code==='KeyD'||code==='ArrowRight'?1:0
  const z=code==='KeyW'||code==='ArrowUp'?1:code==='KeyS'||code==='ArrowDown'?-1:0
  stride.press={x,z,long:keys.ShiftLeft||keys.ShiftRight,until:t+.64}
+ stride.blocked=null
 }
 // Sample the entire path, including the space the bird sweeps when
 // turning on either foot. A glancing approach can slide along a wall.
 function walkPath(a,length){
+ // A held stick against a cliff otherwise repeats the same swept path
+ // every render frame. A change of heading tests the new path immediately.
+ const prev=stride.blocked
+ if(prev&&t<prev.until&&Math.abs(a-prev.a)<.015&&length===prev.length&&
+    prev.x===pos.x&&prev.z===pos.z&&prev.mesh===coast.reef?.mesh)return
  const checks=Math.ceil(length/.085)
  let best,progress=0
- for(const slide of [0,.36,-.36,.72,-.72,1.07,-1.07,1.32,-1.32]){
-  const pace=Math.sqrt(cos(slide)),dx=-sin(a+slide)*length*pace,dz=-cos(a+slide)*length*pace
-  if(pace*cos(slide)<=progress)break
+ for(const [slide,pace,advance] of stepTurns){
+  if(advance<=progress)break
+  const dx=-sin(a+slide)*length*pace,dz=-cos(a+slide)*length*pace
   let n=0
   for(let i=1;i<=checks;i++){
    const x=pos.x+dx*i/checks,z=pos.z+dz*i/checks
    if(!safeFoot(x,z,turnRoom,true)||!roomToTurn(x,z))break
    n=i
   }
-  const score=pace*cos(slide)*n/checks
+  const score=advance*n/checks
   if(n>=2&&score>progress){
    progress=score
    best={x:pos.x+dx*n/checks,z:pos.z+dz*n/checks}
   }
  }
+ stride.blocked=best?null:{a,length,x:pos.x,z:pos.z,mesh:coast.reef?.mesh,until:t+.09}
  return best
 }
 function walkInput(){

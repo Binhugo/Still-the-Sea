@@ -1,0 +1,54 @@
+/* 飞行指南 */
+#firstWind{position:fixed;top:max(13%,80px);left:50%;transform:translateX(-50%);max-width:62vw;display:flex;align-items:center;padding:0 6px 0 15px;color:#faf6de;background:linear-gradient(100deg,#0d263aca,#11283c91);border-left:2px solid #f8d697;border-radius:0 3px 3px 0;font-size:16px;letter-spacing:.07em;pointer-events:none;animation:arrive .35s ease-out}
+#windNote{padding-block:8px}
+#windSkip{pointer-events:auto;min-width:36px;min-height:36px;font:20px Georgia;color:var(--tint)}
+.locked #windSkip,body:not(.flying) #firstWind,.flying:has(#firstWind:not([hidden])) #hint{display:none}
+.locked #firstWind{padding-right:15px}
+#openField,#fieldNext,#fieldHints[aria-pressed=true]{color:#ffe1a6}
+#openField{border-bottom:1px solid #ffe1a687}
+#fieldBook{width:min(92vw,710px);height:min(91vh,475px);min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:106px minmax(0,1fr);padding:0 26px;gap:15px 22px;color:var(--paper);background:linear-gradient(125deg,#15384aee,#0b2434f7);box-shadow:0 16px 60px #04152155;border:1px solid #aec6ce8a}
+.fieldTop,.fieldFoot{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 0;font-size:16px}
+.fieldTop{border-bottom:1px solid var(--hair)}
+.fieldTop h2{font:normal 25px STKaiti,KaiTi,serif;letter-spacing:.14em;margin:0}
+#fieldCounter{margin-left:auto;font:15px Georgia;color:#bad1da}
+.fieldFoot{border-top:1px solid var(--hair)}
+#fieldNext{margin-left:auto;min-width:6em;border:1px solid #d7bb80a1}
+#fieldIndex,#fieldPage,#fieldPage *{touch-action:pan-y}
+#fieldIndex,#fieldPage{overflow:auto;scrollbar-width:thin;scrollbar-color:#ebddb145 transparent;overscroll-behavior:contain}
+#fieldIndex{border-right:1px solid var(--hair)}
+#fieldIndex button{width:100%;min-height:40px;color:var(--tint);font-size:16px;letter-spacing:.21em;border-left:2px solid transparent}
+#fieldIndex button[aria-pressed=true]{background:linear-gradient(90deg,#dfc58f29,transparent);color:#ffe4ad;border-color:currentColor}
+#fieldPage{padding:0 6px 0 0}
+#fieldPage h3{font-weight:normal;font-size:22px;letter-spacing:.1em;margin:6px 0 14px}
+#fieldPage p{display:grid;grid-template-columns:max-content 1fr;gap:16px;font-size:17px;line-height:1.76;margin:0 0 13px;color:#d6e5ea;letter-spacing:.04em}
+#fieldPage strong{font-weight:normal;color:#f0d39e}
+@media(pointer:coarse),(max-height:540px),(max-width:680px){
+ #firstWind{top:max(16%,48px);font-size:13px;text-align:center;padding-left:9px;max-width:min(54vw,420px);width:max-content;letter-spacing:.025em}
+ #windNote{padding-block:4px}
+ #fieldBook{width:min(94vw,760px);height:min(92vh,460px);grid-template-columns:80px minmax(0,1fr);padding:0 15px;gap:8px 16px}
+ .fieldTop,.fieldFoot{gap:6px;font-size:14px;padding:4px 0}
+ .fieldTop h2{font-size:21px}
+ #fieldCounter{margin-right:min(14vw,105px);font-size:13px}
+ #fieldIndex button{font-size:15px;min-height:36px;padding:6px}
+ #fieldPage p{font-size:15px;line-height:1.56;gap:12px;margin-bottom:9px}
+ #fieldPage h3{font-size:18px;margin:1px 0 8px}
+ #fieldBook button{min-height:34px}
+ #options .panelEnd button{padding:6px 8px;font-size:14px}
+}
+@media(max-width:520px){
+ #firstWind{max-width:82vw;top:max(18%,82px)}
+ #fieldBook{grid-template-columns:58px minmax(0,1fr);padding:0 9px;gap:6px 10px}
+ #fieldBook button{padding:5px;letter-spacing:.04em}
+ #fieldPage p{display:block;line-height:1.63}
+ #fieldPage strong{margin-right:10px}
+ #fieldCounter{margin-right:0}
+ .fieldFoot{gap:1px;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:375px){
+ #fieldBook{height:95vh;row-gap:5px}
+ #fieldBook #fieldIndex button{min-height:0;height:14.28%;padding:0}
+ #fieldPage h3{margin:0 0 5px;font-size:17px}
+ #fieldPage p{line-height:1.49;font-size:14px;margin-bottom:6px;gap:8px}
+ #fieldBook .fieldTop,#fieldBook .fieldFoot{padding:2px 0}
+ #fieldBook .fieldTop button,#fieldBook .fieldFoot button{padding-block:5px}
+}

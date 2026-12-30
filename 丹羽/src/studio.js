@@ -16,12 +16,13 @@ function newStudio(){
  const card={render,world,camera,surface,object:null,kind:'',pointer:null,at:0,width:0,height:0,
   yaw:0,pitch:0,zoom:1,clock:0,baseZoom:1}
  function defaults(){
-  const bird=card.kind==='bird'
+  const bird=card.kind==='bird'||card.kind==='friend'
   card.yaw=bird?2.32:card.kind==='island'?0:.53
   card.pitch=bird?.53:card.kind==='island'?1.06:.37
   card.zoom=1
+  if(card.flip)card.flip.textContent='看背面'
  }
- const draw=()=>{
+ const draw=(animate=false)=>{
   if(!surface.isConnected||!card.object||pack.hidden)return
   const w=surface.clientWidth,h=surface.clientHeight
   if(!w||!h)return
@@ -45,9 +46,16 @@ function newStudio(){
     minX=min(tmp.x,minX);minY=min(tmp.y,minY);maxX=max(tmp.x,maxX);maxY=max(tmp.y,maxY)
    }
   })
-  const r=(card.kind==='island'?.63:.56)*max(maxY-minY,(maxX-minX)/aspect,.5)/card.zoom
-  const centerX=(maxX+minX)*.5,centerY=(maxY+minY)*.5
+  let r=(card.kind==='island'?.63:.56)*max(maxY-minY,(maxX-minX)/aspect,.5)/card.zoom
+  let centerX=(maxX+minX)*.5,centerY=(maxY+minY)*.5
   if(!Number.isFinite(r+centerX+centerY))return
+  // Fit a pose on demand. Do not zoom in and out on every wingbeat.
+  if(animate===true&&card.framing){
+   r=max(r,card.framing.r)
+   centerX=card.framing.x;centerY=card.framing.y
+   r=max(r,max(centerY-minY,maxY-centerY,(centerX-minX)/aspect,(maxX-centerX)/aspect)/card.zoom)
+  }
+  card.framing={r,x:centerX,y:centerY}
   camera.left=centerX-r*aspect;camera.right=centerX+r*aspect
   camera.bottom=centerY-r;camera.top=centerY+r
   camera.updateProjectionMatrix()
@@ -99,6 +107,18 @@ function newStudio(){
   world.add(object)
   const disk=document.createElement('i')
   $('art').replaceChildren(disk,surface)
+  card.flip=null
+  if(kind==='bird'||kind==='friend'){
+   card.flip=smallButton('看背面',()=>{
+    if(card.flip.textContent==='看正面')defaults()
+    else{
+     card.yaw=0;card.pitch=1.09;card.zoom=1
+     card.flip.textContent='看正面'
+    }
+    draw()
+   },$('art'),'flipModel')
+   if(Math.abs(card.yaw)<PI/2)card.flip.textContent='看正面'
+  }
   draw()
  }
  window.addEventListener('resize',draw)
@@ -112,13 +132,27 @@ function showModel(object,kind){
   $('art').textContent='此设备暂时无法预览模型'
  }
 }
+// Fitting-room models never share transforms with an airborne partner.
+const studyBirds={}
+function showFriend(key){
+ const actor=studyBirds[key]||(studyBirds[key]=littleBird(key,new T.Group()))
+ actor.bird.visible=true
+ flapCompanion(actor,.1,.35)
+ showModel(actor.bird,'friend')
+}
 function previewFrame(now){
- if(!studio||pack.hidden||!studio.surface.isConnected||studio.kind!=='bird')return
+ if(!studio||pack.hidden||!studio.surface.isConnected||(studio.kind!=='bird'&&studio.kind!=='friend'))return
  if(now-studio.at<48||studio.pointer)return
  studio.at=now
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
  const time=now*.001
+ if(studio.kind==='friend'){
+  const key=packState.key
+  flapCompanion(studyBirds[key],time*(key==='fisher'?6.2:key==='swift'?5:3.5),.26)
+  studio.draw(true)
+  return
+ }
  for(const {wing,s} of portrait.rows)wing.rotation.z=s*(.14+sin(time*2.32)*.054)
  moveTrims(portrait,time,0,0)
- studio.draw()
+ studio.draw(true)
 }

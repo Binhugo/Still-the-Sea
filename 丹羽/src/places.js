@@ -1,16 +1,17 @@
 // Island improvements live in 8 coastal sectors. Their anchors adapt to
 // the local coastline, leaving the centre free for the bird to alight.
 const structures={
- vane:{name:'风幡',price:0,min:3,h:3.42,r:.53,blurb:'把一角纸系在竹竿上。海风吹过时，远远就能认出自己的岸。'},
- lamp:{name:'岸灯',price:8,min:3,h:2.73,r:.64,blurb:'檐下的灯火入夜不熄。沿岸摆上几盏，月夜里就有了回家的路。'},
- plum:{name:'白梅',price:16,min:5,h:3.98,r:1.83,blurb:'老枝斜向海面，花瓣折成一小片一小片，落在灰蓝的石头上。'},
- mill:{name:'采石轮',price:30,min:8,h:5.11,r:1.92,single:true,blurb:'你在近岸时，风轮每转动九秒，便向本岛送来两石。栖息时也能运作。'},
- pier:{name:'听潮亭',price:32,min:12,h:4.96,r:2.08,single:true,blurb:'梁下悬灯，檐角朝海。栖息满三秒，蓄势从三投延长到五投。'},
- tower:{name:'引潮塔',price:56,min:24,h:9.12,r:2.1,single:true,blurb:'三重青瓦，一塔暖灯。本岛能从更远处接住石子，投石和补石范围增加十八米。'},
+ vane:{name:'风幡',price:0,min:3,h:3.46,r:1.71,blurb:'把一角纸系在竹竿上。海风吹过时，远远就能认出自己的岸。'},
+ lamp:{name:'岸灯',price:8,min:3,h:2.81,r:.8,blurb:'檐下的灯火入夜不熄。沿岸摆上几盏，月夜里就有了回家的路。'},
+ plum:{name:'白梅',price:16,min:5,h:4.6,r:2.87,blurb:'老枝斜向海面，花瓣折成一小片一小片，落在灰蓝的石头上。'},
+ mill:{name:'采石轮',price:30,min:8,h:5.11,r:2.36,single:true,blurb:'近岸或栖息时，每九秒给本岛添两石。八米内有承露台，缩短至六秒。'},
+ pier:{name:'听潮亭',price:32,min:12,h:4.96,r:2.59,single:true,blurb:'梁下悬灯，檐角朝海。栖息满三秒，蓄势从三投延长到五投。'},
+ tower:{name:'引潮塔',price:56,min:24,h:9.12,r:2.48,single:true,blurb:'三重青瓦，一塔暖灯。本岛能从更远处接住石子，投石和补石范围增加十八米。'},
  nest:{name:'枝巢',price:18,min:5,h:1.43,r:.94,single:true,blurb:'用枝条编成一个浅窝。栖息满三秒，下五投各多一石。'},
  tablet:{name:'题名石',price:19,min:8,h:2.73,r:.91,blurb:'一方青石，刻下这座岛的名字。通过海图改名，碑文也会改变。'},
- deck:{name:'木栈桥',price:28,min:18,h:2.04,r:2.78,blurb:'十一段弧形木板，两道扶栏。可放在溪涧边。'},
- cabinet:{name:'藏珍架',price:28,min:15,h:2.43,r:1.05,blurb:'把拾来的贝壳、琥珀和玉石陈放在木架上。'}
+ deck:{name:'木栈桥',price:28,min:18,h:2.04,r:2.8,blurb:'十一段弧形木板，两道扶栏。可放在溪涧边。'},
+ cabinet:{name:'藏珍架',price:28,min:15,h:2.43,r:1.05,blurb:'把拾来的贝壳、琥珀和玉石陈放在木架上。'},
+ dew:{name:'承露台',price:24,min:10,h:3.23,r:1.36,single:true,blurb:'纸莲盛露，本岛近岸补石速度提高 50%。与采石轮相距八米以内，每六秒添两石。'}
 }
 const placeIDs=Object.keys(structures)
 const placeNames=['北','东北','东','东南','南','西南','西','西北']
@@ -123,7 +124,35 @@ function buildStructure(key){
  }
  if(['tablet','deck','cabinet'].includes(key))craftDecor(key,root,pin,tier,wood,stone)
  else if(key==='nest')weaveNest(root,pin,tier,wood)
- else if(key==='vane'){
+ else if(key==='dew'){
+  // Folded celadon leaves cup the water. One moving sheet for the falling bead.
+  const jade=[0x397775,0x62a8a0,0x91c4b3],water=[0x89dae2,0xe6fff7,0x4db2c9]
+  tier(-.53,.78,1.04,.93,stone,8)
+  tier(.25,.21,.86,.52,brass,8)
+  tier(.46,.35,.51,.39,jade,8)
+  tier(.81,.3,.4,.84,brass,8)
+  tier(1.11,.1,.86,.95,water,8,0,0,warm)
+  for(let j=0;j<8;j++){
+   const a=j*PI/4
+   const v=(angle,y,d)=>[sin(angle)*d,y,cos(angle)*d]
+   const base=v(a,.78,.36),l=v(a-PI/8,1.24,.98),r=v(a+PI/8,1.24,.98)
+   const fold=v(a,1.27,1.09),tip=v(a,1.49+(j%2)*.19,1.32)
+   paper(root,[[jade[0],base,l,fold],[jade[1],base,r,fold],
+    [0xc9e3c9,l,tip,fold],[jade[2],r,tip,fold],[0x488c85,l,r,tip]])
+  }
+  for(const s of [-1,1]){
+   const stem=[[.57*s,.14,-.44],[.96*s,1.55,-.68],[.77*s,2.45,-.45],[0,2.97,0]]
+   for(let i=1;i<stem.length;i++)pin(stem[i-1],stem[i],.083,.06,brass)
+  }
+  tier(2.73,.18,.05,.32,jade)
+  tier(2.91,.08,.32,.29,brass)
+  tier(2.99,.23,.28,.02,porcelain)
+  const bead=group(root,0,2,0)
+  bead.userData.dew=true
+  tier(-.19,.14,.01,.142,water,5,0,0,bead)
+  tier(-.05,.3,.142,.005,water,5,0,0,bead)
+  folded(bead,undefined,signalStock)
+ }else if(key==='vane'){
   tier(-.38,.76,.48,.26,stone)
   tier(.25,3.11,.065,.036,wood)
   tier(3.26,.19,.11,0,brass)
@@ -246,18 +275,32 @@ function installPlaces(reef,mesh,display){
   if(!display)putLamps(reef,lot)
   if(!display&&lot.key==='tablet')inscription(reef,lot)
   lot.joints=[]
-  item.traverse(o=>{if(o.userData.rotor||o.userData.wave)lot.joints.push(o)})
+  item.traverse(o=>{
+   if(o.userData.rotor)o.rotation.z=reef.windAngle||0
+   if(o.userData.rotor||o.userData.wave||o.userData.dew)lot.joints.push(o)
+  })
   reef.obstacles.push({x:lot.x,z:lot.z,h:lot.h,r:lot.r})
  }
+}
+function wheelSeconds(lots,scale=1){
+ if(!lots||lots.length<2)return 9
+ const mill=lots.find(v=>v.key==='mill'),dew=lots.find(v=>v.key==='dew')
+ return mill&&dew&&metersTo(mill,dew)*scale<=8?6:9
 }
 function animatePlaces(dt){
  keepWatch(dt)
  wakingShore(dt)
  for(const reef of nearReefs){
+  const linked=reef.lots&&wheelSeconds(reef.lots,reef.mesh.scale.x)===6
   for(const lot of reef.lots||[]){
    if(lot.key==='tablet')inscription(reef,lot)
    for(const o of lot.joints){
-    if(o.userData.rotor)o.rotation.z=-t*1.73
+    if(o.userData.rotor)reef.windAngle=o.rotation.z=(o.rotation.z-dt*(linked?2.595:1.73))%(2*PI)
+    if(o.userData.dew){
+     const u=t%(linked?1:1.5)/(linked?1:1.5)
+     o.position.y=2.52-1.32*ease01((u-.28)/.72)
+     o.scale.setScalar(ease01(u/.26)*(1-ease01((u-.84)/.16)))
+    }
     if(o.userData.wave){
      const u=t*3.87+o.userData.wave*.85
      o.rotation.y=.21*sin(u)+.061*sin(2.31*u)
@@ -270,7 +313,8 @@ function animatePlaces(dt){
  if(!land||!hasPlace(land,'mill'))return
  const wheel=land.lots.find(o=>o.key==='mill')
  if(!wheel)return
- land.windAge=(land.windAge||0)+dt
+ // Accumulate equivalent seconds at the base rate, even across layout changes.
+ land.windAge=(land.windAge||0)+dt*9/wheelSeconds(land.lots,land.mesh.scale.x)
  if(land.windAge>=9){
   land.windAge-=9
   const p=wheel.model.localToWorld(V(0,2.97,.82))

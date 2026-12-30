@@ -51,7 +51,8 @@ function flyFree(dt){
  // Blend into level flight only inside the final fraction of a second
  // before the ceiling or water. Avoid a one-frame pitch reset at the limit.
  adjustSpeed(dt)
- const room=tilt<0?pos.y-1.55:64-pos.y
+ const floor=1.55+(aero.roll?2.86*bell(aero.roll-.72,.28):0)
+ const room=tilt<0?pos.y-floor:64-pos.y
  const slopeLimit=Math.sqrt(max(0,room)*2.9/speed)
  tilt=Math.sign(tilt)*min(Math.abs(tilt),slopeLimit)
  // Banking is cosmetic. Only fresh input can rotate the flight vector.

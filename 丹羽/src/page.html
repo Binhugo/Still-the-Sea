@@ -41,6 +41,7 @@
  <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button><button id="dawn" data-sky="3" disabled>初明 · 锁</button>
 </div>
 <div id="line" role="status"></div>
+<aside id="firstWind" hidden><span id="windNote" role="status"></span><button id="windSkip" aria-label="关闭新手提示">×</button></aside>
 <div id="beacon" hidden><i></i><span id="range"></span></div>
 <div id="aim" hidden></div>
 <div id="encounter" hidden>
@@ -133,7 +134,19 @@
   <div class="touchHelp">左手摇杆控向，上推爬升，下拉俯冲。摇杆沿外圈画一圈可翻滚。右侧滑动环视，松手自动回正。手动模式下点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。投石环满得一石，按住连投，贴海或靠岸更快。筑堤时点距离键改落点。上岛后点「营造」布置岛屿。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
-  <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
+  <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="openField" aria-controls="fieldBook">飞行指南</button><button id="done">完成</button></div>
+ </section>
+ <section id="fieldBook" role="dialog" aria-modal="true" aria-labelledby="fieldTitle" hidden>
+  <div class="fieldTop">
+   <button id="fieldExit" aria-label="合上飞行指南">‹ 返回</button>
+   <h2 id="fieldTitle">飞行指南</h2><span id="fieldCounter"></span>
+  </div>
+  <div id="fieldIndex" role="group" aria-label="篇目"></div>
+  <article id="fieldPage" aria-live="polite" tabindex="0"></article>
+  <div class="fieldFoot">
+   <button id="fieldHints">新手提示</button><button id="fieldAgain">重看提示</button>
+   <button id="fieldNext">下一页 ›</button>
+  </div>
  </section>
  <section id="chart" role="dialog" aria-modal="true" aria-label="东海图" hidden>
   <div class="panelTop"><h2 id="chartHeading">东海图</h2><button id="logSwitch" aria-pressed="false">航记</button><button id="mapMore" aria-controls="mapExtras" aria-expanded="false">更多</button><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>

@@ -48,7 +48,7 @@ function drop(){
  }
  if(t<cargo.cooldown)return
  if(!pebble.visible){
-  if(!isTouch()&&!falls.length&&!shorelineSupply()&&!level('jade'))showLine('贴海低飞，或靠近岛岸补石',2.2)
+  if(!isTouch()&&!falls.length&&!shorelineSupply()&&!level('jade'))showLine(journal.friend==='fisher'?'按住 Shift 滑翔，翠鸟会为你补石':'贴海低飞，或靠近岛岸补石',2.2)
   return
  }
  storeStones(carryCount()-1)
@@ -79,6 +79,16 @@ onkeydown=e=>{
     else finishStory()
    }
   }
+  return
+ }
+ if(!$('fieldBook').hidden){
+  if(e.code==='Escape'||e.code==='Slash'){e.preventDefault();if(!e.repeat)leaveField()}
+  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();readField(fieldPageIndex+(e.code==='ArrowRight'?1:-1))}
+  return
+ }
+ if(e.code==='Slash'&&!pending&&($('veil').hidden||!$('options').hidden)){
+  e.preventDefault()
+  if(!e.repeat)enterField()
   return
  }
  if(!flying&&$('veil').hidden&&(e.code==='Enter'||e.code==='Space')&&!e.repeat){
@@ -186,6 +196,7 @@ function openPanel(){
  $('close').focus()
 }
 function closePanel(){
+ $('fieldBook').hidden=true
  closePack()
  $('veil').hidden=true;$('chart').hidden=true
  try{localStorage.setItem(prefKey,JSON.stringify({...preferences,stickMode:stickMode.value,returnMode:returnMode.value}))}catch{}

@@ -30,6 +30,7 @@ function collectWork(data){
  return {kind:s.kind,id:s.id,age:Number.isFinite(s.age)?min(23999,max(0,s.age)):0}
 }
 function assignWork(key){
+ if(!['gull','swift'].includes(key))return false
  if(journal.stay?.kind===key){journal.stay=null;markJournal();return true}
  if(!settled()||!journal.bonds[key]||journal.stay)return false
  if(key===journal.friend){journal.friend=null;refreshFriend()}
@@ -59,13 +60,20 @@ function keepWatch(dt){
  const target=isles[s.id],gull=s.kind==='gull',period=gull?14000:24000
  s.age+=dt*1000
  if(target.mesh&&metersTo(pos,target)<216){
-  const model=harvesters[s.kind]||(harvesters[s.kind]=littleBird(s.kind))
-  if(model.bird.parent!==worker)worker.add(model.bird)
+  const model=harvesters[s.kind]||(harvesters[s.kind]=littleBird(s.kind,worker))
   for(const m of Object.values(harvesters))m.bird.visible=m===model
   worker.visible=true
   const a=.36*t,d=min(25,reefSize(target.n)*.76+5)
   const x=target.x+d*sin(a),z=target.z+d*cos(a)
-  worker.position.set(x,max(10+sin(t*.9),overflight(x,z)+1.76),z)
+  // The resident keeps its own orbit. Open a vertical lane only when the
+  // two birds would meet, including the player's full wingspan.
+  const height=max(10+sin(t*.9),overflight(x,z)+1.76)
+  const avoid=(other,span)=>{
+   const limit=Math.hypot(x-other.x,z-other.z,height-other.y)
+   return (other.y+span)*bell(limit-span,10)
+  }
+  worker.position.set(x,max(height,avoid(pos,6.6),flock.visible?avoid(flock.position,4):0),z)
+  nearLens(model,worker.position)
   worker.rotation.set(-.13*sin(t),a-PI*.5,.28,'YXZ')
   for(const {w,hand,side} of model.leftRight){
    w.rotation.z=side*(.17+.41*sin(t*7))

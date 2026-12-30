@@ -578,6 +578,9 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 
 #pack #modelView{position:absolute;inset:0;width:100%;height:100%;cursor:grab;z-index:1;touch-action:none}
 #pack #modelView:active{cursor:grabbing}
+#pack #art .flipModel{position:absolute;top:5px;right:6px;z-index:2;padding:6px 10px;color:#e2eff2;font-size:14px;border:1px solid #c7e0e347;background:#102636aa}
+#pack #art .flipModel:hover{background:#385366}
+@media(pointer:coarse){#pack #art .flipModel{min-height:34px;font-size:13px}}
 #pack[data-page=colors] #art,#pack[data-page=trims] #art{height:clamp(166px,33vh,322px)}
 #pack:is([data-page=colors],[data-page=trims]) #picks{max-height:min(61vh,524px)}
 #pack:is([data-page=colors],[data-page=trims]) .pick{gap:9px;padding-right:5px}
@@ -600,9 +603,13 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 
 #art svg.wires{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;stroke-width:1;stroke:#c2dbdf8f;stroke-dasharray:2 5}
 #art svg.wires .targeted{stroke:#ffe39d;stroke-dasharray:none;stroke-width:1.5}
+#art svg.wires .connected{stroke:#b0ffed;stroke-width:2.5;stroke-dasharray:none;filter:drop-shadow(0 0 2px #125151)}
+#art svg.wires .distant{stroke:#e6ebf2;stroke-width:1.5;stroke-dasharray:3 4}
 #plotTools{display:flex;justify-content:space-between;align-items:center;background:#142e40}
 #plotTools button{font-size:14px;color:var(--tint);padding:6px 12px;letter-spacing:.05em}
 #plotTools .showPiece{margin-left:auto}
+#plotTools .suggestLot{color:var(--gold);margin:auto}
+#pack[data-page=build] .wheelGap{display:block;color:var(--gold);font-weight:normal}
 #plotTools button:hover{background:#547280}
 #pack[data-page=build] #purse{margin-left:auto}
 #pack[data-page=build]{width:min(935px,95vw)}
@@ -640,7 +647,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  #pack[data-page=build] #itemText{margin:1px 0}
  #pack[data-page=build] #itemName{font-size:18px}
  #pack[data-page=build] #applyRow{margin-top:4px}
- #pack[data-page=build] #benefit{font-size:13px}
+ #pack[data-page=build] #benefit{font-size:13px;letter-spacing:0}
  #art .pin{width:20px;height:20px;font-size:13px}
 }
 /* On a phone held sideways the island has its own column, so that choosing
@@ -664,11 +671,12 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  #pack[data-page=build] #rank{font-size:13px}
  #pack[data-page=build] #itemName{font-size:20px}
  #pack[data-page=build] #itemText{font-size:14px;line-height:1.48;margin:6px 0}
- #pack[data-page=build] #benefit{font-size:14px}
+ #pack[data-page=build] #benefit{font-size:14px;letter-spacing:0}
  #pack[data-page=build] #applyRow{margin-top:8px;gap:5px;justify-content:flex-start}
  #pack[data-page=build] #applyRow button{font-size:14px;padding:5px 8px;white-space:normal;min-height:34px}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-width:650px){
+ #plotTools button{font-size:12px;padding-inline:3px;letter-spacing:0}
  #pack[data-page=build] #about{padding:4px 0 4px 7px}
  #pack[data-page=build] #applyRow{margin-top:4px;gap:4px}
  #pack[data-page=build] #applyRow button{font-size:13px;padding-inline:5px}
@@ -759,6 +767,12 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 #leaves{padding:22px 0 0}
 #leafList{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 #leafList button{flex:auto;padding:7px 5px;color:#b8cbd4;font-size:15px;letter-spacing:.02em}
+#chart.reading #logTotal:empty{display:none}
+#leafList button:focus-visible{outline:1px solid var(--gold);outline-offset:1px}
+@media(pointer:coarse){
+ #chart.reading,#chart.reading #leaves,#chart.reading .leafProse{touch-action:pan-y}
+ #chart.reading #leafList button{min-height:35px;white-space:nowrap}
+}
 #leafList [aria-pressed=true],#lastChoice [aria-pressed=true]{color:#ffe7bb;background:#993d32bd;box-shadow:inset 0 0 0 2px #863d3533,inset 0 0 0 3px #f6bd7c4a}
 .leafSpread{margin-top:16px;background:linear-gradient(116deg,#5e7b882c 0 33%,#6f889511 33.2% 69%,transparent 69.3%);display:grid;grid-template-columns:36% 1fr;align-items:center;border:1px solid #c6d7db33;min-height:305px;padding:22px 3%;gap:4%}
 #leafArt svg{display:block;width:100%;height:auto;aspect-ratio:1;max-height:235px;stroke:none;filter:drop-shadow(0 12px 13px #020d182b)}
@@ -1144,6 +1158,61 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  #chart #editSite{padding-block:2px}
  #chart #mapTools button{height:35px}
 }
+
+/* 飞行指南 */
+#firstWind{position:fixed;top:max(13%,80px);left:50%;transform:translateX(-50%);max-width:62vw;display:flex;align-items:center;padding:0 6px 0 15px;color:#faf6de;background:linear-gradient(100deg,#0d263aca,#11283c91);border-left:2px solid #f8d697;border-radius:0 3px 3px 0;font-size:16px;letter-spacing:.07em;pointer-events:none;animation:arrive .35s ease-out}
+#windNote{padding-block:8px}
+#windSkip{pointer-events:auto;min-width:36px;min-height:36px;font:20px Georgia;color:var(--tint)}
+.locked #windSkip,body:not(.flying) #firstWind,.flying:has(#firstWind:not([hidden])) #hint{display:none}
+.locked #firstWind{padding-right:15px}
+#openField,#fieldNext,#fieldHints[aria-pressed=true]{color:#ffe1a6}
+#openField{border-bottom:1px solid #ffe1a687}
+#fieldBook{width:min(92vw,710px);height:min(91vh,475px);min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:106px minmax(0,1fr);padding:0 26px;gap:15px 22px;color:var(--paper);background:linear-gradient(125deg,#15384aee,#0b2434f7);box-shadow:0 16px 60px #04152155;border:1px solid #aec6ce8a}
+.fieldTop,.fieldFoot{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 0;font-size:16px}
+.fieldTop{border-bottom:1px solid var(--hair)}
+.fieldTop h2{font:normal 25px STKaiti,KaiTi,serif;letter-spacing:.14em;margin:0}
+#fieldCounter{margin-left:auto;font:15px Georgia;color:#bad1da}
+.fieldFoot{border-top:1px solid var(--hair)}
+#fieldNext{margin-left:auto;min-width:6em;border:1px solid #d7bb80a1}
+#fieldIndex,#fieldPage,#fieldPage *{touch-action:pan-y}
+#fieldIndex,#fieldPage{overflow:auto;scrollbar-width:thin;scrollbar-color:#ebddb145 transparent;overscroll-behavior:contain}
+#fieldIndex{border-right:1px solid var(--hair)}
+#fieldIndex button{width:100%;min-height:40px;color:var(--tint);font-size:16px;letter-spacing:.21em;border-left:2px solid transparent}
+#fieldIndex button[aria-pressed=true]{background:linear-gradient(90deg,#dfc58f29,transparent);color:#ffe4ad;border-color:currentColor}
+#fieldPage{padding:0 6px 0 0}
+#fieldPage h3{font-weight:normal;font-size:22px;letter-spacing:.1em;margin:6px 0 14px}
+#fieldPage p{display:grid;grid-template-columns:max-content 1fr;gap:16px;font-size:17px;line-height:1.76;margin:0 0 13px;color:#d6e5ea;letter-spacing:.04em}
+#fieldPage strong{font-weight:normal;color:#f0d39e}
+@media(pointer:coarse),(max-height:540px),(max-width:680px){
+ #firstWind{top:max(16%,48px);font-size:13px;text-align:center;padding-left:9px;max-width:min(54vw,420px);width:max-content;letter-spacing:.025em}
+ #windNote{padding-block:4px}
+ #fieldBook{width:min(94vw,760px);height:min(92vh,460px);grid-template-columns:80px minmax(0,1fr);padding:0 15px;gap:8px 16px}
+ .fieldTop,.fieldFoot{gap:6px;font-size:14px;padding:4px 0}
+ .fieldTop h2{font-size:21px}
+ #fieldCounter{margin-right:min(14vw,105px);font-size:13px}
+ #fieldIndex button{font-size:15px;min-height:36px;padding:6px}
+ #fieldPage p{font-size:15px;line-height:1.56;gap:12px;margin-bottom:9px}
+ #fieldPage h3{font-size:18px;margin:1px 0 8px}
+ #fieldBook button{min-height:34px}
+ #options .panelEnd button{padding:6px 8px;font-size:14px}
+}
+@media(max-width:520px){
+ #firstWind{max-width:82vw;top:max(18%,82px)}
+ #fieldBook{grid-template-columns:58px minmax(0,1fr);padding:0 9px;gap:6px 10px}
+ #fieldBook button{padding:5px;letter-spacing:.04em}
+ #fieldPage p{display:block;line-height:1.63}
+ #fieldPage strong{margin-right:10px}
+ #fieldCounter{margin-right:0}
+ .fieldFoot{gap:1px;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:375px){
+ #fieldBook{height:95vh;row-gap:5px}
+ #fieldBook #fieldIndex button{min-height:0;height:14.28%;padding:0}
+ #fieldPage h3{margin:0 0 5px;font-size:17px}
+ #fieldPage p{line-height:1.49;font-size:14px;margin-bottom:6px;gap:8px}
+ #fieldBook .fieldTop,#fieldBook .fieldFoot{padding:2px 0}
+ #fieldBook .fieldTop button,#fieldBook .fieldFoot button{padding-block:5px}
+}
 </style></head>
 <body class="title">
 <div class="shade"></div>
@@ -1182,6 +1251,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  <button data-sky="0">寒昼</button><button data-sky="1">飞雪</button><button data-sky="2">月夜</button><button id="dawn" data-sky="3" disabled>初明 · 锁</button>
 </div>
 <div id="line" role="status"></div>
+<aside id="firstWind" hidden><span id="windNote" role="status"></span><button id="windSkip" aria-label="关闭新手提示">×</button></aside>
 <div id="beacon" hidden><i></i><span id="range"></span></div>
 <div id="aim" hidden></div>
 <div id="encounter" hidden>
@@ -1274,7 +1344,19 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   <div class="touchHelp">左手摇杆控向，上推爬升，下拉俯冲。摇杆沿外圈画一圈可翻滚。右侧滑动环视，松手自动回正。手动模式下点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。投石环满得一石，按住连投，贴海或靠岸更快。筑堤时点距离键改落点。上岛后点「营造」布置岛屿。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
-  <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
+  <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="openField" aria-controls="fieldBook">飞行指南</button><button id="done">完成</button></div>
+ </section>
+ <section id="fieldBook" role="dialog" aria-modal="true" aria-labelledby="fieldTitle" hidden>
+  <div class="fieldTop">
+   <button id="fieldExit" aria-label="合上飞行指南">‹ 返回</button>
+   <h2 id="fieldTitle">飞行指南</h2><span id="fieldCounter"></span>
+  </div>
+  <div id="fieldIndex" role="group" aria-label="篇目"></div>
+  <article id="fieldPage" aria-live="polite" tabindex="0"></article>
+  <div class="fieldFoot">
+   <button id="fieldHints">新手提示</button><button id="fieldAgain">重看提示</button>
+   <button id="fieldNext">下一页 ›</button>
+  </div>
  </section>
  <section id="chart" role="dialog" aria-modal="true" aria-label="东海图" hidden>
   <div class="panelTop"><h2 id="chartHeading">东海图</h2><button id="logSwitch" aria-pressed="false">航记</button><button id="mapMore" aria-controls="mapExtras" aria-expanded="false">更多</button><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
@@ -1432,6 +1514,7 @@ function surface(order,geo,vert,frag){
  col+=paperNoise(gl_FragCoord.xy)*(1.-.46*night);
  gl_FragColor=vec4(col,1.);}`}))
  m.renderOrder=order;m.frustumCulled=false;scene.add(m)
+ return m
 }
 surface(8,new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
  float h=max(0.,d.y);
@@ -1500,8 +1583,8 @@ function cloud(layer,base,width,segments){
 }
 cloud(1,.029,.027,122);cloud(2,.072,.045,88);cloud(3,.225,.121,68);cloud(4,.35,.235,56);cloud(5,.61,.407,46);cloud(6,1.01,.55,44)
 // Snap by whole cells so the folded wave faces stay anchored as the camera moves.
-let grid=new T.PlaneGeometry(244,292,244,292)
-surface(1,grid,`
+const waterTile=(i,j)=>new T.PlaneGeometry(61,73,61,73).translate((i-1.5)*61,(j-1.5)*73,0)
+const firstTile=surface(1,waterTile(0,0),`
  vec2 scale=vec2(2.30,1.79);
  vec2 cell=position.xy+floor(cameraPosition.xz/scale);
  vec2 id=mod(cell,512.);
@@ -1581,6 +1664,27 @@ surface(1,grid,`
  fog=mix(fog,1.-exp(-.026*dist),flurry*.96);
  col=mix(col,horizon(d),fog);
 `)
+// Keep the same 244 x 292 paper folds and one shared shader. The vertex
+// shader anchors them to the snapped camera cell, so ordinary object-space
+// frustum culling would cut away water on long flights. Bound the displaced
+// blocks in world space every render, including photos and paused free look.
+const seaTiles=[],waterBox=new T.Box3(),waterFrustum=new T.Frustum(),waterPV=new T.Matrix4()
+for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+ const mesh=i||j?new T.Mesh(waterTile(i,j),firstTile.material):firstTile
+ if(mesh!==firstTile){mesh.frustumCulled=false;mesh.renderOrder=1;scene.add(mesh)}
+ seaTiles.push({mesh,x:(i-2)*61*2.30,z:(j-2)*73*1.79})
+}
+scene.onBeforeRender=(_renderer,_scene,camera)=>{
+ waterFrustum.setFromProjectionMatrix(waterPV.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ // 0.345 cell jitter, plus up to one cell of float rounding on a snap.
+ const x=Math.floor(camera.position.x/2.30)*2.30,z=Math.floor(camera.position.z/1.79)*1.79
+ for(const tile of seaTiles){
+  const u=tile.x+x,v=tile.z+z
+  waterBox.min.set(u-4,-1.5,v-3)
+  waterBox.max.set(u+61*2.30+4,1.5,v+73*1.79+3)
+  tile.mesh.visible=waterFrustum.intersectsBox(waterBox)
+ }
+}
 
 // model
 function group(parent,x=0,y=0,z=0){let o=new T.Group();parent.add(o);o.position.set(x,y,z);return o}
@@ -1795,7 +1899,7 @@ function drop(){
  }
  if(t<cargo.cooldown)return
  if(!pebble.visible){
-  if(!isTouch()&&!falls.length&&!shorelineSupply()&&!level('jade'))showLine('贴海低飞，或靠近岛岸补石',2.2)
+  if(!isTouch()&&!falls.length&&!shorelineSupply()&&!level('jade'))showLine(journal.friend==='fisher'?'按住 Shift 滑翔，翠鸟会为你补石':'贴海低飞，或靠近岛岸补石',2.2)
   return
  }
  storeStones(carryCount()-1)
@@ -1826,6 +1930,16 @@ onkeydown=e=>{
     else finishStory()
    }
   }
+  return
+ }
+ if(!$('fieldBook').hidden){
+  if(e.code==='Escape'||e.code==='Slash'){e.preventDefault();if(!e.repeat)leaveField()}
+  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();readField(fieldPageIndex+(e.code==='ArrowRight'?1:-1))}
+  return
+ }
+ if(e.code==='Slash'&&!pending&&($('veil').hidden||!$('options').hidden)){
+  e.preventDefault()
+  if(!e.repeat)enterField()
   return
  }
  if(!flying&&$('veil').hidden&&(e.code==='Enter'||e.code==='Space')&&!e.repeat){
@@ -1933,6 +2047,7 @@ function openPanel(){
  $('close').focus()
 }
 function closePanel(){
+ $('fieldBook').hidden=true
  closePack()
  $('veil').hidden=true;$('chart').hidden=true
  try{localStorage.setItem(prefKey,JSON.stringify({...preferences,stickMode:stickMode.value,returnMode:returnMode.value}))}catch{}
@@ -2330,7 +2445,8 @@ function flyFree(dt){
  // Blend into level flight only inside the final fraction of a second
  // before the ceiling or water. Avoid a one-frame pitch reset at the limit.
  adjustSpeed(dt)
- const room=tilt<0?pos.y-1.55:64-pos.y
+ const floor=1.55+(aero.roll?2.86*bell(aero.roll-.72,.28):0)
+ const room=tilt<0?pos.y-floor:64-pos.y
  const slopeLimit=Math.sqrt(max(0,room)*2.9/speed)
  tilt=Math.sign(tilt)*min(Math.abs(tilt),slopeLimit)
  // Banking is cosmetic. Only fresh input can rotate the flight vector.
@@ -2434,7 +2550,7 @@ function panLook(dx,dy){
   // Do not store headroom below the waterline or under the bird's feet.
   // Otherwise dragging back from a limit can consume hundreds of dead pixels.
   const centre=.135-viewPitch(az,tilt)
-  el=max(centre-1.45,min(centre-minElevation(viewRadius()),el-dy*.0039))
+  el=max(centre-1.45,min(centre-perchElevation(viewRadius()),el-dy*.0039))
  }
  if(!pending){
   if(!paused)lens.panNext-=dx*.0045
@@ -2505,7 +2621,11 @@ function advanceLens(dt){
 }
 const viewRadius=()=>max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*lens.settle)
 const viewPitch=(offset,pitch)=>flying?pitch*(1-orbit)*cos(offset)-Math.abs(lens.shoreAngle)*.216-lens.settle*.158:-.212
-const minElevation=radius=>Math.asin(max(-.99,min(.99,max(1.38-pos.y,coast.fold>.1?coast.fold*.65:-Infinity)/radius)))
+const minElevation=radius=>Math.asin(max(-.99,min(.99,(1.5-pos.y)/radius)))
+function perchElevation(radius,desired=minElevation(radius),noise=0){
+ const floor=Math.asin(clamp((coast.fold*.65+noise*.91)/radius))
+ return desired+max(0,floor-desired)*ease01(coast.fold/.52)
+}
 function updateCamera(dt){
  followView(dt)
  advanceLens(dt)
@@ -2517,19 +2637,26 @@ function updateCamera(dt){
  const heading=yaw-lens.turnLag,lookTilt=lens.flightPitch
  const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
-  cam.position.set(pos.x-.91*sin(heading)*cos(lookTilt),max(1.32,pos.y+.5+.91*sin(lookTilt)-noise*.75),pos.z-.91*cos(heading)*cos(lookTilt))
+  const eyeX=pos.x-.91*sin(heading)*cos(lookTilt),eyeZ=pos.z-.91*cos(heading)*cos(lookTilt)
+  const eyeY=pos.y+.5+.91*sin(lookTilt)-noise*.75
+  const eyeFloor=max(1.5,groundSurface(eyeX,eyeZ)+.28)
+  lens.eyeLift=max(eyeFloor-eyeY,(lens.eyeLift||0)*exp(-8*dt))
+  cam.position.set(eyeX,eyeY+lens.eyeLift,eyeZ)
   // Only the pilot's view goes with the roll. A reduced-motion preference
   // keeps the horizon steady even while the bird turns over.
   const roll=aero.roll&&!reduceRoll.matches?rollAngle():0
   cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12-roll,'YXZ')
  }else{
+  lens.eyeLift=0
   const radius=viewRadius()
   const pitch=viewPitch(az-lens.panLag,lookTilt)
-  const elevation=min(1.45,max(minElevation(radius),.135-pitch-el+lens.lookLag))
+  // Unfolding beside a tall roof can take longer than the takeoff itself.
+  // Blend the perch limit out with the wings rather than releasing it in one frame.
+  const desired=min(1.45,max(minElevation(radius),.135-pitch-el+lens.lookLag))
+  const elevation=perchElevation(radius,desired,noise)
   let back=radius*cos(elevation)
   cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation)-noise*.91,pos.z+cos(angle)*back)
   back=adjustBoom(cam.position.x,cam.position.z,back,cam.position.y,dt)
-  if(coast.fold>.1)cam.position.y=max(cam.position.y,pos.y+coast.fold*.65)
   cam.rotation.set(.135-Math.atan2(cam.position.y-pos.y+noise*.91,back),angle,-bank*.075,'YXZ')
  }
 }
@@ -2833,6 +2960,10 @@ function impact(point,preferred=null,amount=1,source='player'){
  const onLand=was>0&&landY(reef,point.x,point.z)>max(.1,swell(point.x,point.z))
  reef.time=t
  rebuildLand(reef,was)
+ // An in-flight landing request is resolved by finishThrow in this very
+ // frame, after arrangeReefs has run. Let the foot and camera samplers see
+ // the new island before they reserve the first perch.
+ if(!was&&metersTo(pos,reef)-reefRadius(reef)<86&&!nearReefs.includes(reef))nearReefs.push(reef)
  if(!goal||(!guide&&source==='player'))goal=reef
  if(onLand)scatterChips(point)
  else splashAt(point)
@@ -2937,8 +3068,11 @@ function landOrFly(selected=null){
  const reef=selected||localReef()
  if(!reef&&requestApproach('rest'))return
  if(!reef)return showLine(isles.length?'靠近岛岸后再栖息　·　G 寻礁':'先投一石，给自己一处落脚的地方',2.6)
+ const site=choosePerch(reef)
+ if(!site)return showLine('此处难以落脚，靠近一块空地再试',2.3)
  assignCoast('approach',reef)
- coast.site=choosePerch(reef)
+ coast.site=site
+ coast.roof=wingRoof(site)
  approachProfile(coast)
  const horizontal=metersTo(pos,coast.site),down=Math.abs(pos.y-perchY(reef))
  const via=coast.direct?0:max(0,coast.crown-perchY(reef))
@@ -2953,6 +3087,7 @@ function landOrFly(selected=null){
 function riseFromLand(){
  const reef=coast.reef
  assignCoast('leave',reef)
+ coast.roof=wingRoof(pos)
  coast.takeoffYaw=null;coast.depart=0
  coast.duration=1.52
  coast.rested=0
@@ -2968,6 +3103,7 @@ function circleIsland(selected=null){
  const start=settled()
  coast.lifting=start
  assignCoast('circle',reef)
+ if(start)coast.roof=wingRoof(pos)
  coast.duration=start?min(4.8,1.45+reefRadius(reef)/38):1.35
  coast.radius=metersTo(pos,reef)
  coast.bearing=coast.radius<.0001?yaw+PI:Math.atan2(pos.x-reef.x,pos.z-reef.z)
@@ -3045,11 +3181,26 @@ function guidedFlight(dt){
  rollInput=0
  tripDistance+=Math.hypot(pos.x-x0,pos.z-z0)
 }
+// Check eaves and canopies beyond the folded footprint. A tower beside
+// the landing site can be taller than the first few metres of the climb.
+function wingRoof(site){
+ let top=0
+ for(const r of nearReefs){
+  const size=max(1,r.mesh.scale.x)
+  for(const o of r.obstacles){
+   if((site.x-r.x-o.x*size)**2+(site.z-r.z-o.z*size)**2<(o.r*size+4.35)**2)
+    top=max(top,o.h*max(1,r.mesh.scale.y))
+  }
+ }
+ return top
+}
 function updatePerch(dt){
  const u=coast.elapsed/max(.01,coast.duration)
- const approaching=coast.mode==='approach'?ease01((u-.53)/.4):0
+ const closeRoof=coast.roof>coast.site?.y
+ const approaching=coast.mode==='approach'?(closeRoof?ease01((u-(coast.direct?.01:.28))/.24):ease01((u-.53)/.4)):0
  const leaving=coast.mode==='leave'||(coast.mode==='circle'&&coast.lifting)
- const target=settled()?1:leaving?(coast.openFold||0)*(1-ease01((u-.08)/.22)):approaching
+ const spread=leaving?min(ease01((u-.08)/.22),ease01((pos.y-coast.roof-.25)/1.45)):0
+ const target=settled()?1:leaving?(coast.openFold||0)*(1-spread):approaching
  coast.fold+=(target-coast.fold)*(1-exp(-dt*(target>coast.fold?6:10)))
  if(coast.fold<.0005&&target===0)coast.fold=0
 }
@@ -3242,16 +3393,17 @@ function putLamps(reef,lot){
 // Island improvements live in 8 coastal sectors. Their anchors adapt to
 // the local coastline, leaving the centre free for the bird to alight.
 const structures={
- vane:{name:'风幡',price:0,min:3,h:3.42,r:.53,blurb:'把一角纸系在竹竿上。海风吹过时，远远就能认出自己的岸。'},
- lamp:{name:'岸灯',price:8,min:3,h:2.73,r:.64,blurb:'檐下的灯火入夜不熄。沿岸摆上几盏，月夜里就有了回家的路。'},
- plum:{name:'白梅',price:16,min:5,h:3.98,r:1.83,blurb:'老枝斜向海面，花瓣折成一小片一小片，落在灰蓝的石头上。'},
- mill:{name:'采石轮',price:30,min:8,h:5.11,r:1.92,single:true,blurb:'你在近岸时，风轮每转动九秒，便向本岛送来两石。栖息时也能运作。'},
- pier:{name:'听潮亭',price:32,min:12,h:4.96,r:2.08,single:true,blurb:'梁下悬灯，檐角朝海。栖息满三秒，蓄势从三投延长到五投。'},
- tower:{name:'引潮塔',price:56,min:24,h:9.12,r:2.1,single:true,blurb:'三重青瓦，一塔暖灯。本岛能从更远处接住石子，投石和补石范围增加十八米。'},
+ vane:{name:'风幡',price:0,min:3,h:3.46,r:1.71,blurb:'把一角纸系在竹竿上。海风吹过时，远远就能认出自己的岸。'},
+ lamp:{name:'岸灯',price:8,min:3,h:2.81,r:.8,blurb:'檐下的灯火入夜不熄。沿岸摆上几盏，月夜里就有了回家的路。'},
+ plum:{name:'白梅',price:16,min:5,h:4.6,r:2.87,blurb:'老枝斜向海面，花瓣折成一小片一小片，落在灰蓝的石头上。'},
+ mill:{name:'采石轮',price:30,min:8,h:5.11,r:2.36,single:true,blurb:'近岸或栖息时，每九秒给本岛添两石。八米内有承露台，缩短至六秒。'},
+ pier:{name:'听潮亭',price:32,min:12,h:4.96,r:2.59,single:true,blurb:'梁下悬灯，檐角朝海。栖息满三秒，蓄势从三投延长到五投。'},
+ tower:{name:'引潮塔',price:56,min:24,h:9.12,r:2.48,single:true,blurb:'三重青瓦，一塔暖灯。本岛能从更远处接住石子，投石和补石范围增加十八米。'},
  nest:{name:'枝巢',price:18,min:5,h:1.43,r:.94,single:true,blurb:'用枝条编成一个浅窝。栖息满三秒，下五投各多一石。'},
  tablet:{name:'题名石',price:19,min:8,h:2.73,r:.91,blurb:'一方青石，刻下这座岛的名字。通过海图改名，碑文也会改变。'},
- deck:{name:'木栈桥',price:28,min:18,h:2.04,r:2.78,blurb:'十一段弧形木板，两道扶栏。可放在溪涧边。'},
- cabinet:{name:'藏珍架',price:28,min:15,h:2.43,r:1.05,blurb:'把拾来的贝壳、琥珀和玉石陈放在木架上。'}
+ deck:{name:'木栈桥',price:28,min:18,h:2.04,r:2.8,blurb:'十一段弧形木板，两道扶栏。可放在溪涧边。'},
+ cabinet:{name:'藏珍架',price:28,min:15,h:2.43,r:1.05,blurb:'把拾来的贝壳、琥珀和玉石陈放在木架上。'},
+ dew:{name:'承露台',price:24,min:10,h:3.23,r:1.36,single:true,blurb:'纸莲盛露，本岛近岸补石速度提高 50%。与采石轮相距八米以内，每六秒添两石。'}
 }
 const placeIDs=Object.keys(structures)
 const placeNames=['北','东北','东','东南','南','西南','西','西北']
@@ -3364,7 +3516,35 @@ function buildStructure(key){
  }
  if(['tablet','deck','cabinet'].includes(key))craftDecor(key,root,pin,tier,wood,stone)
  else if(key==='nest')weaveNest(root,pin,tier,wood)
- else if(key==='vane'){
+ else if(key==='dew'){
+  // Folded celadon leaves cup the water. One moving sheet for the falling bead.
+  const jade=[0x397775,0x62a8a0,0x91c4b3],water=[0x89dae2,0xe6fff7,0x4db2c9]
+  tier(-.53,.78,1.04,.93,stone,8)
+  tier(.25,.21,.86,.52,brass,8)
+  tier(.46,.35,.51,.39,jade,8)
+  tier(.81,.3,.4,.84,brass,8)
+  tier(1.11,.1,.86,.95,water,8,0,0,warm)
+  for(let j=0;j<8;j++){
+   const a=j*PI/4
+   const v=(angle,y,d)=>[sin(angle)*d,y,cos(angle)*d]
+   const base=v(a,.78,.36),l=v(a-PI/8,1.24,.98),r=v(a+PI/8,1.24,.98)
+   const fold=v(a,1.27,1.09),tip=v(a,1.49+(j%2)*.19,1.32)
+   paper(root,[[jade[0],base,l,fold],[jade[1],base,r,fold],
+    [0xc9e3c9,l,tip,fold],[jade[2],r,tip,fold],[0x488c85,l,r,tip]])
+  }
+  for(const s of [-1,1]){
+   const stem=[[.57*s,.14,-.44],[.96*s,1.55,-.68],[.77*s,2.45,-.45],[0,2.97,0]]
+   for(let i=1;i<stem.length;i++)pin(stem[i-1],stem[i],.083,.06,brass)
+  }
+  tier(2.73,.18,.05,.32,jade)
+  tier(2.91,.08,.32,.29,brass)
+  tier(2.99,.23,.28,.02,porcelain)
+  const bead=group(root,0,2,0)
+  bead.userData.dew=true
+  tier(-.19,.14,.01,.142,water,5,0,0,bead)
+  tier(-.05,.3,.142,.005,water,5,0,0,bead)
+  folded(bead,undefined,signalStock)
+ }else if(key==='vane'){
   tier(-.38,.76,.48,.26,stone)
   tier(.25,3.11,.065,.036,wood)
   tier(3.26,.19,.11,0,brass)
@@ -3487,18 +3667,32 @@ function installPlaces(reef,mesh,display){
   if(!display)putLamps(reef,lot)
   if(!display&&lot.key==='tablet')inscription(reef,lot)
   lot.joints=[]
-  item.traverse(o=>{if(o.userData.rotor||o.userData.wave)lot.joints.push(o)})
+  item.traverse(o=>{
+   if(o.userData.rotor)o.rotation.z=reef.windAngle||0
+   if(o.userData.rotor||o.userData.wave||o.userData.dew)lot.joints.push(o)
+  })
   reef.obstacles.push({x:lot.x,z:lot.z,h:lot.h,r:lot.r})
  }
+}
+function wheelSeconds(lots,scale=1){
+ if(!lots||lots.length<2)return 9
+ const mill=lots.find(v=>v.key==='mill'),dew=lots.find(v=>v.key==='dew')
+ return mill&&dew&&metersTo(mill,dew)*scale<=8?6:9
 }
 function animatePlaces(dt){
  keepWatch(dt)
  wakingShore(dt)
  for(const reef of nearReefs){
+  const linked=reef.lots&&wheelSeconds(reef.lots,reef.mesh.scale.x)===6
   for(const lot of reef.lots||[]){
    if(lot.key==='tablet')inscription(reef,lot)
    for(const o of lot.joints){
-    if(o.userData.rotor)o.rotation.z=-t*1.73
+    if(o.userData.rotor)reef.windAngle=o.rotation.z=(o.rotation.z-dt*(linked?2.595:1.73))%(2*PI)
+    if(o.userData.dew){
+     const u=t%(linked?1:1.5)/(linked?1:1.5)
+     o.position.y=2.52-1.32*ease01((u-.28)/.72)
+     o.scale.setScalar(ease01(u/.26)*(1-ease01((u-.84)/.16)))
+    }
     if(o.userData.wave){
      const u=t*3.87+o.userData.wave*.85
      o.rotation.y=.21*sin(u)+.061*sin(2.31*u)
@@ -3511,7 +3705,8 @@ function animatePlaces(dt){
  if(!land||!hasPlace(land,'mill'))return
  const wheel=land.lots.find(o=>o.key==='mill')
  if(!wheel)return
- land.windAge=(land.windAge||0)+dt
+ // Accumulate equivalent seconds at the base rate, even across layout changes.
+ land.windAge=(land.windAge||0)+dt*9/wheelSeconds(land.lots,land.mesh.scale.x)
  if(land.windAge>=9){
   land.windAge-=9
   const p=wheel.model.localToWorld(V(0,2.97,.82))
@@ -3536,7 +3731,9 @@ const trimmings={
  jadePin:{name:'玉扣',place:'back',label:'背',price:16,blurb:'深青玉韘嵌在背上。两道细细的鎏金边延伸到翼根。',tint:'#76c7b2'},
  pennant:{name:'帆尾',place:'tail',label:'尾',event:'sail',blurb:'轻舟上迎风的小旗，系到尾羽上便是一对长长的风帆。',tint:'#f6d396'},
  star:{name:'流金',place:'trail',label:'翼迹',event:'tide',blurb:'翼尖沾了金色潮沫，滑翔和急转时留下两缕金线。',tint:'#ffdf81'},
- plume:{name:'云簪',place:'crown',label:'冠',event:'wind',blurb:'将风门的三片白羽收在冠后，配一粒天青色的玉珠。',tint:'#ccedf8'}
+ plume:{name:'云簪',place:'crown',label:'冠',event:'wind',blurb:'将风门的三片白羽收在冠后，配一粒天青色的玉珠。',tint:'#ccedf8'},
+ skiff:{name:'纸舟',place:'back',label:'背',price:12,blurb:'半张船票折成的小船。两道折痕之间，留着一线朱红。',tint:'#efd8ac'},
+ foam:{name:'潮光',place:'trail',label:'翼迹',price:20,blurb:'翼尖拖着两缕浅青的海光，掠过夜海时最清楚。',tint:'#8dece9'}
 }
 const dressSlots={crown:null,tail:null,back:null,trail:null}
 function cleanWardrobe(record){
@@ -3583,8 +3780,9 @@ const toolshed={
  vaneWing:{name:'乘风羽',cost:[59],part:'风羽',take:2,fee:12,blurb:'按住 Shift 借风前行，滑翔时加快航速，乘上升气流爬得更快。'}
 }
 const friends={
- gull:{name:'白翎鸥',cost:16,blurb:'跟随你的航迹盘旋。你每投中三次，它便循着落点，衔来三石。'},
- swift:{name:'乌尾燕',cost:20,blurb:'擅长在浪间寻宝。每两投捎来一石和一枚海贝，途中的奇遇也会多得四枚海贝。'}
+ gull:{name:'白翎鸥',cost:16,benefit:'每三投　额外 3 石',blurb:'跟随你的航迹盘旋。你每投中三次，它便循着落点，衔来三石。'},
+ swift:{name:'乌尾燕',cost:20,benefit:'每两投　补充 1 石和 1 贝',blurb:'擅长在浪间寻宝。每两投捎来一石和一枚海贝，途中的奇遇也会多得四枚海贝。'},
+ fisher:{name:'翠鸟',cost:24,interval:1.6,benefit:'滑翔时　每 1.6 秒补 1 石',blurb:'它一头扎进浪里，衔着石子追上你。远离岛岸，滑翔时也能在高空补石。'}
 }
 const natural=(v,limit=1e9)=>Number.isSafeInteger(v)&&v>=0&&v<=limit?v:0
 function cleanBook(data,legacy=0){
@@ -3628,10 +3826,16 @@ function resupply(seconds,ground,sea){
  // but only accelerates gathering near shore. Jade retains its aerial bonus.
  if(!Number.isFinite(delay)&&isTouch())delay=3.6
  if(level('hammer'))delay*=1.31
+ // The faster source wins. Keep the same fractional charge through a
+ // shoreline crossing so the touch ring and the actual stone agree.
+ const fishing=journal.friend==='fisher'&&coast.mode==='free'&&(keys.ShiftLeft||keys.ShiftRight)&&delay>friends.fisher.interval
+ if(fishing)delay=friends.fisher.interval
+ if(ground&&hasPlace(ground,'dew'))delay/=1.5
  if(carryCount()<capacity()&&Number.isFinite(delay)){
   low+=seconds/delay
   if(low>=1){
    storeStones(carryCount()+1)
+   if(fishing)follow.lastDrop=t
    notice=t+1.2;low=max(0,low-1);nod=.57
   }
  }else low=0
@@ -3711,7 +3915,8 @@ function journalHud(){
  if(t>=shellUntil)$('shellDelta').classList.remove('show')
  $('shells').hidden=!journal.throws&&!journal.shells
  const name=journal.tool?toolshed[journal.tool].name:''
- const friend=journal.friend?friends[journal.friend].name+' '+(journal.friend==='gull'?journal.gullBeat+'/3':journal.swiftBeat+'/2'):''
+ const beat=journal.friend==='gull'?journal.gullBeat+'/3':journal.friend==='swift'?journal.swiftBeat+'/2':''
+ const friend=journal.friend?friends[journal.friend].name+(beat?' '+beat:''):''
  const text=[name,friend].filter(Boolean).join(' · ')
  if($('joined').textContent!==text)$('joined').textContent=text
 }
@@ -4044,31 +4249,34 @@ function advanceStones(dt){
 // A companion uses its own pose and trajectory. Turning the camera has no
 // bearing on the helper's flight or where it launches a stone.
 const flock=group(scene),wingmates={}
-const follow={last:'',lastDrop:-20,heading:0,ready:false,anchor:V(),move:V(),phase:0}
-function littleBird(kind){
- const white=kind==='gull'
- const bird=group(flock),leftRight=[],beak=white?0xd9a354:0xceb98a
- const belly=white?0xfaf6df:0xd8e4eb,back=white?0xb2c9ce:0x1e354e
- const cap=white?0xf2f5e7:0x365b6b,tip=white?0x405969:0x172841,trim=white?0x839ea9:0x7a4645
+const follow={lastDrop:-20,heading:0,ready:false,anchor:V(),phase:0,angle:0,radius:0,roll:0,pitch:0}
+function littleBird(kind,parent=flock){
+ const white=kind==='gull',fisher=kind==='fisher'
+ const bird=group(parent),leftRight=[],beak=white?0xd9a354:fisher?0x233b4d:0xceb98a
+ const belly=white?0xfaf6df:fisher?0xeea744:0xd8e4eb,back=white?0xb2c9ce:fisher?0x218794:0x1e354e
+ const cap=white?0xf2f5e7:fisher?0x66d6cc:0x365b6b,tip=white?0x405969:fisher?0x184969:0x172841,trim=white?0x839ea9:fisher?0xf6dfb1:0x7a4645
  const parts=[bird]
  for(const side of [-1,1]){
   const P=(x,y,z)=>[side*x,y,z]
-  const crest=P(0,.21,-.29),neck=P(.145,.1,-.24),bill=P(0,.08,-.62)
+  const crest=P(0,fisher?.27:.21,-.29),neck=P(.145,.1,-.24),bill=P(0,.08,fisher?-.88:-.62)
+  const fork=P(fisher?.15:white?.226:.366,.017,fisher?.69:white?.84:1.2)
   const nose=P(.092,.065,-.445),chest=P(0,-.095,-.22),flank=P(.17,0,.12),tail=P(0,.04,.56)
   paper(bird,[
    [beak,bill,nose,P(0,.134,-.426)],[tip,bill,P(0,.02,-.43),nose],
    [cap,crest,P(0,.134,-.426),nose,neck],[belly,nose,P(0,.02,-.43),chest,neck],
    [back,crest,neck,flank,P(0,.117,.04)],[belly,chest,flank,neck],[belly,chest,P(0,-.105,.08),flank],
    [tip,P(0,-.105,.08),tail,flank],[back,flank,tail,P(0,.117,.04)],
-   [back,P(0,.04,.41),P(.12,.03,.36),P(white?.226:.366,.017,white?.84:1.2)],
-   [trim,P(0,.04,.41),P(white?.226:.366,.017,white?.84:1.2),P(0,.006,.64)]
+   [back,P(0,.04,.41),P(.12,.03,.36),fork],
+   [trim,P(0,.04,.41),fork,P(0,.006,.64)]
   ])
+  if(fisher)paper(bird,[[trim,nose,P(.15,.09,-.235),P(.15,.015,-.183)],
+    [cap,crest,neck,P(.124,.19,-.049)],[tip,neck,P(.124,.19,-.049),P(.163,.083,-.081)]])
   const w=group(bird,side*.107,.051,-.095),hand=group(w,side*.702,.105,-.153)
   leftRight.push({w,hand,side});parts.push(w,hand)
   const A=P(0,0,-.089),B=P(0,0,.36),C=P(.702,.105,-.153),D=P(.702,.11,.21),E=P(.32,.146,.052)
   paper(w,[[cap,A,C,E],[back,C,D,E],[belly,D,B,E],[back,B,A,E]])
   const pivot=P(0,0,0),elbow=P(0,.005,.363),ridge=P(.477,.086,.07)
-  const length=white?1.085:.866
+  const length=white?1.085:fisher?.722:.866
   paper(hand,[
    [back,pivot,ridge,elbow],[cap,ridge,P(length,.175,.25),pivot],
    [tip,ridge,P(length,.175,.25),P(.665,.081,.31)],
@@ -4088,46 +4296,72 @@ function refreshFriend(){
  follow.ready=false
  follow.lastDrop=-20
 }
+function flapCompanion(actor,phase,power){
+ for(const {w,hand,side} of actor.leftRight){
+  w.rotation.z=side*(.18+power*.79*sin(phase))
+  hand.rotation.z=side*(-.24+.41*power*sin(phase-1.04))
+ }
+}
+// Only a camera passing right through a bird needs a translucent material.
+// Never fade the shared paper on Jingwei, the other birds or the landscape.
+function nearLens(actor,coords){
+ const opacity=ease01((cam.position.distanceTo(coords)-1.45)/2.15)
+ if(opacity===1&&!actor.dim)return
+ if(!actor.fade){
+  actor.fade=paperStock.clone()
+  actor.fade.transparent=true;actor.fade.depthWrite=false
+ }
+ actor.fade.opacity=opacity
+ if(actor.dim!==(opacity<1)){
+  actor.dim=opacity<1
+  actor.bird.traverse(o=>{if(o.isMesh)o.material=actor.dim?actor.fade:paperStock})
+ }
+}
 function animateCompanion(dt){
  const kind=journal.friend
  if(!kind||!flying){flock.visible=false;return}
  flock.visible=true
  if(!wingmates[kind])refreshFriend()
- const {bird,leftRight}=wingmates[kind],swift=kind==='swift'
- const returning=exp(-max(0,t-follow.lastDrop)*1.88)
- const roost=settled()
- const side=swift?-1:1
- const circle=coast.mode==='circle'
- const x=side*(4.55+sin(t*.73)*.5)*(circle?.82:1)
+ const actor=wingmates[kind],swift=kind==='swift',fisher=kind==='fisher'
+ const age=max(0,t-follow.lastDrop)
+ const returning=(1-exp(-age*12))*exp(-age*1.88)
+ const roost=settled(),side=swift?-1:1
+ const rollTuck=aero.roll?sin(PI*aero.roll)**2:0
+ const x=side*(4.55+sin(t*.73)*.5+rollTuck*.85)
  const ahead=4.5+1.55*sin(t*.52)+returning*3
- const air=1.36+.58*sin(t*1.83)-returning*1.5
- const target=follow.anchor.set(pos.x+x*cos(yaw)-ahead*sin(yaw),pos.y+air,pos.z-x*sin(yaw)-ahead*cos(yaw))
- if(roost){
-  const angle=t*.438
-  const d=max(9.4,min(16,reefSize(coast.reef.n)*.82))
-  target.set(pos.x+d*sin(angle),pos.y+1.65+.28*sin(2*angle),pos.z+d*cos(angle))
- }
- target.y=max(target.y,clearance(target.x,target.z)+.86,overflight(target.x,target.z)-.64)
+ const demand=yaw+Math.atan2(x,-ahead)
+ const radius=roost?max(9.4,min(16,reefSize(coast.reef.n)*.82)):max(6.45,Math.hypot(x,ahead))
+ const air=roost?1.95+.28*sin(2*follow.angle):1.36+.58*sin(t*1.83)-returning*1.5+rollTuck*.56
  const coords=flock.position
- if(!follow.ready||target.distanceToSquared(coords)>2500){
-  coords.copy(target);follow.heading=yaw;follow.ready=true
+ // A chase in world coordinates loses several metres at full speed. Approach
+ // the slot on an arc so an about-face or take-off never cuts across the tail.
+ const reset=!follow.ready||coords.distanceToSquared(pos)>2500
+ if(reset){
+  follow.angle=demand;follow.radius=radius;follow.ready=true
+  follow.heading=yaw;follow.roll=follow.pitch=0
  }
- follow.move.subVectors(target,coords)
- coords.lerp(target,1-exp(-dt*(roost?4.5:7.7)))
- let bearing=roost?t*.438-PI/2:yaw
- if(!roost&&follow.move.lengthSq()>.25)bearing+=wrapAngle(Math.atan2(-follow.move.x,-follow.move.z)-yaw)*.3
+ const weight=1-exp(-dt*6.7)
+ const turn=wrapAngle(demand-follow.angle)*weight
+ follow.angle=wrapAngle(follow.angle+(roost?dt*.438:max(-dt*3.5,min(dt*3.5,turn))))
+ follow.radius+=(radius-follow.radius)*(1-exp(-dt*3.2))
+ const target=follow.anchor.set(pos.x+follow.radius*sin(follow.angle),pos.y+air,pos.z+follow.radius*cos(follow.angle))
+ const safe=max(1.85+swell(target.x,target.z),overflight(target.x,target.z)+.16)
+ const high=max(target.y,safe+.91)
+ const rise=high>coords.y?12:5.8
+ target.y=reset?high:max(safe,coords.y+(high-coords.y)*(1-exp(-dt*rise)))
+ const bearing=roost?follow.angle-PI/2:yaw
  follow.heading+=wrapAngle(bearing-follow.heading)*(1-exp(-dt*7))
- const roll=roost?.28:clamp(wrapAngle(bearing-follow.heading)*1.28)-bank*.34
- flock.rotation.set((roost?0:tilt)*.74-.34*returning,follow.heading,roll,'YXZ')
- follow.phase+=dt*(swift?9.8:6.94)
+ const roll=roost?.28:clamp(wrapAngle(bearing-follow.heading)*1.28-bank*.34)*.78
+ const pitch=reset?0:Math.atan2(target.y-coords.y,max(.01,metersTo(coords,target)))
+ follow.roll+=(roll-follow.roll)*weight
+ follow.pitch+=(pitch*.65-.27*returning-follow.pitch)*weight
+ coords.copy(target)
+ flock.rotation.set(follow.pitch,follow.heading,follow.roll,'YXZ')
+ follow.phase+=dt*(swift?9.8:fisher?12.2:6.94)
  const power=.15+.7*Math.pow(max(0,sin(t*1.32+.8)),2)+.13*returning
- for(const {w,hand,side} of leftRight){
-  w.rotation.z=side*(.18+power*.79*sin(follow.phase))
-  hand.rotation.z=side*(-.24+.41*power*sin(follow.phase-1.04))
- }
- bird.scale.setScalar(swift?.57:.81)
- // Let the camera pass behind a circling companion, even at max zoom.
- if(roost&&cam.position.distanceToSquared(coords)<5.76)flock.visible=false
+ flapCompanion(actor,follow.phase,power)
+ actor.bird.scale.setScalar(swift?.57:fisher?.61:.81)
+ nearLens(actor,coords)
 }
 function assistPlayer(reef){
  const kind=journal.friend
@@ -5121,6 +5355,14 @@ const patterns={
  ['#faf4e3','40,51 82,49 97,88 52,77'],['#c9d6d3','40,51 97,88 52,77'],
  ['#617786','52,77 97,88 107,105 76,91 72,96'],['#313c4e','97,88 107,105 92,98 80,85']
  ],
+ fisher:[
+ ['#176575','58,52 63,22 92,7 86,35 76,53'],['#80d8c7','59,42 63,22 92,7'],
+ ['#155063','90,52 122,49 119,68 83,63'],['#258997','31,49 50,32 87,41 106,59 69,72 47,62'],
+ ['#f7bc69','32,53 45,65 82,73 94,61 62,53'],['#f8ecd6','32,53 50,47 62,53 48,61'],
+ ['#153647','1,55 36,44 35,52'],['#79ddce','32,45 41,30 63,33 53,43'],
+ ['#207580','32,45 53,43 48,51 35,52'],['#40b4b8','55,51 88,49 82,82 54,103 47,78'],
+ ['#1a6a87','55,51 75,62 54,103 47,78'],['#164760','54,103 75,62 82,82 72,101']
+ ],
  swift:[
  ['#324e61','54,55 59,15 81,4 74,34 82,56'],['#84959b','54,55 59,15 67,27'],
  ['#334955','71,53 125,28 105,53 124,67 69,62'],['#abc9c5','36,46 55,39 94,55 63,67 27,59'],
@@ -5243,10 +5485,12 @@ function fillPack(){
  }else{
   const active=journal.friend===key,owned=journal.bonds[key]
   $('rank').textContent=owned?active?'同行中':'已结伴':'未结伴'
-  $('benefit').textContent=key==='gull'?'每三投　额外 3 石':'每两投　补充 1 石和 1 贝'
+  $('benefit').textContent=data.benefit
   tradeButton(active?'独自飞行':owned?'唤来同行':'结伴同行',owned?0:data.cost,()=>chooseFriend(active?null:key))
   $('packNote').textContent='同一时间可有一位伙伴随行。已结伴的鸟可随时唤回。'
-  workButtons(key)
+  if(key==='fisher')$('packNote').textContent=(isTouch()?'按住滑翔':'按住 Shift 滑翔')+'。补石取最快的一种。翠鸟只随飞，不留守。'
+  else workButtons(key)
+  showFriend(key)
  }
 }
 function selectTab(tab){
@@ -5410,9 +5654,9 @@ function tideStars(parent){
 // encounters
 // Encounters use simulation time. None can take control of the flight.
 const encounters={
- wind:{name:'穿云',task:'接连穿过三道风门',tip:'朝风门的空隙飞。穿过一道，下一道就会出现在你前方。转向时按 S 减速。',reward:9,cost:1},
- sail:{name:'一叶舟',task:'贴海掠过纸舟',tip:'认准一面金色的小旗，降低高度到 7 米以内，从纸舟旁边掠过。',reward:12,cost:1},
- whale:{name:'鲸息',task:'在低空靠近浮鲸',tip:'鲸换气时会跃出海面，留下长长的水痕。在 16 米以下飞近它，听一听浪声。',reward:16,cost:2},
+ wind:{name:'穿云',task:'接连穿过三道风门',tip:'穿过风门，顺着前方新出现的风门转向。错过后还可以回头再穿。',reward:9,cost:1},
+ sail:{name:'一叶舟',task:'贴海掠过金旗旁',tip:'认准金色小旗，离海 7 米以内，从船旁掠过。经过桅杆时会托起双翼。',reward:12,cost:1},
+ whale:{name:'鲸息',task:'降到 16 米内伴鲸而飞',tip:'鲸换气时跃出水面，留下长长的水痕。在 16 米以下靠近它，精卫会自动抬高让过鲸背。',reward:16,cost:2},
  tide:{name:'金潮',task:'沿岸追上两次金潮',tip:'在环飞时经过金色浪尖，等小菱形落进金线再投石。两次命中即可，多投无妨。',reward:10,cost:1}
 }
 const encounterLayer=group(scene),eventModels={}
@@ -5444,13 +5688,30 @@ function encounterModel(key){
  return eventModels[key]
 }
 function nextGate(e){
- const d=max(42,min(92,speed*3.95)),side=e.step===0?0:e.side*(e.step===1?1:-1)
- const turn=yaw-Math.atan2(side*(6+Math.random()*6),d)
- e.mark.set(pos.x-d*sin(turn),min(58,max(7.65,pos.y+side*(3+Math.random()*3))),pos.z-d*cos(turn))
- e.root.rotation.y=turn
- e.root.position.copy(e.mark)
- e.normal.set(sin(turn),0,cos(turn))
- eventPrev.copy(pos)
+ const d=max(42,min(108,speed*3.95)),side=e.step===0?0:e.side*(e.step===1?1:-1)
+ const aim=Math.atan2(side*(6+Math.random()*6),d)
+ const height=min(59,max(10,pos.y+side*(3+Math.random()*3)))
+ for(const delta of [0,.29,-.29,.55,-.55,.83,-.83]){
+  const turn=yaw-aim+delta
+  const x=pos.x-d*sin(turn),z=pos.z-d*cos(turn)
+  if(!clearSeaLane(x,z,11))continue
+  e.mark.set(x,height,z);e.root.rotation.y=turn
+  e.root.position.copy(e.mark)
+  e.normal.set(sin(turn),0,cos(turn))
+  e.gateStart=e.age;e.actor.gate.scale.setScalar(.14)
+  eventPrev.copy(pos)
+  return true
+ }
+ return false
+}
+function eventWater(e){
+ const p=e.root.position
+ if(e.kind==='whale'){
+  // Check the whole swim, including the dive after the last possible pass.
+  const dx=-e.side*3.12*29,dz=-1.48*29,h=e.root.rotation.y
+  return clearSeaLane(p.x,p.z,24,dx*cos(h)+dz*sin(h),dz*cos(h)-dx*sin(h))
+ }
+ return clearSeaLane(p.x,p.z,e.kind==='wind'?11:7)
 }
 function nextTide(e){
  // A predictable approach window within a random stretch of shore.
@@ -5462,29 +5723,32 @@ function nextTide(e){
 }
 function tideGap(e){return wrapAngle(e.angle-coast.bearing)*coast.sign}
 function startEncounter(kind){
- if(encounter||!Object.hasOwn(encounters,kind)||!journal.eventsOn||groundMode())return false
+ if(encounter||wonder||mail||shelf.mode||!Object.hasOwn(encounters,kind)||!journal.eventsOn||groundMode())return false
  if((kind==='tide')!==(coast.mode==='circle'))return false
  const actor=encounterModel(kind)
  const side=Math.random()<.5?-1:1
- const e={kind,actor,root:actor.root,age:0,step:0,side,mark:V(),normal:V(),rewarded:false,
+ const e={kind,actor,root:actor.root,age:0,step:0,side,mark:V(),normal:V(),rewarded:false,coastCount:count,
   time:kind==='wind'?42:kind==='tide'?29:kind==='sail'?30:24}
- e.root.visible=true
+ e.root.visible=false
  e.root.rotation.set(0,yaw,0)
- if(kind==='wind')nextGate(e)
+ if(kind==='wind'){if(!nextGate(e))return false}
  else if(kind==='tide')nextTide(e)
  else{
   const whale=kind==='whale'
-  const dist=max(60,min(126,speed*5.1))
-  e.apex=min(5.6,max(2.85,dist/speed-.98))
-  const offset=side*(whale?25:7+Math.random()*6)
-  const x=pos.x-sin(yaw)*dist+cos(yaw)*offset,z=pos.z-cos(yaw)*dist-sin(yaw)*offset
-  if(isles.some(reef=>metersTo({x,z},reef)<reefRadius(reef)+(whale?42:13))){
-   e.root.visible=false
-   return false
+  const dist=max(60,min(154,speed*5.1))
+  e.apex=min(8,max(2.85,dist/max(3.52,speed-1.48)-.85))
+  const offset=whale?min(36,max(14,3.12*e.apex+6)):7+Math.random()*4.5
+  for(const direction of [side,-side]){
+   e.side=direction
+   const x=pos.x-sin(yaw)*dist+cos(yaw)*direction*offset,z=pos.z-cos(yaw)*dist-sin(yaw)*direction*offset
+   e.root.position.set(x,0,z)
+   if(!eventWater(e))continue
+   e.mark.set(x,1,z)
+   break
   }
-  e.root.position.set(x,0,z)
-  e.mark.set(x,1,z)
+  if(!e.mark.y)return false
  }
+ e.root.visible=true
  encounter=e
  lastEvent=kind
  eventPanel.dataset.kind=kind
@@ -5555,7 +5819,7 @@ function shiftEncounter(shift){
 function encounterFrame(dt){
  if(wonderPass(dt))return
  if(mail)return mailFrame(dt)
- if(!journal.eventsOn){if(encounter)retireEvent();return}
+ if(!journal.eventsOn||shelf.mode||guide){if(encounter)retireEvent();return}
  const circle=coast.mode==='circle'
  if(!encounter){
   if(!dt||groundMode())return
@@ -5573,6 +5837,12 @@ function encounterFrame(dt){
   return
  }
  const e=encounter,a=e.actor
+ if(e.kind!=='tide'&&e.coastCount!==count){
+  e.coastCount=count
+  if(!eventWater(e)){
+   if(e.kind!=='wind'||!nextGate(e)){retireEvent();quietFor=9;return}
+  }
+ }
  if(groundMode()||circle!==(e.kind==='tide')){retireEvent();quietFor=12+Math.random()*13;return}
  e.age+=dt
  e.time-=dt
@@ -5580,7 +5850,7 @@ function encounterFrame(dt){
  const age=e.age
  if(e.kind==='wind'){
   a.gate.rotation.z=(e.step%2?-1:1)*age*.37
-  a.gate.scale.setScalar(min(1,.26+age*2))
+  a.gate.scale.setScalar(.14+.86*ease01((age-e.gateStart)/.48))
   // Test the moving flight segment against the gate plane at high speed.
   const before=windVector.subVectors(eventPrev,e.mark).dot(e.normal)
   const after=windVector.subVectors(pos,e.mark).dot(e.normal)
@@ -5589,7 +5859,7 @@ function encounterFrame(dt){
    windVector.copy(eventPrev).lerp(pos,q)
    if(windVector.distanceTo(e.mark)<=7.36){
     if(++e.step===3)winEvent(e)
-    else nextGate(e)
+    else if(!nextGate(e)){retireEvent();quietFor=8}
    }
   }
   eventPrev.copy(pos)
@@ -5597,6 +5867,7 @@ function encounterFrame(dt){
   const reef=coast.reef
   const r=coastRadius(reef,e.angle)*1.04
   e.mark.set(reef.x+r*sin(e.angle),.47,reef.z+r*cos(e.angle))
+  e.mark.y=max(e.mark.y,clearance(e.mark.x,e.mark.z)+.4)
   e.root.position.copy(e.mark)
   e.root.rotation.y=e.angle
   a.crest.position.y=.4+.35*sin(age*4.2)+.42*swell(e.mark.x,e.mark.z)
@@ -5612,7 +5883,7 @@ function encounterFrame(dt){
   const slope=.68*(swell(x+.82,z)-swell(x-.82,z))
   vessel.rotation.set(.08*sin(age*1.9),-.36+.14*sin(age),.39*slope,'YXZ')
   a.pennant.rotation.y=.35*sin(age*4.96)
-  if(metersTo(pos,e.mark)<=12&&pos.y<=7)winEvent(e)
+  if(metersTo(pos,e.mark)<=12&&pos.y-terrainLift<=7)winEvent(e)
  }else{
   const {whale,swim}=a
   const enter=smooth(min(1,age/2.3))
@@ -5735,7 +6006,7 @@ function drawRecords(key){
  $('art').innerHTML='<i></i>'+paperMark(key)
  $('itemName').textContent=data.name
  $('rank').textContent=key==='tide'?'环飞时遇见':'自由飞行时遇见'
- $('itemText').textContent=data.tip
+ $('itemText').textContent=data.tip+(key==='wind'?(isTouch()?'按住减速更好转向。':'按住 S 减速更好转向。'):'')
  $('benefit').textContent='拾得 '+(data.reward+(journal.friend==='swift'?4:0))+' 海贝　·　潮石 × '+data.cost
  $('packNote').textContent=(isTouch()?'近岸轻触「散投」':'在岛岸上方按 X')+'，消耗一枚潮石，投下十石。可存六枚。'
  }
@@ -6023,12 +6294,13 @@ function newStudio(){
  const card={render,world,camera,surface,object:null,kind:'',pointer:null,at:0,width:0,height:0,
   yaw:0,pitch:0,zoom:1,clock:0,baseZoom:1}
  function defaults(){
-  const bird=card.kind==='bird'
+  const bird=card.kind==='bird'||card.kind==='friend'
   card.yaw=bird?2.32:card.kind==='island'?0:.53
   card.pitch=bird?.53:card.kind==='island'?1.06:.37
   card.zoom=1
+  if(card.flip)card.flip.textContent='看背面'
  }
- const draw=()=>{
+ const draw=(animate=false)=>{
   if(!surface.isConnected||!card.object||pack.hidden)return
   const w=surface.clientWidth,h=surface.clientHeight
   if(!w||!h)return
@@ -6052,9 +6324,16 @@ function newStudio(){
     minX=min(tmp.x,minX);minY=min(tmp.y,minY);maxX=max(tmp.x,maxX);maxY=max(tmp.y,maxY)
    }
   })
-  const r=(card.kind==='island'?.63:.56)*max(maxY-minY,(maxX-minX)/aspect,.5)/card.zoom
-  const centerX=(maxX+minX)*.5,centerY=(maxY+minY)*.5
+  let r=(card.kind==='island'?.63:.56)*max(maxY-minY,(maxX-minX)/aspect,.5)/card.zoom
+  let centerX=(maxX+minX)*.5,centerY=(maxY+minY)*.5
   if(!Number.isFinite(r+centerX+centerY))return
+  // Fit a pose on demand. Do not zoom in and out on every wingbeat.
+  if(animate===true&&card.framing){
+   r=max(r,card.framing.r)
+   centerX=card.framing.x;centerY=card.framing.y
+   r=max(r,max(centerY-minY,maxY-centerY,(centerX-minX)/aspect,(maxX-centerX)/aspect)/card.zoom)
+  }
+  card.framing={r,x:centerX,y:centerY}
   camera.left=centerX-r*aspect;camera.right=centerX+r*aspect
   camera.bottom=centerY-r;camera.top=centerY+r
   camera.updateProjectionMatrix()
@@ -6106,6 +6385,18 @@ function newStudio(){
   world.add(object)
   const disk=document.createElement('i')
   $('art').replaceChildren(disk,surface)
+  card.flip=null
+  if(kind==='bird'||kind==='friend'){
+   card.flip=smallButton('看背面',()=>{
+    if(card.flip.textContent==='看正面')defaults()
+    else{
+     card.yaw=0;card.pitch=1.09;card.zoom=1
+     card.flip.textContent='看正面'
+    }
+    draw()
+   },$('art'),'flipModel')
+   if(Math.abs(card.yaw)<PI/2)card.flip.textContent='看正面'
+  }
   draw()
  }
  window.addEventListener('resize',draw)
@@ -6119,15 +6410,29 @@ function showModel(object,kind){
   $('art').textContent='此设备暂时无法预览模型'
  }
 }
+// Fitting-room models never share transforms with an airborne partner.
+const studyBirds={}
+function showFriend(key){
+ const actor=studyBirds[key]||(studyBirds[key]=littleBird(key,new T.Group()))
+ actor.bird.visible=true
+ flapCompanion(actor,.1,.35)
+ showModel(actor.bird,'friend')
+}
 function previewFrame(now){
- if(!studio||pack.hidden||!studio.surface.isConnected||studio.kind!=='bird')return
+ if(!studio||pack.hidden||!studio.surface.isConnected||(studio.kind!=='bird'&&studio.kind!=='friend'))return
  if(now-studio.at<48||studio.pointer)return
  studio.at=now
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
  const time=now*.001
+ if(studio.kind==='friend'){
+  const key=packState.key
+  flapCompanion(studyBirds[key],time*(key==='fisher'?6.2:key==='swift'?5:3.5),.26)
+  studio.draw(true)
+  return
+ }
  for(const {wing,s} of portrait.rows)wing.rotation.z=s*(.14+sin(time*2.32)*.054)
  moveTrims(portrait,time,0,0)
- studio.draw()
+ studio.draw(true)
 }
 
 // plumage
@@ -6151,7 +6456,7 @@ function prepareWardrobe(model,crown){
   surfaces.push({attr,inks})
  })
  const trims=makeTrims(model,crown)
- return {surfaces,trims,model}
+ return {surfaces,trims,model,animated:Object.values(trims).filter(part=>part.animate)}
 }
 function applyDye(target,id,slots){
  const colors=dyedPalette(id)
@@ -6207,9 +6512,24 @@ function makeTrims(model,crown){
  bead(jadeNode,0,.137,.019,.143,.081,.229,0x76cbb5,0x197177)
  folded(jadeNode)
  parts.jadePin={node:jadeNode}
+ // The keel follows the slope of the mantle. Keep both gunwales inside
+ // the shoulder joints even when the primaries fold back for landing.
+ const skiff=group(model,0,.226,.254)
+ skiff.rotation.x=.24
+ for(const s of [-1,1]){
+  const bow=[0,.159,-.35],stern=[0,.142,.36],rim=[s*.17,.117,0]
+  const heel=[s*.085,.005,.188],toe=[s*.075,.005,-.19]
+  const peak=[0,.314,-.045],mid=[s*.086,.124,.045],fold=[0,.121,.225]
+  paper(skiff,[[0xf5dfad,bow,rim,toe],[0xe0b171,toe,rim,heel],[0xffefd1,rim,stern,heel],
+   [0x914844,bow,[0,.075,0],rim],[0xd85d3e,rim,[0,.075,0],stern],
+   [0xfff9e3,bow,mid,peak],[0xe9c797,peak,mid,fold],[0xfb7755,fold,mid,stern],
+   [0x8b5139,heel,toe,[0,-.065,0]]])
+ }
+ folded(skiff)
+ parts.skiff={node:skiff}
  // Gather the loose ends inside the folded tail when on foot.
  for(const key of ['ribbon','pennant']){
-  const node=group(model,0,.02,.695),strips=[]
+  const node=group(model,0,0,.61),strips=[]
   const long=key==='ribbon',segments=long?13:11
   for(const s of [-1,1]){
    const vertices=[]
@@ -6226,13 +6546,29 @@ function makeTrims(model,crown){
    strips.push({s,vertices})
   }
   const shape=(time,turn,fold)=>{
+   const live=model===body
+   const raised=live?max(0,-tails[0].tail.rotation.x,-tails[1].tail.rotation.x):0
+   const lowFlight=live&&flying&&pos.y<9
+   if(lowFlight)node.updateWorldMatrix(true,false)
+   const m=node.matrixWorld.elements
    for(const {s,vertices} of strips)for(let i=0;i<=segments;i++){
     const q=i/segments,wave=sin(q*6.2-time*4.2+s*.73)
-    const z=q*(long?3.31:2.96)*(1-fold*.66)
-    const y=(.17-q*.29+wave*q*.143)*(1-fold)+(.19-.054*q+.046*q*wave)*fold
-    const x=s*(.084+.68*q-.11*q*q+(long?.09:.22)*wave*q)-.81*q*q*turn
-    const w=(1-.24*fold)*(.052+(long?.017:.117)*q)*(1-.6*(i===segments))
+    const z=q*(long?3.31:2.96)*(1-fold*.68)
+    // Share the tail's turn at the roots, then allow the silk to lag.
+    // Carry both strips above the higher feather on a steep bank.
+    const x=s*(.066+(.68*q-.11*q*q+(long?.09:.22)*wave*q)*(1-.78*fold))+turn*z*(.31-.48*q*q)*(1-fold)
+    let y=.136+.124*sin(PI*q)+raised*min(1.9,z)*(1-.4*q*q)
+       +(.15*wave*q-.27*q*q)*(1-fold)+.08*q*fold
+    const w=(1-.52*fold)*(.044+(long?.017:.103)*q)*(1-.6*(i===segments))
     const twist=.64*cos(q*6.8-time*4.2)
+    if(lowFlight&&i&&m[5]>.38){
+     const high=m[1]*x+m[5]*y+m[9]*z+m[13]
+     if(high<5.3){
+      const X=m[0]*x+m[4]*y+m[8]*z+m[12],Z=m[2]*x+m[6]*y+m[10]*z+m[14]
+      const floor=max(high<1.95?swell(X,Z):0,nearReefs.length||shelf.edits.length?groundSurface(X,Z):0)
+      y+=max(0,floor+w+.19-high)/m[5]
+     }
+    }
     const row=vertices[i]
     for(let j=-1;j<=1;j++){
      const v=row[j+1]
@@ -6250,7 +6586,7 @@ function makeTrims(model,crown){
  return parts
 }
 function moveTrims(target,time,turn,fold){
- for(const part of Object.values(target.trims))if(part.node.visible&&part.animate)part.animate(time,turn,fold)
+ for(const part of target.animated)if(part.node.visible)part.animate(time,turn,fold)
 }
 // Capture the open-wing silhouette once, before applying any saved dye.
 function portraitCopy(){
@@ -6262,6 +6598,9 @@ function portraitCopy(){
   for(const child of src.children)if(child!==pebble)o.add(copy(child))
   return o
  }
+ // Populate the cut edges before cloning. Before the first flight frame
+ // both edges of each primary still coincide with its root.
+ for(const w of wings)flexWings(w,0,0,0,0,0)
  const dummy=copy(body)
  const replica=prepareWardrobe(dummy,refs.get(head))
  for(const {wing,s} of wings)refs.get(wing).rotation.z=.143*s
@@ -6272,7 +6611,7 @@ const portrait=portraitCopy(),heroSuit=prepareWardrobe(body,head)
 function setPlumage(){
  const {color,slots}=journal.dress
  applyDye(heroSuit,color,slots)
- uniforms.plumeInk.value.set(...(slots.trail==='star'?[1,.778,.376]:[.827,.90,.933]))
+ setTrailInk(slots.trail)
  frozenImage=''
 }
 function plumageMark(key){
@@ -6284,6 +6623,7 @@ function plumageMark(key){
     [5,'7,3 22,16 28,29 19,22'],[5,'31,21 54,27 43,27'],[5,'43,35 68,43 55,44']].map(([i,p])=>'<polygon fill="'+color[i]+'" points="'+p+'"/>').join('')+'</svg>'
  }
  const part=trimmings[key],tint=part.tint
+ if(key==='skiff')return '<svg class="paperMark" viewBox="0 0 76 66"><path fill="#fff4dd" d="M23 34L39 8L53 34Z"/><path fill="#e69b65" d="M39 8L53 34L45 34Z"/><path fill="#d2503e" d="M3 25L38 32L73 25L38 45Z"/><path fill="#ffedbd" d="M3 25L53 52H23Z"/><path fill="#e9bd78" d="M73 25L23 52H53Z"/></svg>'
  const polys={
   tail:['22,5 38,17 25,52 9,62','49,5 35,17 43,48 63,59','22,5 49,5 37,20'],
   crown:['5,14 22,21 37,57 19,51','37,57 55,19 71,14 55,51','26,26 37,4 49,26 37,56'],
@@ -6316,11 +6656,22 @@ function drawCloset(key,cloth){
  if(!cloth)slots[data.place]=key
  const id=cloth?key:look.color
  applyDye(portrait,id,slots)
- for(const thread of showThreads)thread.visible=slots.trail==='star'
+ for(const thread of showThreads){
+  thread.visible=!!slots.trail
+  if(!thread.visible)continue
+  const colors=thread.children[0].geometry.attributes.color
+  const primary=new T.Color(slots.trail==='foam'?0x92fff5:0xffeab8)
+  const shade=new T.Color(slots.trail==='foam'?0x37969d:0xebb056)
+  for(let i=0;i<colors.count;i++){
+   const c=i<3?primary:shade
+   colors.setXYZ(i,c.r,c.g,c.b)
+  }
+  colors.needsUpdate=true
+ }
  $('itemName').textContent=data.name
  $('rank').textContent=active?'使用中':unlocked?'可使用':data.event?'奇遇所得':'试穿'
  $('itemText').textContent=data.blurb
- $('benefit').textContent=cloth?'拖动旋转　·　双击回正':'佩戴于'+data.label+'　·　同一位置可选一件'
+ $('benefit').textContent=cloth?'拖动旋转　·　双击回正':data.place==='trail'?'翼迹　·　飞行时可见':(data.place==='crown'?'头冠':data.label+'部')+'　·　同一位置可选一件'
  $('packNote').textContent=cloth?'羽衣只改变外观，换下的羽衣会留在行囊中。':'冠、背、尾、翼迹可分别搭配。拖动模型查看细节。'
  if(!unlocked&&data.event){
   smallButton('完成「'+encounters[data.event].name+'」解锁　›',()=>{
@@ -6337,6 +6688,9 @@ function drawCloset(key,cloth){
 
 // yard
 const yard={slot:0,turn:0,land:null,display:null,moving:false,detail:false}
+function lotSide(slot,anchor){
+ return placeNames[anchor?(Math.round(Math.atan2(anchor[0],-anchor[1])*4/PI)+8)%8:slot]+'面'
+}
 function yardStart(){
  const land=settled()?coast.reef:null
  yard.moving=false;yard.detail=false
@@ -6363,7 +6717,7 @@ function checkSite(reef,slot,key){
  else if(spec.single&&hasPlace(reef,key)&&!same)block='这座岛已有'+spec.name
  else if(!old&&(reef.decor?.length||0)>=decorLimit(reef.n))block='空位已满，可替换或继续扩岛'
  else if(due>journal.shells)block='还差 '+(due-journal.shells)+' 贝'
- if(!block&&slot===yard.slot)block=canPlace(reef,slot,key,yard.anchor)
+ if(!block)block=canPlace(reef,slot,key,slot===yard.slot?yard.anchor:old?.anchor)
  return {block,due,old,same}
 }
 function saveLayout(land,items){
@@ -6398,7 +6752,7 @@ function moveHere(to){
  const items=land.decor.map(v=>v.slot===yard.slot?{...v,slot:to,anchor:destination?.anchor}:v.slot===to?{...v,slot:yard.slot,anchor:source?.anchor}:v)
  for(const item of items){
   if(item.slot!==yard.slot&&item.slot!==to)continue
-  if(blocksWalker(land,lotAt(land,item.slot,item),item.key))return false
+  if(canPlace(land,item.slot,item.key,item.anchor,items))return false
  }
  saveLayout(land,items)
  return true
@@ -6407,16 +6761,17 @@ function handlePin(i){
  const land=yard.land
  if(!land||!settled())return
  const moving=yard.moving&&i!==yard.slot,edit=moving&&moveHere(i)
- if(moving&&!edit){$('packNote').textContent='请为精卫留出转身的空间';return}
+ if(moving&&!edit){$('packNote').textContent='这里放不下，换个编号或取消移位后点「寻址」。';return}
  yard.slot=i;yard.moving=false
  const item=land.decor?.find(v=>v.slot===i)
  if(item)packState.key=item.key
  yard.turn=item?.turn||0;yard.anchor=item?.anchor||null
  drawPack()
- if(edit)$('packNote').textContent='已移到'+placeNames[i]+'面'
+ if(edit)$('packNote').textContent='已移到'+lotSide(i,yard.anchor)
 }
 function showPlot(land,key){
- const placing=land.n>=structures[key].min&&!yard.moving
+ const placing=land.n>=structures[key].min&&!yard.moving&&
+  !(structures[key].single&&land.decor?.some(v=>v.slot!==yard.slot&&v.key===key))
  const decor=placing?(land.decor||[]).filter(v=>v.slot!==yard.slot&&(!structures[key].single||v.key!==key)).concat([{key,slot:yard.slot,turn:yard.turn,anchor:yard.anchor}]):land.decor
  const copy={n:land.n,x:0,z:0,seed:land.seed,rim:land.rim,decor}
  const model=reefMesh(copy,true)
@@ -6438,13 +6793,19 @@ function showPlot(land,key){
   pin.wire=line;wires.append(line)
   if(pin.slot===yard.slot)line.classList.add('targeted')
   const {slot:i,placed}=pin
-  const name=placeNames[i]+'　'+(placed?structures[placed.key].name:'空地')
+  const name=lotSide(i,placed?.anchor)+'　'+(placed?structures[placed.key].name:'空地')
   const b=smallButton(String(i+1),()=>handlePin(i),div,'pin')
   b.title=name;b.setAttribute('aria-label',name)
   b.dataset.slot=i
   b.setAttribute('aria-pressed',yard.slot===i)
   b.classList.toggle('built',!!placed)
   pin.button=b
+ }
+ const pair=placing&&pairedLot(copy,key,yard.slot)
+ const link=pair&&document.createElementNS(ns,'line')
+ if(link){
+  link.classList.add(wheelSeconds(copy.lots)===6?'connected':'distant')
+  wires.append(link)
  }
  studio.locate=cam=>{
   for(const pin of pins){
@@ -6457,6 +6818,11 @@ function showPlot(land,key){
    pin.wire.setAttribute('y1',y+'%')
    pin.wire.setAttribute('x2',(50+50*p.x)+'%')
    pin.wire.setAttribute('y2',(50-50*p.y)+'%')
+   if(link&&(pin.slot===yard.slot||pin.slot===pair.slot)){
+    const id=pin.slot===pair.slot?'1':'2'
+    link.setAttribute('x'+id,(50+50*p.x)+'%')
+    link.setAttribute('y'+id,(50-50*p.y)+'%')
+   }
   }
  }
  studio.locate(studio.camera)
@@ -6472,6 +6838,7 @@ function projectMark(key){
   ['13,61 23,11 47,11 54,61','17,27 51,27 47,38 22,38','6,46 24,36 13,32 29,21 18,17 35,3 56,17 42,21 60,33 46,36 66,46']
  ]
  images.push(['','',''],['13,61 54,61 50,52 18,52','18,52 20,13 31,6 47,13 48,52','30,15 36,15 36,45 30,45'],['8,58 14,58 14,29 8,29','5,39 19,27 41,23 62,35 62,43 40,30 18,33 5,47','56,31 61,31 61,60 56,60'],['12,57 16,57 16,15 51,15 51,57 56,57 56,10 12,10','16,29 54,29 54,35 16,35','16,49 54,49 54,54 16,54'])
+ images.push(['11,60 22,50 17,39 53,39 48,50 59,60','8,15 35,2 62,15 35,10','2,25 25,34 35,16 45,34 68,25 51,45 19,45'])
  if(index===6||index>=images.length)images[index]=['9,31 61,31 49,51 20,51','11,30 28,20 57,24 63,32 29,38','24,26 29,14 39,15 46,29 37,35']
  return '<svg class="paperMark" viewBox="0 0 70 64">'+images[index].map((v,i)=>'<polygon points="'+v+'" fill="'+['#a09e96','#edbc76',key==='plum'?'#efe0d7':key==='vane'?'#bd492e':'#70a4a5'][i]+'"/>').join('')+'</svg>'
 }
@@ -6498,8 +6865,16 @@ function drawYard(key){
  const slot=yard.slot
  const {block,old,due,same}=checkSite(land,slot,key)
  $('rank').textContent=siteName(land)+'　'+(land.decor?.length||0)+' / '+decorLimit(land.n)
- tell.textContent=(yard.anchor?'自选　':'')+'第 '+(slot+1)+' 位　·　'+placeNames[slot]+'面　·　'+(old?structures[old.key].name:'空地')
- note.textContent='选编号，轻点岛面改址，拖动旋转。收回可全额退贝。'
+ tell.textContent=(yard.anchor?'自选 ':'')+(slot+1)+' 号 · '+lotSide(slot,yard.anchor)+' · '+(old?structures[old.key].name:'空地')
+ note.textContent='选编号，点岛面改址，或用「寻址」找平地。收回全额退贝。'
+ const pair=pairedLot(land,key,slot)
+ if(pair&&!yard.moving&&land.n>=data.min){
+  const gap=metersTo(pair,lotAt(land,slot,{anchor:yard.anchor}))
+  const status=document.createElement('strong')
+  status.className='wheelGap'
+  status.textContent='距'+structures[pair.key].name+' '+(Math.ceil(gap*10)/10)+' 米 · '+(gap<=8?'每六秒两石':'每九秒两石')
+  tell.append(status)
+ }
  if(yard.moving){
   tell.textContent='点另一处移位，已有物件会互换位置'
   smallButton('取消移位',()=>{yard.moving=false;drawPack()},use,'wear')
@@ -6508,11 +6883,11 @@ function drawYard(key){
    if(buildHere(key,slot,0,true)){yard.turn=0;yard.anchor=null;drawPack();$('packNote').textContent='已收回'+data.name+(data.price?'，退回 '+data.price+' 海贝':'')}
   },use,'wear')
   smallButton('移位',()=>{yard.moving=true;drawPack()},use,'wear')
-  smallButton(yard.anchor!==(old.anchor||null)?'确认改址':'转向 45°',()=>{
+  smallButton(block|| (yard.anchor!==(old.anchor||null)?'确认改址':'转向 45°'),()=>{
    if(block){$('packNote').textContent=block;return}
    yard.turn=yard.anchor!==(old.anchor||null)?old.turn:(old.turn+1)%8
    if(buildHere(key,slot,yard.turn))drawPack()
-  },use,'trade')
+  },use,'trade').disabled=!!block
  }else if(block){
   smallButton(block,()=>{},use,'wear').disabled=true
  }else{
@@ -6520,7 +6895,7 @@ function drawYard(key){
   const label=(old?'替换':'安放')+(due>0?'　'+due+' 贝':due<0?'　退回 '+(-due)+' 贝':'')
   smallButton(label,()=>{
    if(buildHere(key,slot,yard.turn)){
-    drawPack();$('packNote').textContent='已在'+placeNames[slot]+'面安放'+data.name
+    drawPack();$('packNote').textContent='已在'+lotSide(slot,yard.anchor)+'安放'+data.name
    }
   },use,'trade')
  }
@@ -6532,6 +6907,8 @@ function drawYard(key){
  if(!yard.detail&&!yard.moving){
   const scale=smallButton('大小 '+Math.round((yard.anchor?.[2]||1)*100)+'%',sizeAnchor,$('plotTools'),'lotScale')
   scale.title='循环切换 75%、100%、120%'
+  if(land.n>=data.min&&(!data.single||same||!hasPlace(land,key)))
+   smallButton('寻址',suggestLot,$('plotTools'),'suggestLot').title='预选一处平地，优先让采石轮靠近承露台'
  }
  if(!yard.moving)smallButton(yard.detail?'看全岛':'看单件',()=>{yard.detail=!yard.detail;drawPack()},$('plotTools'),'showPiece')
 }
@@ -6571,18 +6948,24 @@ for(const w of wings){
  geo.setAttribute('position',points);geo.setAttribute('weight',alpha);geo.setIndex(idx)
  const ribbon=new T.Mesh(geo,plumeBody)
  ribbon.frustumCulled=false;ribbon.visible=false;scene.add(ribbon)
- plumes.push({w,ribbon,points,alpha,steps,stamps:[],lastTime:-1})
+ const spare=Array.from({length:steps},()=>({point:V(),time:0,amount:0,c:1,s:0}))
+ plumes.push({w,ribbon,points,alpha,steps,stamps:[],spare,lastTime:-1})
 }
 const wingPoint=V()
+function setTrailInk(key){
+ const color=uniforms.plumeInk.value
+ if(journal.ending==='fly')color.set(.99,.793,.41)
+ else if(key==='star')color.set(1,.778,.376)
+ else if(key==='foam')color.set(.48,.94,.93)
+ else color.set(.827,.90,.933)
+}
 function leaveTrails(){
- const gold=journal.dress.slots.trail==='star'||journal.ending==='fly'
- if(journal.ending==='fly')uniforms.plumeInk.value.set(.99,.793,.41)
- else if(journal.dress.slots.trail==='star')uniforms.plumeInk.value.set(1,.778,.376)
- else uniforms.plumeInk.value.set(.827,.90,.933)
- const strength=min(1,max(gold?min(.62,speed/23):0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))
+ const tinted=journal.dress.slots.trail||journal.ending==='fly'
+ setTrailInk(journal.dress.slots.trail)
+ const strength=min(1,max(tinted?min(.62,speed/23):0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))*(1-coast.fold)
  for(const item of plumes){
-  const {w,ribbon,points,alpha,steps,stamps}=item
-  const active=strength>.02&&!first&&flying
+  const {w,ribbon,points,alpha,steps,stamps,spare}=item
+  const active=strength>.02&&!first&&flying&&!settled()
   if(!active&&!stamps.length)continue
   const tip=w.tip.localToWorld(wingPoint.fromArray(w.feathers[0].end))
   if(!boundToCoast()&&flying&&speed>14&&pos.y<2.65&&t-item.lastTime>.014){
@@ -6590,24 +6973,27 @@ function leaveTrails(){
    if(surface>tip.y-1.4&&groundSurface(tip.x,tip.z)<.1)
     sprayBit(tip.x,surface+.12,tip.z,w.s*cos(yaw)*1.9,1.45,-w.s*sin(yaw)*1.9,.037,.4)
   }
-  if(stamps.length&&stamps[0].point.distanceToSquared(tip)>24)stamps.length=0
-  while(stamps.length&&t-stamps[stamps.length-1].time>.42)stamps.pop()
+  const reset=stamps.length&&stamps[0].point.distanceToSquared(tip)>24
+  while(stamps.length&&(reset||t-stamps[stamps.length-1].time>.42))spare.push(stamps.pop())
   if(active){
    if(t-item.lastTime>.014||!stamps.length){
-    stamps.unshift({point:tip.clone(),time:t,amount:strength})
+    const next=stamps.length===steps?stamps.pop():spare.pop()
+    next.point.copy(tip)
+    next.time=t;next.amount=strength
+    next.c=cos(yaw);next.s=sin(yaw)
+    stamps.unshift(next)
     item.lastTime=t
    }else stamps[0].point.copy(tip)
   }
-  if(stamps.length>steps)stamps.length=steps
   ribbon.visible=!first&&stamps.length>=2
   if(!ribbon.visible)continue
   let i=0
   for(const sample of stamps){
    const {x,y,z}=sample.point,age=(t-sample.time)/.42
    const size=.016+.031*age
-   points.setXYZ(i*2,x-size*cos(yaw),y+.013,z+size*sin(yaw))
-   points.setXYZ(i*2+1,x+size*cos(yaw),y-.013,z-size*sin(yaw))
-   const weight=(gold?.74:.38)*sample.amount*(1-age)**1.55
+   points.setXYZ(i*2,x-size*sample.c,y+.013,z+size*sample.s)
+   points.setXYZ(i*2+1,x+size*sample.c,y-.013,z-size*sample.s)
+   const weight=(tinted?.74:.38)*sample.amount*(1-age)**1.55
    alpha.setX(i*2,weight);alpha.setX(i*2+1,weight)
    i++
   }
@@ -6689,7 +7075,15 @@ function overflight(x,z,line=false){
  return y
 }
 function avoidLand(dt,nominal,prior){
- const target=max(0,overflight(pos.x,pos.z,true)+1.55-nominal)
+ // A roll can start high enough yet be nearly inverted at the end of a dive.
+ // Reserve room for the down-going wing before the quarter-turn. This lift
+ // is temporary and never feeds the stick, heading or nominal altitude.
+ const phase=aero.roll?min(1,aero.roll+dt/.86):0
+ const guard=ease01(phase/.18)*bell(phase-.81,.19)
+ const route=overflight(pos.x,pos.z,true)
+ const surface=clearance(pos.x,pos.z)
+ const hard=surface+1.55+guard*2.86
+ const target=max(0,max(route+1.55,hard+.27*guard)-nominal)
  // A broad spatial ramp starts before the wing tips arrive. Dampen retreat,
  // even after passing from one treetop to the next, without ever accumulating lift.
  const gain=(a,b)=>a+(b-a)*(1-exp(-dt*(b>a?15:4.8)))
@@ -6697,7 +7091,6 @@ function avoidLand(dt,nominal,prior){
  let lift=gain(prior,target)
  // Smoothly exhaust the last centimetres instead of leaving a residual bias.
  if(target===0&&prior<.53)lift=max(0,Math.sqrt(prior)-1.75*dt)**2
- const hard=clearance(pos.x,pos.z)+1.55
  // A sudden mouse turn changes the look-ahead cone in one frame. Limit the
  // response to that change while retaining a strict physical clearance.
  const response=dt*max(9,speed*.94)
@@ -6978,6 +7371,12 @@ function traceShoals(track,X,Z,scale){
 // world transform, including its heading, until that foot swings again.
 const stride={step:null,jump:null,feet:[],side:1,walking:false,velocity:0,offset:0,facing:0,tip:0,count:0,press:null,planted:false}
 const turnRoom=2.1
+// Reuse directions for every terrain check along a stride.
+const footRays=Array.from({length:12},(_,i)=>[cos(i*PI/6),sin(i*PI/6)])
+const stepTurns=[0,.36,-.36,.72,-.72,1.07,-1.07,1.32,-1.32].map(a=>{
+ const pace=Math.sqrt(cos(a))
+ return [a,pace,cos(a)*pace]
+})
 function safeFoot(x,z,pad=turnRoom,escape=false,airborne=false){
  const y=groundSurface(x,z)
  if(!airborne&&y<1.21)return false
@@ -7010,8 +7409,8 @@ function roomToTurn(x,z){
  const dx=groundSurface(x+.45,z)-groundSurface(x-.45,z)
  const dz=groundSurface(x,z+.45)-groundSurface(x,z-.45)
  if(dx*dx+dz*dz>.47)return false
- for(let i=0;i<12;i++){
-  const a=i*PI/6,c=cos(a),s=sin(a),grade=(c*dx+s*dz)/.9
+ for(const [c,s] of footRays){
+  const grade=(c*dx+s*dz)/.9
   if(groundSurface(x+c*.5,z+s*.5)<1.03)return false
   const shoulder=groundSurface(x+c*1.12,z+s*1.12)-y
   const tail=groundSurface(x+c*2.02,z+s*2.02)-y
@@ -7020,6 +7419,17 @@ function roomToTurn(x,z){
  return true
 }
 function choosePerch(reef){
+ // A freshly created island begins as a 3.5% scale mesh. Landing takes
+ // longer than the rise, so reserve a point on its full-sized coast.
+ const scale=reef.mesh?.scale
+ if(scale&&scale.x<1){
+  const actual=scale.clone()
+  scale.setScalar(1)
+  try{return perchOnShore(reef)}finally{scale.copy(actual)}
+ }
+ return perchOnShore(reef)
+}
+function perchOnShore(reef){
  const onShoal=shoalFloor(pos.x,pos.z)>1.21&&shoalOwner(pos)===reef
  const over=metersTo(pos,reef)<reefRadius(reef)&&reef.n>=3
  if(onShoal||over){
@@ -7030,10 +7440,12 @@ function choosePerch(reef){
  }
  // Older custom lots could be placed right up against the landing pad.
  if(reef.n>=3&&(!safeFoot(reef.x,reef.z)||!roomToTurn(reef.x,reef.z))){
-  for(let d=.5;d<=8;d+=.65)for(let j=0;j<12;j++){
+  const limit=min(reefRadius(reef)*.72,32)
+  for(let d=.5;d<=limit;d+=d<8?.65:2)for(let j=0;j<12;j++){
    const x=reef.x-d*sin(yaw+j*PI/6),z=reef.z-d*cos(yaw+j*PI/6)
    if(safeFoot(x,z)&&roomToTurn(x,z))return V(x,groundSurface(x,z)+.54,z)
   }
+  return null
  }
  return V(reef.x,max(groundSurface(reef.x,reef.z),reefHeight(reef.n)*(reef.mesh?.scale.y||1))+.54,reef.z)
 }
@@ -7042,7 +7454,7 @@ function footAnchor(x,z,a,side,lead=0){
 }
 function fixFeet(){
  const f=stride
- f.press=f.step=f.jump=null;f.walking=false;f.velocity=f.offset=f.facing=0;f.side=1
+ f.press=f.step=f.jump=f.blocked=null;f.walking=false;f.velocity=f.offset=f.facing=0;f.side=1
  f.feet=settled()?[-1,1].map(s=>footAnchor(pos.x,pos.z,yaw,s)):[]
 }
 function queueStep(code){
@@ -7050,27 +7462,34 @@ function queueStep(code){
  const x=code==='KeyA'||code==='ArrowLeft'?-1:code==='KeyD'||code==='ArrowRight'?1:0
  const z=code==='KeyW'||code==='ArrowUp'?1:code==='KeyS'||code==='ArrowDown'?-1:0
  stride.press={x,z,long:keys.ShiftLeft||keys.ShiftRight,until:t+.64}
+ stride.blocked=null
 }
 // Sample the entire path, including the space the bird sweeps when
 // turning on either foot. A glancing approach can slide along a wall.
 function walkPath(a,length){
+ // A held stick against a cliff otherwise repeats the same swept path
+ // every render frame. A change of heading tests the new path immediately.
+ const prev=stride.blocked
+ if(prev&&t<prev.until&&Math.abs(a-prev.a)<.015&&length===prev.length&&
+    prev.x===pos.x&&prev.z===pos.z&&prev.mesh===coast.reef?.mesh)return
  const checks=Math.ceil(length/.085)
  let best,progress=0
- for(const slide of [0,.36,-.36,.72,-.72,1.07,-1.07,1.32,-1.32]){
-  const pace=Math.sqrt(cos(slide)),dx=-sin(a+slide)*length*pace,dz=-cos(a+slide)*length*pace
-  if(pace*cos(slide)<=progress)break
+ for(const [slide,pace,advance] of stepTurns){
+  if(advance<=progress)break
+  const dx=-sin(a+slide)*length*pace,dz=-cos(a+slide)*length*pace
   let n=0
   for(let i=1;i<=checks;i++){
    const x=pos.x+dx*i/checks,z=pos.z+dz*i/checks
    if(!safeFoot(x,z,turnRoom,true)||!roomToTurn(x,z))break
    n=i
   }
-  const score=pace*cos(slide)*n/checks
+  const score=advance*n/checks
   if(n>=2&&score>progress){
    progress=score
    best={x:pos.x+dx*n/checks,z:pos.z+dz*n/checks}
   }
  }
+ stride.blocked=best?null:{a,length,x:pos.x,z:pos.z,mesh:coast.reef?.mesh,until:t+.09}
  return best
 }
 function walkInput(){
@@ -7344,21 +7763,64 @@ function blocksWalker(land,site,key){
  }
  return hit(pos)||!!(stride.step&&hit(stride.step.to))
 }
-function canPlace(land,slot,key,anchor){
- if(!anchor){
-  const site=plotCoords(land,slot)
-  if(blocksWalker(land,site,key))return '请避开精卫'
-  for(const o of land.lots||[])if(o.anchor&&o.slot!==slot&&Math.hypot(o.x-site.x,o.z-site.z)<structures[key].r*site.scale+o.r+.25)return '请与其他建筑留出距离'
-  return ''
- }
+// Preview, build, resizing and both halves of a swap share this test.
+function canPlace(land,slot,key,anchor,items=land.decor||[]){
+ if(anchor&&(!Array.isArray(anchor)||anchor.length!==3||!anchor.every(Number.isFinite)||
+    Math.hypot(anchor[0],anchor[1])>1||anchor[2]<.75||anchor[2]>1.2))return '请在岛上选址'
  const pt=lotAt(land,slot,{anchor}),r=structures[key].r*pt.scale
  const d=Math.hypot(pt.x,pt.z)
+ if(blocksWalker(land,pt,key))return '请避开精卫'
  if(key!=='deck'&&overWater(land,pt.x,pt.z,r*.54))return '请避开山涧和湖水'
  if(d<r+turnRoom)return '请留出中央的落脚处'
  if(d+r>coastRadius(land,Math.atan2(pt.x,pt.z))*.87||pt.y<1.18)return '离水太近，再往岛上挪一点'
- if(blocksWalker(land,pt,key))return '请避开精卫'
- for(const other of land.lots||[])if(other.slot!==slot&&Math.hypot(other.x-pt.x,other.z-pt.z)<r+other.r+.36)return '离其他建筑太近'
+ for(const item of items)if(item.slot!==slot){
+  const other=lotAt(land,item.slot,item)
+  if(metersTo(pt,other)<r+structures[item.key].r*other.scale+.25)return '离其他建筑太近'
+ }
+ // Check the bearing surface, including high ridges above the terrace.
+ const base=r*(key==='plum'||key==='vane'?.26:key==='mill'?.42:.8)
+ for(let j=0;j<8;j++){
+  const x=pt.x+sin(j*PI/4)*base,z=pt.z+cos(j*PI/4)*base
+  const h=landY(land,land.x+x,land.z+z)-pt.y
+  if(h>.38*pt.scale||h<-.66*pt.scale)return '坡面太陡，请换一处平地'
+ }
+ for(const other of nearReefs){
+  if(other===land||!other.mesh)continue
+  const x=land.x+pt.x,z=land.z+pt.z
+  if(landY(other,x,z)>pt.y+.08)return '这里已被邻岛覆盖'
+  for(const lot of other.lots||[]){
+   const s=other.mesh.scale.x
+   if(Math.hypot(other.x+s*lot.x-x,other.z+s*lot.z-z)<r+s*lot.r+.25)return '离邻岛建筑太近'
+  }
+ }
  return ''
+}
+function pairedLot(land,key,slot){
+ const other=key==='mill'?'dew':key==='dew'?'mill':null
+ return other&&land.lots?.find(v=>v.slot!==slot&&v.key===other)
+}
+function suggestLot(){
+ const {land,slot}=yard,key=packState.key
+ const partner=pairedLot(land,key,slot),start=lotAt(land,slot,{anchor:yard.anchor})
+ const k=yard.anchor?.[2]||1,rad=reefSize(land.n)
+ let found,best=Infinity
+ const consider=(x,z)=>{
+  const a=[Math.round(x/rad*10000)/10000,Math.round(z/rad*10000)/10000,k]
+  const at={x:a[0]*rad,z:a[1]*rad},shift=metersTo(start,at)
+  if(shift<1.1)return
+  const score=shift+(partner&&metersTo(partner,at)>8?rad*3:0)
+  if(score>=best||canPlace(land,slot,key,a))return
+  best=score;found=a
+ }
+ // Try the useful radius first so a distant slot can still pair with a wheel.
+ if(partner)for(const d of [7,5])for(let j=0;j<24;j++)
+  consider(partner.x+d*sin(j*PI/12),partner.z+d*cos(j*PI/12))
+ for(const d of [.54,.42,.64,.32,.22])for(let j=0;j<32;j++)
+  consider(rad*d*sin(j*PI/16),rad*d*cos(j*PI/16))
+ if(!found){$('packNote').textContent='附近没有合适的空地，试试缩小物件或扩岛。';return}
+ yard.anchor=found
+ drawPack()
+ $('packNote').textContent='已预选一处平地，确认后生效。'
 }
 function plantAnchor(px,py){
  if(!yard.land||yard.detail||yard.moving||studio?.kind!=='island')return
@@ -7521,6 +7983,8 @@ const sightings={
  geese:['归雁','追上迁徙的雁群，在两翼之间同行。','风羽',2],
  glass:['镜海','远处有一片不动的水，飞过它的中央。','',0]
 }
+// Unlike the eight supply signs, these leave only an illustrated page.
+const seaEchoes={liner:1,shoalFish:1}
 const wonderLayer=group(scene),wonderModels={},discoveryIDs=Object.keys(sightings)
 let wonder=null,wonderTime=26+Math.random()*15,lastWonder=null,quietPulse=0
 function memoryOfSea(data){
@@ -7536,7 +8000,52 @@ function createSign(kind){
   planes.push([c,...hi])
   for(let k=0;k<4;k++)planes.push([k%2?c:0x526775,lo[k],lo[(k+1)%4],hi[(k+1)%4],hi[k]])
  }
- if(kind==='city'){
+ if(kind==='liner'){
+  // The promenade, the two-tone funnel and the wing on the bow echo the opening.
+  const windows=group(root),porthole=group(root),lights=[],lamp=[]
+  for(const s of [-1,1]){
+   const deck=[-41,5.3,s*6],stern=[-37,-2,s*4],prow=[42,6.5,0],rim=[31,5.2,s*6]
+   planes.push([0x2e475f,deck,stern,[32,-2,s*4],rim],[0x536879,rim,[32,-2,s*4],prow],
+    [0x374f64,[32,-2,s*4],[34,-2,0],prow],[0x8facb4,deck,rim,prow,[-41,5.3,0]],
+    [0xe4e6d6,[22,3.1,s*6.04],[24,2.4,s*6.04],[27,3.4,s*6.04],[24,1.7,s*6.04]])
+   for(let j=0;j<5;j++){
+    const start=-35+j*.95,y=6.45+j*1.22
+    for(let i=0;i<39;i++){
+     const x=start+i*1.57,z=5.16*s
+     const pane=[[x,y,z],[x+1.07,y,z],[x+1.07,y+.52,z],[x,y+.52,z]]
+     if(i===6&&j===2)lamp.push([0xffd18c,...pane])
+     else if(rng()>.53)lights.push([rng()>.2?0xfbe2ac:0xd5f4fa,...pane])
+     else planes.push([0x415e70,...pane])
+    }
+   }
+   for(let j=0;j<12;j++)slab(-32+j*4.3,5.25,s*5.5,3.45,.86,1.2,0xc69b72,1.12)
+  }
+  slab(-5,5.1,0,65,7.54,10.24,0xa4b6bf,1)
+  slab(-1,12.64,0,61.5,.71,11.4,0xebf2de)
+  slab(2,13.35,0,54,1.18,9,0x73919e)
+  slab(2,14.53,0,54,.36,10,0xd5e3df)
+  slab(-12,14.89,0,8.4,4.3,6.4,0x3b546a,.68)
+  slab(-12,17.05,0,7.38,.7,5.8,0xe3e7d5)
+  slab(21,14.85,0,.54,6.65,.54,0x66828e,.32)
+  slab(21,18.41,0,3.5,.27,1.5,0x8598a6)
+  for(const x of [-21,-6,12,16])slab(x,14.85,0,2.7,1.9,2.7,0xd7e2de,.45)
+  for(let i=0;i<9;i++)slab(-40-i*1.91,.26,-1+sin(i)*2,3,.12,.55,0xbbd9e2)
+  // Individual inks allow the last window to linger after the rest fade out.
+  const bank=folded(windows,lights,signalStock.clone()),last=folded(porthole,lamp,signalStock.clone())
+  parts.push({bank,last})
+ }else if(kind==='shoalFish'){
+  for(let i=0;i<14;i++){
+   const fish=group(root),faces=[]
+   for(const s of [-1,1]){
+    const g=[.23*s,.09,0],tip=[0,0,-1],tail=[0,0,.86]
+    faces.push([0x4f929d,tip,g,tail],[0xc8efeb,tip,[0,-.24,0],tail,g],
+     [0xe8edd5,g,[1.25*s,.48,.58],[s*.42,.22,.49]],
+     [0x91cccf,g,[s*.42,.22,.49],tail],[0x70aeb9,[0,.05,.61],[s*.44,.18,1.18],tail])
+   }
+   folded(fish,faces,signalStock)
+   parts.push(fish)
+  }
+ }else if(kind==='city'){
   for(let i=-6;i<=6;i++){
    const x=i*7,h=3+Math.floor(rng()*6),z=-rng()*20
    slab(x,-3,z,7,4+h,5,0x92a7ad)
@@ -7553,11 +8062,11 @@ function createSign(kind){
   for(const k of [-1,1]){
    for(let j=0;j<5;j++){
     const h=j?4+6*rng():15
-    slab(k*(10+j*4),-1.68,-j*5,2.1,h,2.8,0x809397,.79)
-    slab(k*(10+j*4),h-1.73,-j*5,3.4,.82,3,0xa4a886)
+    slab(k*(14+j*4),-1.68,-j*5,2.1,h,2.8,0x809397,.79)
+    slab(k*(14+j*4),h-1.73,-j*5,3.4,.82,3,0xa4a886)
    }
-   slab(8.2*k,13.45,0,8.8,1.22,3.7,0x768583)
-   for(let j=0;j<4;j++)slab(k*10.1,1.86+j*.74,1.32,.49,.36,.2,0xe2c37f)
+   slab(13*k,13.45,0,6,1.22,3.7,0x768583)
+   for(let j=0;j<4;j++)slab(k*14.1,1.86+j*.74,1.32,.49,.36,.2,0xe2c37f)
   }
   // The crossing is open all the way to the sky.
   for(let j=0;j<7;j++)slab(0,-1.58,5+j*1.2,23-j*1.5,2.08-.12*j,1.3,0xa4aba0)
@@ -7610,15 +8119,35 @@ function createSign(kind){
  })
  return {root,parts,inks}
 }
+// A capsule along the proposed path, measured in world space after sea shifts.
+// Scan only on placement, movement of a few metres, or a change to the coastline.
+function clearSeaLane(x,z,pad,dx=0,dz=0){
+ const len=dx*dx+dz*dz
+ function blocked(u,v,r){
+  const a=u-x,b=v-z,k=len?max(0,min(1,(a*dx+b*dz)/len)):0
+  return (a-k*dx)**2+(b-k*dz)**2<(r+pad)**2
+ }
+ for(const island of isles)if(blocked(island.x,island.z,reefRadius(island)))return false
+ const origin=shelf.root.position
+ for(const dot of shelf.edits)if(blocked(origin.x+dot.x,origin.z+dot.z,10))return false
+ return true
+}
+const signRadii={city:54,liner:59,shoalFish:36,geese:44,flotilla:42,drift:7,cyclone:41,meteor:10,relic:38,glass:44}
+function roomForSign(kind,p,heading){
+ const ahead=kind==='geese'?49:kind==='flotilla'?23:0
+ const offset=kind==='liner'?14:kind==='meteor'?71:0
+ const reach=kind==='meteor'?34:ahead
+ return clearSeaLane(p.x,p.z,signRadii[kind]+5,offset*cos(heading)-reach*sin(heading),-offset*sin(heading)-reach*cos(heading))
+}
 function findWonder(kind){
- if(!journal.eventsOn||boundToCoast()||wonder||mail||encounter||shelf.mode||!sightings[kind])return false
- const model=wonderModels[kind]||(wonderModels[kind]=createSign(kind))
- const d=kind==='city'?170:max(88,min(152,speed*7.44))
+ if(!journal.eventsOn||boundToCoast()||wonder||mail||encounter||shelf.mode||!Object.hasOwn(signRadii,kind))return false
+ const d=kind==='city'?170:kind==='liner'?max(152,min(210,speed*7.7)):max(88,min(176,speed*7.44))
  const p=V(pos.x-sin(yaw)*d,0,pos.z-cos(yaw)*d)
- if(isles.some(i=>metersTo(i,p)<reefRadius(i)+47)||shoalOwner(p,31)){model.root.visible=false;return false}
+ if(!roomForSign(kind,p,yaw))return false
+ const model=wonderModels[kind]||(wonderModels[kind]=createSign(kind))
  model.root.position.copy(p);model.root.visible=true;model.root.scale.setScalar(1)
  model.root.rotation.set(0,yaw,0)
- wonder={kind,model,age:0,heading:yaw,seen:false,fade:0,altitude:max(7,min(43,pos.y+1.55)),start:p}
+ wonder={kind,model,age:0,heading:yaw,seen:false,fade:0,altitude:max(7,min(61,pos.y+1.55)),coastCount:count,nextCheck:.64}
  lastWonder=kind
  return true
 }
@@ -7630,6 +8159,10 @@ function eraseWonder(){
 function rememberWonder(a){
  if(a.seen)return
  a.seen=true
+ if(seaEchoes[a.kind]){
+  keepScrap(a.kind)
+  return
+ }
  const [name,,material,n]=sightings[a.kind]
  journal.found[a.kind]++
  if(material)journal.cargo[material]=min(99999,journal.cargo[material]+n)
@@ -7637,18 +8170,54 @@ function rememberWonder(a){
  markJournal()
 }
 function signFloor(x,z){
+ if(encounter&&(encounter.kind==='sail'||encounter.kind==='whale')){
+  const p=encounter.mark,d=Math.hypot(p.x-x,p.z-z)
+  if(encounter.kind==='sail')return (5.27+p.y)*bell(d-5.5,16)
+  const lift=encounter.actor.whale.position.y
+  return max(0,min(13.9,lift+10.5))*bell(d-25,28)
+ }
  const a=wonder
  if(!a)return 0
  const p=a.model.root.position
  const d=Math.hypot(p.x-x,p.z-z)
- if(d>55)return 0
- if(a.kind==='drift'||a.kind==='meteor')return 4*bell(d-5,13)
- if(a.kind==='flotilla')return 7*bell(d-22,19)
+ if(d>72)return 0
+ if(a.kind==='drift'||a.kind==='meteor')return 5*bell(d-6,16)
+ if(a.kind==='flotilla')return 10.8*bell(d-35,20)
  if(a.kind!=='relic')return 0
  const dx=(x-p.x)*cos(a.heading)-(z-p.z)*sin(a.heading)
  const dz=(z-p.z)*cos(a.heading)+(x-p.x)*sin(a.heading)
- const along=bell(Math.abs(dz+6)-16,25)
- return along*max(2.1,15.5*bell(Math.abs(Math.abs(dx)-17)-12,12))
+ const along=bell(Math.abs(dz+6)-18,27)
+ return along*max(2.1,16.4*bell(Math.abs(dx)-35,23)*ease01((Math.abs(dx)-2)/6))
+}
+// The school parts at low altitude. Each fish skips along a short arc on its
+// own beat and dives outside the flight corridor instead of crossing a wing.
+function schooling(a,age,d){
+ const {root,parts}=a.model
+ const side=(pos.x-root.position.x)*cos(a.heading)-(pos.z-root.position.z)*sin(a.heading)
+ const near=bell(d-28,26)*bell(pos.y-6,12)
+ for(let i=0;i<parts.length;i++){
+  const fish=parts[i],s=i%2?-1:1,p=(age*.56+i*.617)%1
+  const x=s*(5.9+(i%7)*1.6+sin(age+i)),z=(i%7-3)*5+8-16*p
+  const avoid=near*bell(Math.abs(x-side)-4.9,5)
+  const y=sin(PI*p)*(4.4+1.2*sin(i)+near*aero.glide*2.4)*(1-avoid)-1.48
+  fish.position.set(x+s*near*1.18,y,z)
+  fish.rotation.set(.74*cos(p*PI),.19*s,.27*s*sin(age*4+i),'YXZ')
+  fish.visible=y>-.96
+ }
+}
+function nextSign(){
+ const night=uniforms.air.value.x>.5
+ const choices=discoveryIDs.filter(k=>k!==lastWonder&&(k!=='meteor'||night))
+ const rare=choices.filter(k=>!journal.found[k])
+ const deck=rare.length?rare:choices
+ // Give a first sighting a higher chance without replacing the supply deck.
+ if(lastWonder!=='liner'&&lastWonder!=='shoalFish'){
+  if(night||!journal.echoes.liner)deck.push('liner')
+  if(pos.y<20)deck.push('shoalFish')
+  if(night&&!journal.echoes.liner)deck.push('liner','liner')
+  if(pos.y<13&&!journal.echoes.shoalFish)deck.push('shoalFish','shoalFish')
+ }
+ return deck[Math.floor(Math.random()*deck.length)]
 }
 function wonderPass(dt){
  if(!journal.eventsOn||mail){if(wonder)eraseWonder();return false}
@@ -7656,26 +8225,53 @@ function wonderPass(dt){
   if(encounter||boundToCoast()||shelf.mode||guide)return false
   wonderTime-=dt
   if(wonderTime>0)return false
-  const choices=discoveryIDs.filter(k=>k!==lastWonder&&(k!=='meteor'||uniforms.air.value.x>.5))
-  const rare=choices.filter(k=>!journal.found[k])
-  const deck=rare.length?rare:choices
-  if(!findWonder(deck[Math.floor(Math.random()*deck.length)])){wonderTime=9;return false}
+  if(!findWonder(nextSign())){wonderTime=9;return false}
  }
  const a=wonder,kind=a.kind,{root,parts,inks}=a.model
  a.age+=dt
  const age=a.age,run=kind==='geese'?min(9,speed*.54):kind==='flotilla'?3.05:0
  root.position.x-=dt*run*sin(a.heading);root.position.z-=dt*run*cos(a.heading)
+ if(kind==='liner'&&age<9){
+  root.position.x+=dt*1.42*cos(a.heading);root.position.z-=dt*1.42*sin(a.heading)
+ }
  const d=metersTo(pos,root.position),low=pos.y
- if(a.fade||age>36||boundToCoast()||shelf.mode||d>222||encounter||guide||shoalOwner(root.position,18)){
+ if(!a.fade&&(a.coastCount!==count||(run&&age>=a.nextCheck))){
+  a.coastCount=count;a.nextCheck=age+.64
+  if(!roomForSign(kind,root.position,a.heading))a.fade=.001
+ }
+ if(a.fade||age>(run?54:40)||boundToCoast()||shelf.mode||d>240||encounter||guide){
   a.fade+=dt
   if(a.fade>1){eraseWonder();return false}
  }
  let alpha=ease01(age/1.72)*(1-ease01(a.fade))
  let win=d<16&&low<18
- if(kind==='geese'){
+ if(kind==='liner'){
+  root.rotation.z=.012*sin(age*1.76)
+  root.position.y=.23*sin(age*1.3)
+  // Let it slip back into the fog on approach. No physical hull to collide with.
+  win=d<112&&age>1.4
+  if(d<67)a.fade=max(.001,a.fade)
+ }else if(kind==='shoalFish'){
+  schooling(a,age,d)
+  win=d<29&&low<14
+  if(d<21&&low<12&&aero.glide>.35&&!a.gift&&!a.fade){
+   a.gift=true
+   journal.cargo['青鳞']=min(99999,journal.cargo['青鳞']+2)
+   showLine('飞鱼伴游　·　青鳞 +2',2.8)
+   markJournal()
+  }
+ }else if(kind==='geese'){
   root.position.y=a.altitude
+  const fan=bell(d-39,29)
   parts.forEach(({unit,wings},i)=>{
-   unit.position.y=.85*sin(i*2.3+age)
+   const side=i>=6?1:-1
+   unit.position.x=(i-6)*5.1+side*7*fan
+   unit.position.y=.85*sin(i*2.3+age)+fan*2.8
+   const dx=pos.x-root.position.x,dz=pos.z-root.position.z
+   const across=dx*cos(a.heading)-dz*sin(a.heading)-unit.position.x
+   const depth=dz*cos(a.heading)+dx*sin(a.heading)-unit.position.z
+   const room=bell(Math.hypot(across,depth)-7,15)
+   unit.position.y+=room*max(0,min(13,low-a.altitude+5.5-unit.position.y))
    const lift=sin(age*5.8+i*.82)*.53
    wings[0].rotation.z=-lift;wings[1].rotation.z=lift
   })
@@ -7689,8 +8285,8 @@ function wonderPass(dt){
   })
   win=d<25&&low<25
  }else if(kind==='city'){
-  alpha*=.81*ease01((d-42)/53)
-  if(d<45&&a.seen)a.fade+=dt
+  alpha*=.81*ease01((d-59)/53)
+  if(d<59&&a.seen)a.fade+=dt
   win=d<82
  }else if(kind==='meteor'){
   const {gem,tail}=parts[0],u=ease01(age/2.75)
@@ -7711,6 +8307,13 @@ function wonderPass(dt){
  if(win&&!a.seen&&!a.fade)rememberWonder(a)
  if(a.seen&&kind==='drift'&&!a.fade)a.fade=dt
  for(const ink of inks.values())ink.opacity=alpha
+ if(kind==='liner'){
+  const {bank,last}=parts[0]
+  for(const ink of inks.values())ink.opacity*=.86*ease01((d-74)/41)
+  bank.material.opacity=alpha*ease01((d-91)/30)
+  last.material.opacity=alpha*ease01((d-66)/17)
+  root.visible=d>66
+ }
  return true
 }
 function signArchive(key){
@@ -7767,6 +8370,7 @@ function collectWork(data){
  return {kind:s.kind,id:s.id,age:Number.isFinite(s.age)?min(23999,max(0,s.age)):0}
 }
 function assignWork(key){
+ if(!['gull','swift'].includes(key))return false
  if(journal.stay?.kind===key){journal.stay=null;markJournal();return true}
  if(!settled()||!journal.bonds[key]||journal.stay)return false
  if(key===journal.friend){journal.friend=null;refreshFriend()}
@@ -7796,13 +8400,20 @@ function keepWatch(dt){
  const target=isles[s.id],gull=s.kind==='gull',period=gull?14000:24000
  s.age+=dt*1000
  if(target.mesh&&metersTo(pos,target)<216){
-  const model=harvesters[s.kind]||(harvesters[s.kind]=littleBird(s.kind))
-  if(model.bird.parent!==worker)worker.add(model.bird)
+  const model=harvesters[s.kind]||(harvesters[s.kind]=littleBird(s.kind,worker))
   for(const m of Object.values(harvesters))m.bird.visible=m===model
   worker.visible=true
   const a=.36*t,d=min(25,reefSize(target.n)*.76+5)
   const x=target.x+d*sin(a),z=target.z+d*cos(a)
-  worker.position.set(x,max(10+sin(t*.9),overflight(x,z)+1.76),z)
+  // The resident keeps its own orbit. Open a vertical lane only when the
+  // two birds would meet, including the player's full wingspan.
+  const height=max(10+sin(t*.9),overflight(x,z)+1.76)
+  const avoid=(other,span)=>{
+   const limit=Math.hypot(x-other.x,z-other.z,height-other.y)
+   return (other.y+span)*bell(limit-span,10)
+  }
+  worker.position.set(x,max(height,avoid(pos,6.6),flock.visible?avoid(flock.position,4):0),z)
+  nearLens(model,worker.position)
   worker.rotation.set(-.13*sin(t),a-PI*.5,.28,'YXZ')
   for(const {w,hand,side} of model.leftRight){
    w.rotation.z=side*(.17+.41*sin(t*7))
@@ -8112,17 +8723,20 @@ function coastalGroves(land,face){
 // story
 // Optional pages. A remembered object stays even after a prop is packed away.
 const leaves=[
- ['stone','口中石','让第一枚石子落水。','她曾在山脚挑过一颗石头。滚圆，带一道白纹，放在掌心正合适。','如今要衔起它，须把头偏一偏。','<path fill="#718b95" d="m44 130 26-53 63-18 45 31 14 55-69 31-59-7Z"/><path fill="#b6ceca" d="m44 130 66-8 23-63-63 18Z"/><path fill="#384e61" d="m110 122 13 54 69-31-14-55Z"/><path d="m62 101 47 10 69-21-65 32Z" fill="#f6e2b4"/>'],
- ['shoe','小履','登上陆地，歇满三秒。','水退下去，一只草履搁在礁上。脚尖朝西，鞋带上结着盐。','鸟把两只脚都踩进去，空出好大一截。','<path fill="#b79164" d="m55 148 48-85 59-25 26 36-57 98-39 18-37-24Z"/><path fill="#e6c395" d="m48 149 65-99 51-16 17 27-64 100-31 14Z"/><path d="m93 111 70-67-16 65-46-38 48 6-25-27" fill="none" stroke="#976247" stroke-width="7"/><path d="m111 156-3-53 27 14 42-5-29 16-37-4Z" fill="#a8432e"/>'],
- ['bow','系舟绳','给一座岛题名，或遇见一次奇遇。','岸边木桩上的绳结，是父亲教她打的。她嫌难看，偷偷添了两圈。','那天一早，岸上只剩一个结。','<path fill="#9e7752" d="m91 38 40-8 24 156-36 8Z"/><path fill="#d7b789" d="m91 38 14-9 26 1-15 7 21 155-18 2Z"/><path d="M38 164Q148 68 150 86T85 121Q62 97 133 82Q163 79 153 109L92 137Q64 133 131 108Q155 102 195 86" fill="none" stroke="#e3c9a2" stroke-width="7"/>'],
- ['jade','缺角玉','筑起五十石的岛，或找到两种远海见闻。','她叫女娃。玉上的「女」字，是父亲用小刀刻的。再往下，刀锋断在一个横画里。','她还记得自己笑他手笨。','<path fill="#599d96" fill-rule="evenodd" d="m49 126 17-62 72-20 45 43-23 17 26 32-65 48Zm42-21 14 28 32-2 10-42-36-5Z"/><path fill="#bddacf" d="m49 126 42-21 20-21 27-40-72 20Z"/><path fill="#386f73" d="m160 104-13-15-10 42-16 53 65-48Z"/><path fill="none" stroke="#dbc28b" stroke-width="5" d="M78 40q66 46 60-27"/>'],
- ['branch','西山枝','安放枝巢、白梅或听潮亭，或筑出十五段堤岸。','西山的枝子很轻。往日她把它们一根一根投进海里。','这一回，风把一根枝子挂在树杈上。过了几日，上面多了两枚卵。','<path fill="#896953" d="m54 192 35-73-36-53 43 41 12-9 4-66 9 60 57-50-34 42 46 3-55 9-34 30-35 72Z"/><path fill="#c2c9bb" d="m71 129 18-34 27 5 6 44Z"/><path fill="#efdfbc" d="m114 136 6-29 26-10 20 17-16 32Z"/><path fill="#996339" d="m43 116 79 24 70-29-41 48-65-6Z"/>'],
- ['lamp','岸上一灯','安放岸灯或引潮塔，再传灯一次或找到一处远海见闻。','黄昏，风从东边吹来。海那边有一盏小灯在晃，像是有人提灯沿岸慢慢地走。','不久，她认出了那一小段岸。是她自己衔来的。','<path fill="#b68c60" d="m67 94 102-2-9 74-44 22-40-23Z"/><path fill="#ffdf96" d="m78 100 38 9 41-11-9 55-32 18-28-19Z"/><path fill="#ffeecd" d="m116 109 41-11-9 55-32 18Z"/><path fill="#77909b" d="m38 88 60-25 18-30 19 31 57 18-76 22Z"/><path fill="#365061" d="m38 88 78-55v71Z"/>']
+ ['stone','白纹石','去码头的路上，她捡了一颗有白纹的石头。妈妈给她拍照的时候，她正把它藏进裙兜。','走两步，石头就轻轻敲一下膝盖。','<path fill="#718b95" d="m44 130 26-53 63-18 45 31 14 55-69 31-59-7Z"/><path fill="#b6ceca" d="m44 130 66-8 23-63-63 18Z"/><path fill="#384e61" d="m110 122 13 54 69-31-14-55Z"/><path d="m62 101 47 10 69-21-65 32Z" fill="#f6e2b4"/>'],
+ ['shoe','左脚','甲板上刚洒过水。她脱了凉鞋，一脚一个小印，倒着走回妈妈身边。','等她牵妈妈来看，已经干到只剩左脚。','<path fill="#b79164" d="m55 148 48-85 59-25 26 36-57 98-39 18-37-24Z"/><path fill="#e6c395" d="m48 149 65-99 51-16 17 27-64 100-31 14Z"/><path d="m93 111 70-67-16 65-46-38 48 6-25-27" fill="none" stroke="#976247" stroke-width="7"/><path d="m111 156-3-53 27 14 42-5-29 16-37-4Z" fill="#a8432e"/>'],
+ ['bow','绳结','码头的缆绳有她的胳膊那么粗。开船前，她看见岸上的人把绳子从铁桩上摘下来。','她在栏杆上打了个小小的结。这样，船就认得回来的路了。','<path fill="#9e7752" d="m91 38 40-8 24 156-36 8Z"/><path fill="#d7b789" d="m91 38 14-9 26 1-15 7 21 155-18 2Z"/><path d="M38 164Q148 68 150 86T85 121Q62 97 133 82Q163 79 153 109L92 137Q64 133 131 108Q155 102 195 86" fill="none" stroke="#e3c9a2" stroke-width="7"/>'],
+ ['jade','缺角玉','船上的纪念品店里有一块缺了角的玉。对着太阳看，缺口里正好盛得下一小片海。','她在明信片背面描了下来，说这是今天去过的岛。','<path fill="#599d96" fill-rule="evenodd" d="m49 126 17-62 72-20 45 43-23 17 26 32-65 48Zm42-21 14 28 32-2 10-42-36-5Z"/><path fill="#bddacf" d="m49 126 42-21 20-21 27-40-72 20Z"/><path fill="#386f73" d="m160 104-13-15-10 42-16 53 65-48Z"/><path fill="none" stroke="#dbc28b" stroke-width="5" d="M78 40q66 46 60-27"/>'],
+ ['branch','枝巢','她把餐巾纸撕成细条，在窗台上绕出一个窝。纸鸟太大，尾巴总是露在外头。','第二天早上，窝的旁边又多了一只。折痕歪歪的，像妈妈的字。','<path fill="#896953" d="m54 192 35-73-36-53 43 41 12-9 4-66 9 60 57-50-34 42 46 3-55 9-34 30-35 72Z"/><path fill="#c2c9bb" d="m71 129 18-34 27 5 6 44Z"/><path fill="#efdfbc" d="m114 136 6-29 26-10 20 17-16 32Z"/><path fill="#996339" d="m43 116 79 24 70-29-41 48-65-6Z"/>'],
+ ['lamp','岸上一灯','船要离岸的时候，她一直数着窗外的灯。数到最后一盏，妈妈说，该睡了。','这回她从海上回来，那一盏还在。是她自己衔来的。','<path fill="#b68c60" d="m67 94 102-2-9 74-44 22-40-23Z"/><path fill="#ffdf96" d="m78 100 38 9 41-11-9 55-32 18-28-19Z"/><path fill="#ffeecd" d="m116 109 41-11-9 55-32 18Z"/><path fill="#77909b" d="m38 88 60-25 18-30 19 31 57 18-76 22Z"/><path fill="#365061" d="m38 88 78-55v71Z"/>']
 ]
 function cleanLeaves(data){
  const memories={}
  for(const id of ['stone','shoe','bow','jade','branch','lamp'])memories[id]=data?.memories?.[id]===true
- return {memories,ending:['fly','stay'].includes(data?.ending)?data.ending:''}
+ // cleanBook also runs while the world is bootstrapping, before page art exists.
+ const echoes={}
+ for(const key of ['liner','ribbon','shoalFish'])echoes[key]=data?.echoes?.[key]===true
+ return {memories,echoes,ending:['fly','stay'].includes(data?.ending)?data.ending:''}
 }
 function collectLeaves(){
  if(!isles.length)return
@@ -8135,8 +8749,23 @@ function collectLeaves(){
  m.branch||=shelf.edits.length>=15||isles.some(a=>['nest','plum','pier'].some(k=>hasPlace(a,k)))
  m.lamp||=(journal.deliveries>0||seen>0||!!routes.length)&&(journal.stamps.build||isles.some(a=>hasPlace(a,'lamp')||hasPlace(a,'tower')))
 }
-const bookPaper=$('leaves'),glyphs='一二三四五六'
-let openedLeaf=0
+// These find their way into the log independently, even on a voyage with no land.
+const scraps=[
+ ['photo','舷窗里的相片','「妈妈，别把我的手拍进去。」','相片里，纸鸟悬在半空。仔细看，右边的翅膀底下还露着一点指尖。','<circle cx="115" cy="114" r="78" fill="#99bcc3" stroke="#536b7d" stroke-width="9"/><path fill="#e3e3cf" d="M44 89Q83 19 167 63L186 96Z"/><path fill="#344f69" d="M45 125H184V132H45ZM77 129H82V178H77ZM156 129H161V178H156Z"/><path d="M115 108L36 90 62 120 116 131 175 119 198 89Z" fill="#fff2d4"/><path d="M115 108L62 120 116 131 175 119Z" fill="#d1c5b1"/><path d="M101 101L115 111 130 101 115 144Z" fill="#31526a"/><path d="M115 128L97 165 115 145 131 166Z" fill="#c73f35"/>'],
+ ['liner','第七扇窗','她和妈妈在码头上数过。从船尾往前，第三排，第七扇。','隔着那么远的海，别的窗子一盏盏暗下去。那扇窗又亮了一小会儿。','<path d="M23 126L207 115 177 154 48 154Z" fill="#42657c"/><path d="M35 125L61 79 170 79 192 115Z" fill="#e8e5d1"/><path fill="#7998a5" d="M43 108L182 104 185 111 39 115ZM50 96H175L178 101H48ZM60 84H171V89H56Z"/><path fill="#fcd479" d="M96 84H103V89H96Z"/><path d="M90 79L78 52H105L119 79Z" fill="#425a70"/><path d="M51 163L186 158 132 165 95 184 64 177 135 168Z" fill="#97bdc7"/>'],
+ ['shoalFish','飞鱼','她在甲板上画了一条鱼。妈妈问，鱼怎么有翅膀？','她把纸对折，沿着鱼背压了一道。「你看，这样就有了。」','<path fill="#8fbbbe" d="M26 145L56 110 79 97 194 63 151 116 110 132 63 128 57 156Z"/><path fill="#426079" d="M72 119L194 63 151 116 110 132 63 128Z"/><path fill="#f4e3c2" d="M138 96L63 43 85 93Z"/><path fill="#cbd9d3" d="M138 96L85 93 52 71ZM134 110L66 181 111 163Z"/><path fill="#88acb3" d="M28 181L78 186 190 169 133 190Z"/>'],
+ ['ribbon','红蝴蝶结','妈妈总把蝴蝶结别在她左边。照相前，她对着舷窗的倒影，扶正歪了的那一角。','起风了。精卫低下头，用喙理了理左翼上那一小片红。','<path fill="#bc342f" d="M110 111L32 65 53 158 117 122 187 157 201 65Z"/><path fill="#ed6841" d="M110 111L32 65 66 121ZM114 121L187 157 169 110Z"/><path d="M43 103L110 119 53 158ZM118 115L168 109 201 65Z" fill="#8c2931"/><path d="M100 107L124 99 133 125 109 133Z" fill="#efce92"/>']
+]
+function keepScrap(key){
+ if(journal.echoes[key])return
+ journal.echoes[key]=true
+ markJournal()
+}
+const bookPaper=$('leaves')
+bookPaper.setAttribute('aria-label','海上拾遗')
+function hasAfterword(){
+ return !!journal.ending||leaves.every(([key])=>journal.memories[key])
+}
 function showLeaves(visible){
  if(visible&&!$('chart').classList.contains('reading')){
   bookPaper.previousMeta=[$('logTotal').textContent,$('logSub').textContent]
@@ -8150,47 +8779,39 @@ function showLeaves(visible){
  $('leafSwitch').textContent=visible?'合卷':'拾遗'
  if(visible){
   collectLeaves()
-  const amount=leaves.filter(([id])=>journal.memories[id]).length
-  $('logTotal').textContent=amount+' / 6';$('logSub').textContent=amount===6?'旧物齐了，可以翻到尾声':'旧物 · 轻点未拾的页签查看线索'
-  openedLeaf=max(0,leaves.reduce((v,[key],i)=>journal.memories[key]?i:v,0))
-  leafPage(openedLeaf)
+  $('logTotal').textContent=''
+  $('logSub').textContent='海上拾遗'
+  const latest=scraps.filter(([id])=>journal.echoes[id]).pop()
+  leafPage(latest?.[0]||'photo')
  }
 }
-function leafPage(i){
- openedLeaf=i
- const list=$('leafList'),m=journal.memories
- const full=leaves.every(([id])=>m[id])
+function leafPage(key){
+ const list=$('leafList'),last=key==='after'
+ const pages=[scraps[0],...leaves.filter(([id])=>journal.memories[id]),...scraps.filter(([id])=>journal.echoes[id])]
+ if(hasAfterword())pages.push(['after','灯下','','',leaves[journal.ending==='stay'?5:0][4]])
+ const note=pages.find(([id])=>id===key)
+ if(!note)return
  list.replaceChildren()
- for(const [j,[key,title]] of leaves.entries()){
-  const btn=smallButton(glyphs[j]+'　'+(m[key]?title:'未拾'),()=>leafPage(j),list,'leafTab')
-  btn.setAttribute('aria-pressed',i===j)
+ for(const [id,name] of pages){
+  const btn=smallButton(name,()=>leafPage(id),list,'leafTab')
+  btn.setAttribute('aria-pressed',key===id)
  }
- const end=smallButton('尾声',()=>leafPage(6),list,'leafTab')
- end.setAttribute('aria-pressed',i===6)
- const page=i===6
- const [id,title,hint,first,last,icon]=leaves[page?(journal.ending==='stay'?5:0):i]
- const seen=!!m[id]
- const art=page&&full?icon:!page&&seen?icon:'<path fill="none" stroke="#86a4b1" stroke-width="3" stroke-dasharray="7 9" d="M44 127 Q135 155 181 84 M64 124 L122 104 179 34 135 122 94 144"/>'
- $('leafArt').innerHTML='<svg viewBox="0 0 230 230" aria-hidden="true"><circle cx="115" cy="115" r="105" fill="#708c9917" stroke="#cedad84d"/><path fill="none" stroke="#cedad830" d="M29 172h172M52 185h127M28 53h164"/>'+art+'</svg>'
- $('leafTitle').textContent=page?'海未平':seen?title:'未拾之物'
- $('leafNo').textContent='女娃小记　·　'+(page?'尾声':'第'+glyphs[i]+'页')
- $('leafOne').textContent=seen?first:'海上仍有旧物。'
- $('leafTwo').textContent=seen?last:hint
- $('lastChoice').hidden=!page||!full
- if(!page)return
- if(!full){
-  $('leafOne').textContent='六件旧物，已拾得'+leaves.filter(([a])=>m[a]).length+'件。'
-  $('leafTwo').textContent='翻到未拾的一页，看看它落在何处。'
-  return
- }
+ const [,title,one,two,icon]=note
+ $('leafArt').innerHTML='<svg viewBox="0 0 230 230" aria-hidden="true"><circle cx="115" cy="115" r="105" fill="#708c9917" stroke="#cedad84d"/><path fill="none" stroke="#cedad830" d="M29 172h172M52 185h127M28 53h164"/>'+icon+'</svg>'
+ $('leafTitle').textContent=title
+ $('leafNo').textContent=last?'今夜':key==='photo'?'相册背面':journal.echoes[key]?'潮声里':'旧物'
+ $('leafOne').textContent=one
+ $('leafTwo').textContent=two
+ $('lastChoice').hidden=!last
+ if(!last)return
  const stay=journal.ending==='stay',fly=journal.ending==='fly'
- $('leafOne').textContent=stay?'她把最后一枚石子搁在灯下。夜风很大，巢里的两枚卵还是温的。':fly?'天没亮，她又飞出了西山。潮水涨过昨日的石头，灯还亮着。':'灯下有一小块干燥的地方，恰好容得下一只鸟。'
+ $('leafOne').textContent=stay?'她把最后一枚石子搁在灯下。夜风很大，巢里却很暖。':fly?'天没亮，她又飞出了小岛。潮水涨过昨日的石头，灯还亮着。':'灯下有一小块干燥的地方，恰好容得下一只鸟。'
  $('leafTwo').textContent=stay?'这一夜，她睡得很沉。':fly?'她朝那一点亮光飞过去。':'今夜，还要渡海吗？'
  $('endingFly').setAttribute('aria-pressed',fly);$('endingStay').setAttribute('aria-pressed',stay)
 }
 function chooseEnding(key){
- if(!leaves.every(([id])=>journal.memories[id])||!['fly','stay'].includes(key))return
- journal.ending=key;markJournal();leafPage(6)
+ if(!hasAfterword()||!['fly','stay'].includes(key))return
+ journal.ending=key;markJournal();leafPage('after')
 }
 $('leafSwitch').onclick=()=>showLeaves(bookPaper.hidden)
 $('endingFly').onclick=()=>chooseEnding('fly')
@@ -8199,7 +8820,39 @@ const homeFire=group(scene)
 const emberMat=new T.MeshBasicMaterial({color:0xffda8a,transparent:true,depthWrite:false})
 const motes=new T.InstancedMesh(new T.OctahedronGeometry(1),emberMat,28)
 homeFire.add(motes);motes.frustumCulled=false
+// A fold of red passes over the bird's shoulder, once on a quiet perch.
+const bowEcho=group(scene)
+for(const side of [-1,1]){
+ const loop=group(bowEcho),s=side
+ folded(loop,[[s<0?0xe74f33:0xc12826,[0,0,0],[s*.34,.15,-.08],[s*.23,-.01,.08]],
+ [s<0?0xb51d22:0xfa6336,[0,0,0],[s*.23,-.01,.08],[s*.27,-.14,-.04]],
+ [0xffd7a0,[0,.055,.03],[s*.055,0,.045],[0,-.055,.03]]],signalStock)
+}
+bowEcho.visible=false
+let quietSince=null,perchSeen=false
+function recallBow(){
+ bowEcho.visible=false
+ if(!settled())perchSeen=false
+ if(!flying||!settled()||!journal.eventsOn||stride.walking||stride.jump||perchSeen){
+  quietSince=null;return
+ }
+ quietSince??=t
+ const age=t-quietSince-5
+ if(age<=0)return
+ if(age>=5.5){perchSeen=true;return}
+ const side=-1.05+.23*sin(age*1.51),forward=.98+.4*cos(age)
+ const x=pos.x+side*cos(yaw)-forward*sin(yaw),z=pos.z-side*sin(yaw)-forward*cos(yaw)
+ const y=pos.y+1.45+.24*cos(age*1.7)+.18*age
+ if(clearance(x,z)>y-.48)return
+ bowEcho.position.set(x,y,z)
+ bowEcho.rotation.set(.24*cos(age),yaw+.4*sin(age),.22*sin(age*1.7),'YXZ')
+ bowEcho.scale.setScalar(ease01(age/.96)*ease01((5.5-age)/1.9))
+ for(const [i,wing] of bowEcho.children.entries())wing.rotation.y=(i?1:-1)*(.4+.38*sin(age*4.2))
+ bowEcho.visible=true
+ if(age>1.22)keepScrap('ribbon')
+}
 function afterword(){
+ recallBow()
  homeFire.visible=journal.ending==='stay'&&settled()&&flying
  if(!homeFire.visible)return
  homeFire.position.copy(pos)
@@ -8307,9 +8960,12 @@ function adjustBoom(x,z,back,desired,dt){
  const cap=(wanted>lens.climb?2.3:1.65)*dt
  const delta=(wanted-lens.climb)*(1-exp(-dt*(wanted>lens.climb?10:4.3)))
  lens.climb+=min(cap,max(-cap,delta))
+ // If a ridge forced the camera up, carry that actual angle into the
+ // damped release. Forgetting it snapped the camera down on the next frame.
+ lens.climb=max(lens.climb,min(1.458,Math.atan2(limit,back))-initial)
  if(lens.climb<.00001)lens.climb=0
  // Arc the boom rather than turning a six metre camera into a thirty metre one.
- const angle=min(1.458,max(initial+lens.climb,Math.atan2(limit,back)))
+ const angle=min(1.458,initial+lens.climb)
  const distance=Math.hypot(back,desired-pos.y)
  const horizontal=distance*cos(angle),ratio=horizontal/max(.00001,back)
  cam.position.x=pos.x+(x-pos.x)*ratio
@@ -10770,6 +11426,158 @@ function revealBird(){
  r.setScissorTest(false)
 }
 
+// guide
+// The guide is local to this screen. Do not import hints into another player's voyage.
+const windKey='danyu.flight.hints.1'
+const windHints={on:!saved?.reefs?.length,seen:new Set(),active:'',seconds:0,quiet:.8}
+try{
+ const savedHints=JSON.parse(localStorage.getItem(windKey))
+ if(typeof savedHints?.on==='boolean'&&Array.isArray(savedHints.seen)){
+  windHints.on=savedHints.on;windHints.seen=new Set(savedHints.seen)
+ }
+}catch{}
+function writeWind(save=true){
+ const h=windHints
+ $('fieldHints').textContent=h.on?'新手提示 · 开':'新手提示 · 关'
+ $('fieldHints').setAttribute('aria-pressed',String(h.on))
+ if(save)try{localStorage.setItem(windKey,JSON.stringify({on:h.on,seen:[...h.seen]}))}catch{}
+}
+function chooseWind(on,replay=false){
+ Object.assign(windHints,{on,seconds:0,active:'',quiet:.6})
+ if(replay)windHints.seen.clear()
+ $('firstWind').hidden=true
+ writeWind()
+}
+function teachFlight(dt){
+ const h=windHints,strip=$('firstWind')
+ if(!h.on)return
+ if(t<lineEnd+.4||encounter||wonder||mail||pending||lens.held||opening.active||
+   document.body.classList.contains('hide')||coast.mode==='approach'||coast.mode==='leave'){
+  if(!strip.hidden)strip.hidden=true
+  return
+ }
+ const touch=isTouch(),seen=h.seen
+ if(h.quiet>0){h.quiet-=dt;return}
+ // Hints follow the current situation. A flight never waits for a task,
+ // and an inapplicable hint gives way immediately without marking it read.
+ let key='',text=''
+ if(settled()){
+  if(!seen.has('walk')){key='walk';text=touch?'摇杆走动，点跳跃跨过矮石':'WASD 走动，空格跳跃，Shift 快走'}
+  else if(coast.reef.n<3){
+   if(!seen.has('grow')){key='grow';text=touch?'点绕岛，按住投石。筑到三石就能营造':'按 Q 绕岛，按住空格。筑到三石就能营造'}
+  }else if(!seen.has('build')){key='build';text=touch?'点上方屋檐进入营造，寻址能帮你找平地':'按 I 营造，选好建筑后可用「寻址」找平地'}
+ }else if(shelf.mode){
+  if(!seen.has('bank')){key='bank';text=touch?'点米数移动白圈，沿岸按住投石铺路':'滚轮移动白圈，沿岸按住空格铺路'}
+ }else if(coast.mode==='circle'){
+  if(!seen.has('ring')){key='ring';text=touch?'按住投石沿岸扩岛，点离开结束绕岛':'按住空格沿岸扩岛，按 Q 结束绕岛'}
+ }else if(!seen.has('fly')&&(!count||!seen.size)){
+  key='fly';text=touch?'左摇杆上推爬升，下拉俯冲，右侧滑动环视':'移动鼠标改变航向，按住左键环视，W / S 调速'
+ }else if(!count&&pebble.visible&&!seen.has('cast')){
+  key='cast';text=touch?'点右下方的投石，给自己留一处落脚的礁':'按空格投下第一石，给自己留一处落脚的礁'
+ }else if(count&&!$('closeToLand').hidden&&!seen.has('land')){
+  key='land';text=touch?'点栖息上岛，或点绕岛继续投石':'F 落岛歇脚，Q 绕岛继续投石'
+ }else if(!pebble.visible&&!falls.length&&!seen.has('fill')&&!shorelineSupply()){
+  key='fill';text=touch?'投石光圈正在补充，贴海飞能更快蓄满':'向下俯冲到海面，或飞近岛岸自动补石'
+ }else if(count&&!guide&&$('closeToLand').hidden&&!seen.has('map')){
+  key='map';text=touch?'点寻礁，顺着白菱飞回刚筑的岛':'按 G 寻礁，顺着白菱飞回刚筑的岛'
+ }else if(journal.shells>=8&&!seen.has('pack')){
+  key='pack';text=touch?'行囊里可用海贝添置器具、邀请同伴':'按 E 打开行囊，用海贝添置器具、邀请同伴'
+ }else if(!seen.has('help')){
+  key='help';text=touch?'打开顶部操作设置，在飞行指南里查阅玩法':'随时按 / 查阅飞行指南，或关闭新手提示'
+ }
+ if(h.active!==key){h.active=key;h.seconds=0;$('windNote').textContent=text}
+ if(strip.hidden!==!key)strip.hidden=!key
+ if(!key)return
+ h.seconds+=dt
+ if(h.seconds>5.5){
+  seen.add(key);h.active='';h.seconds=0;h.quiet=1.4;strip.hidden=true
+  writeWind()
+ }
+}
+$('windSkip').onclick=()=>chooseWind(false)
+$('fieldHints').onclick=()=>chooseWind(!windHints.on)
+$('fieldAgain').onclick=()=>{chooseWind(true,true);leaveField()}
+writeWind(false)
+let fieldPageIndex=0,fieldFromOptions=false
+function fieldChapters(){
+ const touch=isTouch()
+ return [
+  ['控向','先飞稳，再看远处',[
+   ['航向',touch?'左摇杆左右转弯，上推爬升，下拉俯冲。松开摇杆就沿当前方向直飞。可在操作里改成动态摇杆。':'鼠标指向要飞的方向，停手就直飞。也可用 A、D 转弯，上下方向键升降。W 加速，S 减速。'],
+   ['观察',touch?'右半屏滑动环视。默认松手回正，选「手动回正」后，点右侧「回正」才回到前方。':'按住左键环视，松开回正。滚轮调整距离，R 复位镜头。V 切换第一视角，右键或 P 暂停。'],
+   ['借风',touch?'按住加速或减速，松开恢复巡航。开阔海面按住滑翔，循风丝借力。离地 7 米以上，沿摇杆外圈快速画一圈翻滚。':'按住 Shift 滑翔，顺着白色风丝寻找上升气流。离地 7 米以上按 Z 翻滚。按 / 可以随时翻阅本册。']]],
+  ['投石','从第一颗石头开始',[
+   ['落石',touch?'亮圈充满就能投石，按住可连投。空中也会慢慢补，贴海或靠岸更快。':'按空格投一石，按住连投。石头耗尽时，把高度降到 2.85 米以下，或飞近岛岸。'],
+   ['扩岛','投中的石头会长成礁。靠近已有岛屿，飞得再高也能补石、扩岛。'+(touch?'点「绕岛」再按住投石':'按 Q 绕岛，再按住空格')+'，就能绕着同一处岸线筑岛。'],
+   ['水漂','离岸并收起航标，贴海平飞，保持 24 m/s 以上约一秒再投。每跳多添一石。']]],
+  ['筑堤','把两处浅滩连起来',[
+   ['落点',touch?'点「筑堤」减速，点米数键切换投石距离。白圈是下一颗石的落点。':'按 T 进入筑堤，滚轮调整前方的白圈。此时滚轮控制投石距离。'],
+   ['铺路','从岛边起手，沿想走的方向慢慢连投。白圈与上次落点相接，就能铺出连续的岸。'+(touch?'点「收堤」':'再按 T')+'恢复巡航。'],
+   ['器具','投石能攒海贝。行囊里有扩容的石篓、增加单投石量的磐石锤和能在高空补石的汲潮玉。分水石可以铺宽堤面。']]],
+  ['栖息','落脚，走到岸边',[
+   ['收翼',touch?'靠近礁石，点「栖息」。左摇杆行走，点「跳跃」跨过矮石。点「起飞」回到空中。':'靠近岛屿按 F 栖息。WASD 行走，按住 Shift 快走，空格跳跃。再按 F 起飞。'],
+   ['营造','三石成滩。'+(touch?'落地后点上方屋檐图标':'落地后按 I')+'，选地块和建筑，点「寻址」找一块平地。预览好位置和朝向，再确认安放。'],
+   ['配合','采石轮会替本岛添石。承露台能让近岸补石更快，放在采石轮 8 米以内，采石轮每 6 秒就能送来两石。']]],
+  ['同伴','一只鸟，或两只',[
+   ['随飞',(touch?'点行囊':'按 E 打开行囊')+'，在「同伴」中结伴。白翎鸥每三投添三石，乌尾燕每两投带回一石一贝。一次带一位同行。'],
+   ['滑翔','翠鸟擅长随飞。'+(touch?'按住滑翔':'按住 Shift 滑翔')+'，每 1.6 秒能补一石。已有更快的补给时，按快的一种计算。'],
+   ['打扮','在「羽衣」换配色，去「佩饰」试戴背饰、尾饰或翼迹。拖动模型看背面，双击回正。同一部位可戴一件。']]],
+  ['奇遇','看见海上的来客',[
+   ['赴约','海上有动静时，顺着指示靠近。遇见飞鱼群，降到 12 米以下，'+(touch?'按住滑翔':'按住 Shift')+'掠过鱼群，能带回两枚青鳞。'],
+   ['潮石','带着奇遇收获的潮石飞近岛岸，'+(touch?'点「散投」':'按 X 散投')+'，一次投出五颗石头。行囊的「奇遇」里可查看记录或关闭奇遇。'],
+   ['拾遗','偶尔回到去过的岸上，或安静看一会儿海。旅途中遇见的片段，会留在海图的「航记」里。']]],
+  ['海图','找回曾经的岛',[
+   ['返航',(touch?'点海图':'按 M 打开海图')+'，用「附近」看脚下，「全图」看远方。选中岛屿，设为航标，循白菱飞回。'+(touch?'也可点「寻礁」。':'按 G 可开关航标。')],
+   ['留影',touch?'上方相机可拍下不带界面的画面。天色可选流转或固定。画面吃力时，打开操作，画质选「流畅」。':'K 保存无界面画面，H 收起界面，J 开关流转，B 切换天色。操作里可调画质和灵敏度。'],
+   ['存档','进度自动保存在本机。换浏览器或换设备前，记得到海图里导出进度，收起的选项在「更多」里。']]]
+ ]
+}
+function readField(index){
+ const pages=fieldChapters()
+ fieldPageIndex=(index+pages.length)%pages.length
+ const [,title,lines]=pages[fieldPageIndex]
+ $('fieldCounter').textContent='0'+(fieldPageIndex+1)+' / 0'+pages.length
+ const nav=$('fieldIndex')
+ if(!nav.children.length)pages.forEach(([name],i)=>{
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>readField(i)
+  nav.append(b)
+ })
+ ;[...nav.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===fieldPageIndex)))
+ nav.children[fieldPageIndex].scrollIntoView({block:'nearest',inline:'nearest'})
+ const page=$('fieldPage')
+ page.replaceChildren()
+ const heading=document.createElement('h3')
+ heading.textContent=title
+ page.append(heading)
+ for(const [topic,detail] of lines){
+  const row=document.createElement('p'),label=document.createElement('strong')
+  label.textContent=topic
+  row.append(label,document.createTextNode(detail))
+  page.append(row)
+ }
+ page.scrollTop=0
+ $('fieldNext').textContent=fieldPageIndex===pages.length-1?'回到首页 ‹':'下一页 ›'
+}
+function enterField(){
+ fieldFromOptions=!$('veil').hidden
+ if(!fieldFromOptions)openPanel()
+ $('options').hidden=true
+ $('fieldBook').hidden=false
+ readField(fieldPageIndex)
+ $('fieldExit').focus({preventScroll:true})
+}
+function leaveField(){
+ $('fieldBook').hidden=true
+ if(!fieldFromOptions){closePanel();return}
+ $('options').hidden=false
+ $('openField').focus({preventScroll:true})
+}
+$('openField').onclick=enterField
+$('fieldExit').onclick=leaveField
+$('fieldNext').onclick=()=>readField(fieldPageIndex+1)
+
 // frame
 let frozenImage='',graphicsLost=false
 canvas.addEventListener('webglcontextlost',e=>{
@@ -10835,7 +11643,10 @@ function frame(now){
  // Start level at the exact paper pose, then ease into the normal air motion.
  const drift=opening.active?ease01((opening.elapsed-64.6)/1.4):1
  body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*drift*sin(t*1.7),'XZY')
- body.position.y=.068*drift*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank
+ body.position.y=.068*drift*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.19*skimmingBank
+ // Ease the belly over wave crests while keeping the waterline, stone
+ // gathering height and camera steady. Give the leading edge room to pitch.
+ body.position.y+=(1-coast.fold)*bell(pos.y-1.6,1.5)*(.24+.17*gale+.31*Math.abs(posePitch))
  nod*=exp(-4.3*dt)
  head.rotation.set(-.38*posePitch-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
  // Fold at the wrists during the fastest part of the turn, then reach
@@ -10844,7 +11655,7 @@ function frame(now){
  for(const w of wings){
   const {s,wing,tip}=w
   const downstroke=.66*effort*stroke*(1-.83*rollTuck)
-  const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*(.85+gale*.17)+.066*gale)
+  const spanLift=skim*(.085+max(0,-downstroke)*.92+max(0,bank*s)*(.89+gale*.17)+.066*gale)
   wing.rotation.z=s*(.133+downstroke+.064*sin(t*2.1)-s*bank*.072+spanLift)
   tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
   if(opening.active){
@@ -10878,7 +11689,7 @@ function frame(now){
  if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
  leaveTrails()
  drawSounding()
- if(flying)hud()
+ if(flying){hud();teachFlight(dt)}
  if(opening.active&&opening.elapsed<64.67)revealBird()
  else r.render(scene,cam)
 }

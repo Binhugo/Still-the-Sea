@@ -89,9 +89,12 @@ function adjustBoom(x,z,back,desired,dt){
  const cap=(wanted>lens.climb?2.3:1.65)*dt
  const delta=(wanted-lens.climb)*(1-exp(-dt*(wanted>lens.climb?10:4.3)))
  lens.climb+=min(cap,max(-cap,delta))
+ // If a ridge forced the camera up, carry that actual angle into the
+ // damped release. Forgetting it snapped the camera down on the next frame.
+ lens.climb=max(lens.climb,min(1.458,Math.atan2(limit,back))-initial)
  if(lens.climb<.00001)lens.climb=0
  // Arc the boom rather than turning a six metre camera into a thirty metre one.
- const angle=min(1.458,max(initial+lens.climb,Math.atan2(limit,back)))
+ const angle=min(1.458,initial+lens.climb)
  const distance=Math.hypot(back,desired-pos.y)
  const horizontal=distance*cos(angle),ratio=horizontal/max(.00001,back)
  cam.position.x=pos.x+(x-pos.x)*ratio

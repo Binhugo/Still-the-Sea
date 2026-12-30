@@ -1,5 +1,8 @@
 #pack #modelView{position:absolute;inset:0;width:100%;height:100%;cursor:grab;z-index:1;touch-action:none}
 #pack #modelView:active{cursor:grabbing}
+#pack #art .flipModel{position:absolute;top:5px;right:6px;z-index:2;padding:6px 10px;color:#e2eff2;font-size:14px;border:1px solid #c7e0e347;background:#102636aa}
+#pack #art .flipModel:hover{background:#385366}
+@media(pointer:coarse){#pack #art .flipModel{min-height:34px;font-size:13px}}
 #pack[data-page=colors] #art,#pack[data-page=trims] #art{height:clamp(166px,33vh,322px)}
 #pack:is([data-page=colors],[data-page=trims]) #picks{max-height:min(61vh,524px)}
 #pack:is([data-page=colors],[data-page=trims]) .pick{gap:9px;padding-right:5px}

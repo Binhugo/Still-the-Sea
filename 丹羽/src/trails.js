@@ -32,18 +32,24 @@ for(const w of wings){
  geo.setAttribute('position',points);geo.setAttribute('weight',alpha);geo.setIndex(idx)
  const ribbon=new T.Mesh(geo,plumeBody)
  ribbon.frustumCulled=false;ribbon.visible=false;scene.add(ribbon)
- plumes.push({w,ribbon,points,alpha,steps,stamps:[],lastTime:-1})
+ const spare=Array.from({length:steps},()=>({point:V(),time:0,amount:0,c:1,s:0}))
+ plumes.push({w,ribbon,points,alpha,steps,stamps:[],spare,lastTime:-1})
 }
 const wingPoint=V()
+function setTrailInk(key){
+ const color=uniforms.plumeInk.value
+ if(journal.ending==='fly')color.set(.99,.793,.41)
+ else if(key==='star')color.set(1,.778,.376)
+ else if(key==='foam')color.set(.48,.94,.93)
+ else color.set(.827,.90,.933)
+}
 function leaveTrails(){
- const gold=journal.dress.slots.trail==='star'||journal.ending==='fly'
- if(journal.ending==='fly')uniforms.plumeInk.value.set(.99,.793,.41)
- else if(journal.dress.slots.trail==='star')uniforms.plumeInk.value.set(1,.778,.376)
- else uniforms.plumeInk.value.set(.827,.90,.933)
- const strength=min(1,max(gold?min(.62,speed/23):0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))
+ const tinted=journal.dress.slots.trail||journal.ending==='fly'
+ setTrailInk(journal.dress.slots.trail)
+ const strength=min(1,max(tinted?min(.62,speed/23):0,(speed-20)/14,-tilt-.2,Math.abs(bank)-.2))*(1-coast.fold)
  for(const item of plumes){
-  const {w,ribbon,points,alpha,steps,stamps}=item
-  const active=strength>.02&&!first&&flying
+  const {w,ribbon,points,alpha,steps,stamps,spare}=item
+  const active=strength>.02&&!first&&flying&&!settled()
   if(!active&&!stamps.length)continue
   const tip=w.tip.localToWorld(wingPoint.fromArray(w.feathers[0].end))
   if(!boundToCoast()&&flying&&speed>14&&pos.y<2.65&&t-item.lastTime>.014){
@@ -51,24 +57,27 @@ function leaveTrails(){
    if(surface>tip.y-1.4&&groundSurface(tip.x,tip.z)<.1)
     sprayBit(tip.x,surface+.12,tip.z,w.s*cos(yaw)*1.9,1.45,-w.s*sin(yaw)*1.9,.037,.4)
   }
-  if(stamps.length&&stamps[0].point.distanceToSquared(tip)>24)stamps.length=0
-  while(stamps.length&&t-stamps[stamps.length-1].time>.42)stamps.pop()
+  const reset=stamps.length&&stamps[0].point.distanceToSquared(tip)>24
+  while(stamps.length&&(reset||t-stamps[stamps.length-1].time>.42))spare.push(stamps.pop())
   if(active){
    if(t-item.lastTime>.014||!stamps.length){
-    stamps.unshift({point:tip.clone(),time:t,amount:strength})
+    const next=stamps.length===steps?stamps.pop():spare.pop()
+    next.point.copy(tip)
+    next.time=t;next.amount=strength
+    next.c=cos(yaw);next.s=sin(yaw)
+    stamps.unshift(next)
     item.lastTime=t
    }else stamps[0].point.copy(tip)
   }
-  if(stamps.length>steps)stamps.length=steps
   ribbon.visible=!first&&stamps.length>=2
   if(!ribbon.visible)continue
   let i=0
   for(const sample of stamps){
    const {x,y,z}=sample.point,age=(t-sample.time)/.42
    const size=.016+.031*age
-   points.setXYZ(i*2,x-size*cos(yaw),y+.013,z+size*sin(yaw))
-   points.setXYZ(i*2+1,x+size*cos(yaw),y-.013,z-size*sin(yaw))
-   const weight=(gold?.74:.38)*sample.amount*(1-age)**1.55
+   points.setXYZ(i*2,x-size*sample.c,y+.013,z+size*sample.s)
+   points.setXYZ(i*2+1,x+size*sample.c,y-.013,z-size*sample.s)
+   const weight=(tinted?.74:.38)*sample.amount*(1-age)**1.55
    alpha.setX(i*2,weight);alpha.setX(i*2+1,weight)
    i++
   }

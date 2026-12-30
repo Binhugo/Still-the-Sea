@@ -62,7 +62,10 @@ function frame(now){
  // Start level at the exact paper pose, then ease into the normal air motion.
  const drift=opening.active?ease01((opening.elapsed-64.6)/1.4):1
  body.rotation.set(posePitch*.91+.034*wingLoad*cos(phase),.082*tailBank,-bank*.85+.025*drift*sin(t*1.7),'XZY')
- body.position.y=.068*drift*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.095*skimmingBank
+ body.position.y=.068*drift*sin(t*2.25)-.098*wingLoad*sin(phase-.47)+.19*skimmingBank
+ // Ease the belly over wave crests while keeping the waterline, stone
+ // gathering height and camera steady. Give the leading edge room to pitch.
+ body.position.y+=(1-coast.fold)*bell(pos.y-1.6,1.5)*(.24+.17*gale+.31*Math.abs(posePitch))
  nod*=exp(-4.3*dt)
  head.rotation.set(-.38*posePitch-.43*nod+.045*effort*sin(phase),-.19*bank,.48*bank)
  // Fold at the wrists during the fastest part of the turn, then reach
@@ -71,7 +74,7 @@ function frame(now){
  for(const w of wings){
   const {s,wing,tip}=w
   const downstroke=.66*effort*stroke*(1-.83*rollTuck)
-  const spanLift=skim*(.045+max(0,-downstroke)*.78+max(0,bank*s)*(.85+gale*.17)+.066*gale)
+  const spanLift=skim*(.085+max(0,-downstroke)*.92+max(0,bank*s)*(.89+gale*.17)+.066*gale)
   wing.rotation.z=s*(.133+downstroke+.064*sin(t*2.1)-s*bank*.072+spanLift)
   tip.rotation.z=s*(-.148+.41*wingLoad*sin(phase-1.05)-.18*recovery*effort+skim*(.11+.3*max(0,s*bank)))
   if(opening.active){
@@ -105,7 +108,7 @@ function frame(now){
  if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
  leaveTrails()
  drawSounding()
- if(flying)hud()
+ if(flying){hud();teachFlight(dt)}
  if(opening.active&&opening.elapsed<64.67)revealBird()
  else r.render(scene,cam)
 }

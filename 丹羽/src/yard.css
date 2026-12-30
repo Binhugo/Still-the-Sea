@@ -1,8 +1,12 @@
 #art svg.wires{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;stroke-width:1;stroke:#c2dbdf8f;stroke-dasharray:2 5}
 #art svg.wires .targeted{stroke:#ffe39d;stroke-dasharray:none;stroke-width:1.5}
+#art svg.wires .connected{stroke:#b0ffed;stroke-width:2.5;stroke-dasharray:none;filter:drop-shadow(0 0 2px #125151)}
+#art svg.wires .distant{stroke:#e6ebf2;stroke-width:1.5;stroke-dasharray:3 4}
 #plotTools{display:flex;justify-content:space-between;align-items:center;background:#142e40}
 #plotTools button{font-size:14px;color:var(--tint);padding:6px 12px;letter-spacing:.05em}
 #plotTools .showPiece{margin-left:auto}
+#plotTools .suggestLot{color:var(--gold);margin:auto}
+#pack[data-page=build] .wheelGap{display:block;color:var(--gold);font-weight:normal}
 #plotTools button:hover{background:#547280}
 #pack[data-page=build] #purse{margin-left:auto}
 #pack[data-page=build]{width:min(935px,95vw)}
@@ -40,7 +44,7 @@
  #pack[data-page=build] #itemText{margin:1px 0}
  #pack[data-page=build] #itemName{font-size:18px}
  #pack[data-page=build] #applyRow{margin-top:4px}
- #pack[data-page=build] #benefit{font-size:13px}
+ #pack[data-page=build] #benefit{font-size:13px;letter-spacing:0}
  #art .pin{width:20px;height:20px;font-size:13px}
 }
 /* On a phone held sideways the island has its own column, so that choosing
@@ -64,11 +68,12 @@
  #pack[data-page=build] #rank{font-size:13px}
  #pack[data-page=build] #itemName{font-size:20px}
  #pack[data-page=build] #itemText{font-size:14px;line-height:1.48;margin:6px 0}
- #pack[data-page=build] #benefit{font-size:14px}
+ #pack[data-page=build] #benefit{font-size:14px;letter-spacing:0}
  #pack[data-page=build] #applyRow{margin-top:8px;gap:5px;justify-content:flex-start}
  #pack[data-page=build] #applyRow button{font-size:14px;padding:5px 8px;white-space:normal;min-height:34px}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-width:650px){
+ #plotTools button{font-size:12px;padding-inline:3px;letter-spacing:0}
  #pack[data-page=build] #about{padding:4px 0 4px 7px}
  #pack[data-page=build] #applyRow{margin-top:4px;gap:4px}
  #pack[data-page=build] #applyRow button{font-size:13px;padding-inline:5px}

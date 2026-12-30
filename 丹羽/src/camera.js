@@ -63,7 +63,7 @@ function panLook(dx,dy){
   // Do not store headroom below the waterline or under the bird's feet.
   // Otherwise dragging back from a limit can consume hundreds of dead pixels.
   const centre=.135-viewPitch(az,tilt)
-  el=max(centre-1.45,min(centre-minElevation(viewRadius()),el-dy*.0039))
+  el=max(centre-1.45,min(centre-perchElevation(viewRadius()),el-dy*.0039))
  }
  if(!pending){
   if(!paused)lens.panNext-=dx*.0045
@@ -134,7 +134,11 @@ function advanceLens(dt){
 }
 const viewRadius=()=>max(9.6,6.9/cam.aspect)*(1-.29*orbit)*lens.distance*(1-.43*lens.settle)
 const viewPitch=(offset,pitch)=>flying?pitch*(1-orbit)*cos(offset)-Math.abs(lens.shoreAngle)*.216-lens.settle*.158:-.212
-const minElevation=radius=>Math.asin(max(-.99,min(.99,max(1.38-pos.y,coast.fold>.1?coast.fold*.65:-Infinity)/radius)))
+const minElevation=radius=>Math.asin(max(-.99,min(.99,(1.5-pos.y)/radius)))
+function perchElevation(radius,desired=minElevation(radius),noise=0){
+ const floor=Math.asin(clamp((coast.fold*.65+noise*.91)/radius))
+ return desired+max(0,floor-desired)*ease01(coast.fold/.52)
+}
 function updateCamera(dt){
  followView(dt)
  advanceLens(dt)
@@ -146,19 +150,26 @@ function updateCamera(dt){
  const heading=yaw-lens.turnLag,lookTilt=lens.flightPitch
  const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
-  cam.position.set(pos.x-.91*sin(heading)*cos(lookTilt),max(1.32,pos.y+.5+.91*sin(lookTilt)-noise*.75),pos.z-.91*cos(heading)*cos(lookTilt))
+  const eyeX=pos.x-.91*sin(heading)*cos(lookTilt),eyeZ=pos.z-.91*cos(heading)*cos(lookTilt)
+  const eyeY=pos.y+.5+.91*sin(lookTilt)-noise*.75
+  const eyeFloor=max(1.5,groundSurface(eyeX,eyeZ)+.28)
+  lens.eyeLift=max(eyeFloor-eyeY,(lens.eyeLift||0)*exp(-8*dt))
+  cam.position.set(eyeX,eyeY+lens.eyeLift,eyeZ)
   // Only the pilot's view goes with the roll. A reduced-motion preference
   // keeps the horizon steady even while the bird turns over.
   const roll=aero.roll&&!reduceRoll.matches?rollAngle():0
   cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12-roll,'YXZ')
  }else{
+  lens.eyeLift=0
   const radius=viewRadius()
   const pitch=viewPitch(az-lens.panLag,lookTilt)
-  const elevation=min(1.45,max(minElevation(radius),.135-pitch-el+lens.lookLag))
+  // Unfolding beside a tall roof can take longer than the takeoff itself.
+  // Blend the perch limit out with the wings rather than releasing it in one frame.
+  const desired=min(1.45,max(minElevation(radius),.135-pitch-el+lens.lookLag))
+  const elevation=perchElevation(radius,desired,noise)
   let back=radius*cos(elevation)
   cam.position.set(pos.x+sin(angle)*back,pos.y+radius*sin(elevation)-noise*.91,pos.z+cos(angle)*back)
   back=adjustBoom(cam.position.x,cam.position.z,back,cam.position.y,dt)
-  if(coast.fold>.1)cam.position.y=max(cam.position.y,pos.y+coast.fold*.65)
   cam.rotation.set(.135-Math.atan2(cam.position.y-pos.y+noise*.91,back),angle,-bank*.075,'YXZ')
  }
 }

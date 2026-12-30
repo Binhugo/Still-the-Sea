@@ -107,6 +107,7 @@ function surface(order,geo,vert,frag){
  col+=paperNoise(gl_FragCoord.xy)*(1.-.46*night);
  gl_FragColor=vec4(col,1.);}`}))
  m.renderOrder=order;m.frustumCulled=false;scene.add(m)
+ return m
 }
 surface(8,new T.SphereGeometry(2400,48,32),'wp=cameraPosition+position',`
  float h=max(0.,d.y);
@@ -175,8 +176,8 @@ function cloud(layer,base,width,segments){
 }
 cloud(1,.029,.027,122);cloud(2,.072,.045,88);cloud(3,.225,.121,68);cloud(4,.35,.235,56);cloud(5,.61,.407,46);cloud(6,1.01,.55,44)
 // Snap by whole cells so the folded wave faces stay anchored as the camera moves.
-let grid=new T.PlaneGeometry(244,292,244,292)
-surface(1,grid,`
+const waterTile=(i,j)=>new T.PlaneGeometry(61,73,61,73).translate((i-1.5)*61,(j-1.5)*73,0)
+const firstTile=surface(1,waterTile(0,0),`
  vec2 scale=vec2(2.30,1.79);
  vec2 cell=position.xy+floor(cameraPosition.xz/scale);
  vec2 id=mod(cell,512.);
@@ -256,3 +257,24 @@ surface(1,grid,`
  fog=mix(fog,1.-exp(-.026*dist),flurry*.96);
  col=mix(col,horizon(d),fog);
 `)
+// Keep the same 244 x 292 paper folds and one shared shader. The vertex
+// shader anchors them to the snapped camera cell, so ordinary object-space
+// frustum culling would cut away water on long flights. Bound the displaced
+// blocks in world space every render, including photos and paused free look.
+const seaTiles=[],waterBox=new T.Box3(),waterFrustum=new T.Frustum(),waterPV=new T.Matrix4()
+for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+ const mesh=i||j?new T.Mesh(waterTile(i,j),firstTile.material):firstTile
+ if(mesh!==firstTile){mesh.frustumCulled=false;mesh.renderOrder=1;scene.add(mesh)}
+ seaTiles.push({mesh,x:(i-2)*61*2.30,z:(j-2)*73*1.79})
+}
+scene.onBeforeRender=(_renderer,_scene,camera)=>{
+ waterFrustum.setFromProjectionMatrix(waterPV.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ // 0.345 cell jitter, plus up to one cell of float rounding on a snap.
+ const x=Math.floor(camera.position.x/2.30)*2.30,z=Math.floor(camera.position.z/1.79)*1.79
+ for(const tile of seaTiles){
+  const u=tile.x+x,v=tile.z+z
+  waterBox.min.set(u-4,-1.5,v-3)
+  waterBox.max.set(u+61*2.30+4,1.5,v+73*1.79+3)
+  tile.mesh.visible=waterFrustum.intersectsBox(waterBox)
+ }
+}

@@ -18,7 +18,7 @@ function prepareWardrobe(model,crown){
   surfaces.push({attr,inks})
  })
  const trims=makeTrims(model,crown)
- return {surfaces,trims,model}
+ return {surfaces,trims,model,animated:Object.values(trims).filter(part=>part.animate)}
 }
 function applyDye(target,id,slots){
  const colors=dyedPalette(id)
@@ -74,9 +74,24 @@ function makeTrims(model,crown){
  bead(jadeNode,0,.137,.019,.143,.081,.229,0x76cbb5,0x197177)
  folded(jadeNode)
  parts.jadePin={node:jadeNode}
+ // The keel follows the slope of the mantle. Keep both gunwales inside
+ // the shoulder joints even when the primaries fold back for landing.
+ const skiff=group(model,0,.226,.254)
+ skiff.rotation.x=.24
+ for(const s of [-1,1]){
+  const bow=[0,.159,-.35],stern=[0,.142,.36],rim=[s*.17,.117,0]
+  const heel=[s*.085,.005,.188],toe=[s*.075,.005,-.19]
+  const peak=[0,.314,-.045],mid=[s*.086,.124,.045],fold=[0,.121,.225]
+  paper(skiff,[[0xf5dfad,bow,rim,toe],[0xe0b171,toe,rim,heel],[0xffefd1,rim,stern,heel],
+   [0x914844,bow,[0,.075,0],rim],[0xd85d3e,rim,[0,.075,0],stern],
+   [0xfff9e3,bow,mid,peak],[0xe9c797,peak,mid,fold],[0xfb7755,fold,mid,stern],
+   [0x8b5139,heel,toe,[0,-.065,0]]])
+ }
+ folded(skiff)
+ parts.skiff={node:skiff}
  // Gather the loose ends inside the folded tail when on foot.
  for(const key of ['ribbon','pennant']){
-  const node=group(model,0,.02,.695),strips=[]
+  const node=group(model,0,0,.61),strips=[]
   const long=key==='ribbon',segments=long?13:11
   for(const s of [-1,1]){
    const vertices=[]
@@ -93,13 +108,29 @@ function makeTrims(model,crown){
    strips.push({s,vertices})
   }
   const shape=(time,turn,fold)=>{
+   const live=model===body
+   const raised=live?max(0,-tails[0].tail.rotation.x,-tails[1].tail.rotation.x):0
+   const lowFlight=live&&flying&&pos.y<9
+   if(lowFlight)node.updateWorldMatrix(true,false)
+   const m=node.matrixWorld.elements
    for(const {s,vertices} of strips)for(let i=0;i<=segments;i++){
     const q=i/segments,wave=sin(q*6.2-time*4.2+s*.73)
-    const z=q*(long?3.31:2.96)*(1-fold*.66)
-    const y=(.17-q*.29+wave*q*.143)*(1-fold)+(.19-.054*q+.046*q*wave)*fold
-    const x=s*(.084+.68*q-.11*q*q+(long?.09:.22)*wave*q)-.81*q*q*turn
-    const w=(1-.24*fold)*(.052+(long?.017:.117)*q)*(1-.6*(i===segments))
+    const z=q*(long?3.31:2.96)*(1-fold*.68)
+    // Share the tail's turn at the roots, then allow the silk to lag.
+    // Carry both strips above the higher feather on a steep bank.
+    const x=s*(.066+(.68*q-.11*q*q+(long?.09:.22)*wave*q)*(1-.78*fold))+turn*z*(.31-.48*q*q)*(1-fold)
+    let y=.136+.124*sin(PI*q)+raised*min(1.9,z)*(1-.4*q*q)
+       +(.15*wave*q-.27*q*q)*(1-fold)+.08*q*fold
+    const w=(1-.52*fold)*(.044+(long?.017:.103)*q)*(1-.6*(i===segments))
     const twist=.64*cos(q*6.8-time*4.2)
+    if(lowFlight&&i&&m[5]>.38){
+     const high=m[1]*x+m[5]*y+m[9]*z+m[13]
+     if(high<5.3){
+      const X=m[0]*x+m[4]*y+m[8]*z+m[12],Z=m[2]*x+m[6]*y+m[10]*z+m[14]
+      const floor=max(high<1.95?swell(X,Z):0,nearReefs.length||shelf.edits.length?groundSurface(X,Z):0)
+      y+=max(0,floor+w+.19-high)/m[5]
+     }
+    }
     const row=vertices[i]
     for(let j=-1;j<=1;j++){
      const v=row[j+1]
@@ -117,7 +148,7 @@ function makeTrims(model,crown){
  return parts
 }
 function moveTrims(target,time,turn,fold){
- for(const part of Object.values(target.trims))if(part.node.visible&&part.animate)part.animate(time,turn,fold)
+ for(const part of target.animated)if(part.node.visible)part.animate(time,turn,fold)
 }
 // Capture the open-wing silhouette once, before applying any saved dye.
 function portraitCopy(){
@@ -129,6 +160,9 @@ function portraitCopy(){
   for(const child of src.children)if(child!==pebble)o.add(copy(child))
   return o
  }
+ // Populate the cut edges before cloning. Before the first flight frame
+ // both edges of each primary still coincide with its root.
+ for(const w of wings)flexWings(w,0,0,0,0,0)
  const dummy=copy(body)
  const replica=prepareWardrobe(dummy,refs.get(head))
  for(const {wing,s} of wings)refs.get(wing).rotation.z=.143*s
@@ -139,7 +173,7 @@ const portrait=portraitCopy(),heroSuit=prepareWardrobe(body,head)
 function setPlumage(){
  const {color,slots}=journal.dress
  applyDye(heroSuit,color,slots)
- uniforms.plumeInk.value.set(...(slots.trail==='star'?[1,.778,.376]:[.827,.90,.933]))
+ setTrailInk(slots.trail)
  frozenImage=''
 }
 function plumageMark(key){
@@ -151,6 +185,7 @@ function plumageMark(key){
     [5,'7,3 22,16 28,29 19,22'],[5,'31,21 54,27 43,27'],[5,'43,35 68,43 55,44']].map(([i,p])=>'<polygon fill="'+color[i]+'" points="'+p+'"/>').join('')+'</svg>'
  }
  const part=trimmings[key],tint=part.tint
+ if(key==='skiff')return '<svg class="paperMark" viewBox="0 0 76 66"><path fill="#fff4dd" d="M23 34L39 8L53 34Z"/><path fill="#e69b65" d="M39 8L53 34L45 34Z"/><path fill="#d2503e" d="M3 25L38 32L73 25L38 45Z"/><path fill="#ffedbd" d="M3 25L53 52H23Z"/><path fill="#e9bd78" d="M73 25L23 52H53Z"/></svg>'
  const polys={
   tail:['22,5 38,17 25,52 9,62','49,5 35,17 43,48 63,59','22,5 49,5 37,20'],
   crown:['5,14 22,21 37,57 19,51','37,57 55,19 71,14 55,51','26,26 37,4 49,26 37,56'],
@@ -183,11 +218,22 @@ function drawCloset(key,cloth){
  if(!cloth)slots[data.place]=key
  const id=cloth?key:look.color
  applyDye(portrait,id,slots)
- for(const thread of showThreads)thread.visible=slots.trail==='star'
+ for(const thread of showThreads){
+  thread.visible=!!slots.trail
+  if(!thread.visible)continue
+  const colors=thread.children[0].geometry.attributes.color
+  const primary=new T.Color(slots.trail==='foam'?0x92fff5:0xffeab8)
+  const shade=new T.Color(slots.trail==='foam'?0x37969d:0xebb056)
+  for(let i=0;i<colors.count;i++){
+   const c=i<3?primary:shade
+   colors.setXYZ(i,c.r,c.g,c.b)
+  }
+  colors.needsUpdate=true
+ }
  $('itemName').textContent=data.name
  $('rank').textContent=active?'使用中':unlocked?'可使用':data.event?'奇遇所得':'试穿'
  $('itemText').textContent=data.blurb
- $('benefit').textContent=cloth?'拖动旋转　·　双击回正':'佩戴于'+data.label+'　·　同一位置可选一件'
+ $('benefit').textContent=cloth?'拖动旋转　·　双击回正':data.place==='trail'?'翼迹　·　飞行时可见':(data.place==='crown'?'头冠':data.label+'部')+'　·　同一位置可选一件'
  $('packNote').textContent=cloth?'羽衣只改变外观，换下的羽衣会留在行囊中。':'冠、背、尾、翼迹可分别搭配。拖动模型查看细节。'
  if(!unlocked&&data.event){
   smallButton('完成「'+encounters[data.event].name+'」解锁　›',()=>{
