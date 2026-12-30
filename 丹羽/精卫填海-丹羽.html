@@ -1271,7 +1271,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
    <div>E / I<span>行囊 / 营造</span></div><div>X<span>潮石散投</span></div><div>WASD<span>岛上步行</span></div>
    <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>U / N<span>音乐 / 风浪</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
-  <div class="touchHelp">左手摇杆控向，上推爬升，下拉俯冲。摇杆沿外圈画一圈可翻滚。右侧滑动环视，松手自动回正。手动模式下点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。投石环满得一石，按住连投，贴海或靠岸更快。筑堤时点距离键改落点。上岛后点「营造」布置岛屿。</div>
+  <div class="touchHelp">左手摇杆控向，上推爬升，下拉俯冲。沿外圈画一圈翻滚，回中再转向。右侧滑动环视，松手自动回正。手动模式下点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。投石环满得一石，按住连投，贴海或靠岸更快。筑堤时点距离键改落点。上岛后点「营造」布置岛屿。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
@@ -2153,7 +2153,7 @@ function releaseCanvas(){
 const mouseLooking=()=>lens.held&&!look?.free
 
 // Each control owns one pointer. A second thumb must never release the first.
-const stick={x:0,y:0},throttle={held:false,braking:false,cruise:null,throwing:false}
+const stick={x:0,y:0,arc:null,waitUntil:0,consumed:false},throttle={held:false,braking:false,cruise:null,throwing:false}
 const touchReleases=new Map()
 function touchAction(id,visible,label,enabled=true,ready=enabled){
  const el=$(id)
@@ -2196,24 +2196,60 @@ function clearTouchControls(){
 window.addEventListener('resize',clearTouchControls)
 
 const pad=$('flightStick'),knob=$('stickKnob')
+function resetStickArc(){
+ stick.arc=null
+ stick.waitUntil=0
+ stick.consumed=false
+}
+// Keep the knob under the thumb, but only feed deliberate steering into
+// flight. A stationary thumb must take control even without new move events.
+function steeringFromStick(dt){
+ if(shelf.mode)return true
+ if(aero.roll||stick.consumed||t-dt<stick.waitUntil)return false
+ // After an incomplete circle keep just the current thumb angle. A new
+ // circle can start here without steering back to an older heading.
+ if(stick.arc?.progress)stick.arc.start=null
+ return true
+}
 // Measure a winding around the actual thumb origin. Screen y points down,
 // so a positive turn means a clockwise (right) roll.
 function sampleStickArc(e){
  const x=e.clientX-stick.cx,y=e.clientY-stick.cy
  const length=Math.hypot(x,y)/stick.radius
- if(length<.45||aero.roll||boundToCoast()||shelf.mode){stick.arc=null;return}
+ if(length<=.12||boundToCoast()||shelf.mode)return resetStickArc()
+ if(stick.consumed||aero.roll)return
+ // The first radial push is shared by a turn and a circle. Give the
+ // first tangent a few frames to arrive instead of undoing motion later.
+ if(!stick.waitUntil)stick.waitUntil=t+.095
+ if(length<.45){stick.arc=null;return}
  const now=e.timeStamp,angle=Math.atan2(y,x),arc=stick.arc
  const step=arc?wrapAngle(angle-arc.angle):0
  // A chord through the hub, a stalled thumb, or a slow steering adjustment
  // must not connect two unrelated arcs into a roll.
- if(!arc||Math.abs(step)>PI*.61||now-arc.last>480||now-arc.start>2200){
-  stick.arc=length<.6?null:{angle,start:now,last:now,right:0,left:0}
+ if(!arc||Math.abs(step)>PI*.61){
+  // Start the short decision window at the rim for a smooth outward
+  // push. Do not delay a second time if already steering.
+  if(!arc&&length>=.6&&t<stick.waitUntil)stick.waitUntil=t+.095
+  stick.arc=length<.6?null:{angle,start:now,last:now,right:0,left:0,progress:0}
   return
+ }
+ if(arc.start===null||now-arc.last>480||now-arc.start>2200){
+  arc.start=now
+  arc.right=arc.left=arc.progress=0
  }
  arc.last=now;arc.angle=angle
  arc.right=max(0,arc.right+step);arc.left=max(0,arc.left-step)
- if(max(arc.right,arc.left)<PI*1.88)return
+ const sweep=max(arc.right,arc.left)
+ // Renew the hold only for actual angular progress, never for jitter.
+ // A partial circle that stops becomes a normal held direction.
+ if(sweep>=.105&&sweep>arc.progress+.045){
+  arc.progress=sweep
+  stick.waitUntil=t+(sweep>PI*.53 ? .23 : .135)
+ }
+ if(sweep<PI*1.88)return
  stick.arc=null
+ // Consume the rest of this contact, even if it outlasts the animation.
+ stick.consumed=true
  startRoll(arc.right>arc.left?1:-1)
 }
 function moveStick(e){
@@ -2243,7 +2279,7 @@ bindHold('flightStick',e=>{
  moveStick(e)
 },()=>{
  stick.x=stick.y=0
- stick.arc=null
+ resetStickArc()
  knob.style.transform=''
  if(coast.mode==='circle'&&!lens.held)keepView()
 },moveStick)
@@ -2330,7 +2366,7 @@ function flyFree(dt){
  terrainLift=0
 
  // Sample the held displacement every simulation step, even on a still finger.
- const gain=preferences.steerGain/100
+ const gain=steeringFromStick(dt)?preferences.steerGain/100:0
  let steer=(+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0))*1.18+stick.x*1.85*gain
  let lift=+(keys.ArrowUp||0)-(keys.ArrowDown||0)+stick.y*gain
  if(mouseLooking())steer=lift=0
@@ -2527,10 +2563,8 @@ function updateCamera(dt){
  const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
   cam.position.set(pos.x-.91*sin(heading)*cos(lookTilt),max(1.32,pos.y+.5+.91*sin(lookTilt)-noise*.75),pos.z-.91*cos(heading)*cos(lookTilt))
-  // Only the pilot's view goes with the roll. A reduced-motion preference
-  // keeps the horizon steady even while the bird turns over.
-  const roll=aero.roll&&!reduceRoll.matches?rollAngle():0
-  cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12-roll,'YXZ')
+  // The roll belongs to the paper bird. Both cameras follow its flight path.
+  cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12,'YXZ')
  }else{
   const radius=viewRadius()
   const pitch=viewPitch(az-lens.panLag,lookTilt)
@@ -6790,8 +6824,6 @@ function startRoll(side=bank<-.05||keys.KeyA?-1:1){
  if(pos.y<7+clearance(pos.x,pos.z))return showLine('飞高一些再翻身',1.5)
  aero.roll=.001;aero.rollSide=side
 }
-const rollAngle=()=>aero.rollSide*PI*2*ease01(aero.roll)
-const reduceRoll=matchMedia('(prefers-reduced-motion:reduce)')
 function flightPose(dt){
  if(boundToCoast()){
   aero.left*=exp(-dt*6);aero.right*=exp(-dt*6)
@@ -6799,7 +6831,7 @@ function flightPose(dt){
  }
  if(aero.roll){
   aero.roll+=dt/.86
-  body.rotation.z-=rollAngle()
+  body.rotation.z-=aero.rollSide*PI*2*ease01(aero.roll)
   if(aero.roll>=1)aero.roll=0
  }
  const arrival=coast.mode==='approach'?ease01((coast.elapsed/coast.duration-.57)/.25)*(1-coast.fold):0

@@ -147,10 +147,8 @@ function updateCamera(dt){
  const angle=shownYaw()+(first?0:orbit*1.38+lens.shoreAngle*.91+footing)
  if(first){
   cam.position.set(pos.x-.91*sin(heading)*cos(lookTilt),max(1.32,pos.y+.5+.91*sin(lookTilt)-noise*.75),pos.z-.91*cos(heading)*cos(lookTilt))
-  // Only the pilot's view goes with the roll. A reduced-motion preference
-  // keeps the horizon steady even while the bird turns over.
-  const roll=aero.roll&&!reduceRoll.matches?rollAngle():0
-  cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12-roll,'YXZ')
+  // The roll belongs to the paper bird. Both cameras follow its flight path.
+  cam.rotation.set(max(-1.52,min(1.52,lookTilt+el-lens.lookLag)),angle,-bank*.12,'YXZ')
  }else{
   const radius=viewRadius()
   const pitch=viewPitch(az-lens.panLag,lookTilt)

@@ -42,7 +42,7 @@ function flyFree(dt){
  terrainLift=0
 
  // Sample the held displacement every simulation step, even on a still finger.
- const gain=preferences.steerGain/100
+ const gain=steeringFromStick(dt)?preferences.steerGain/100:0
  let steer=(+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0))*1.18+stick.x*1.85*gain
  let lift=+(keys.ArrowUp||0)-(keys.ArrowDown||0)+stick.y*gain
  if(mouseLooking())steer=lift=0

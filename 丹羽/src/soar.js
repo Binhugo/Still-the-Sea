@@ -128,8 +128,6 @@ function startRoll(side=bank<-.05||keys.KeyA?-1:1){
  if(pos.y<7+clearance(pos.x,pos.z))return showLine('飞高一些再翻身',1.5)
  aero.roll=.001;aero.rollSide=side
 }
-const rollAngle=()=>aero.rollSide*PI*2*ease01(aero.roll)
-const reduceRoll=matchMedia('(prefers-reduced-motion:reduce)')
 function flightPose(dt){
  if(boundToCoast()){
   aero.left*=exp(-dt*6);aero.right*=exp(-dt*6)
@@ -137,7 +135,7 @@ function flightPose(dt){
  }
  if(aero.roll){
   aero.roll+=dt/.86
-  body.rotation.z-=rollAngle()
+  body.rotation.z-=aero.rollSide*PI*2*ease01(aero.roll)
   if(aero.roll>=1)aero.roll=0
  }
  const arrival=coast.mode==='approach'?ease01((coast.elapsed/coast.duration-.57)/.25)*(1-coast.fold):0
