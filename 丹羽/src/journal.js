@@ -82,7 +82,7 @@ function restedAt(reef){
  if(!reef.visited){
   reef.visited=true
   gainShells(4)
-  showLine('初歇此地　·　拾得 4 海贝　·　'+(isTouch()?'轻触行囊':reef.n>=3?'E 进入营造':'E 打开行囊'),4)
+  showLine('初歇此地　·　拾得 4 海贝　·　'+(reef.n>=3?(isTouch()?'轻触营造':'I 进入营造'):(isTouch()?'轻触行囊':'E 打开行囊')),4)
  }else showLine('蓄势已足　·　下 '+coast.boost+' 投各多一石',2.5)
 }
 function earnImpact(reef,was,amount,source){

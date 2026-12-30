@@ -194,6 +194,8 @@ function coastHud(){
  // The upper slot exits construction, cancels landing or starts takeoff.
  touchAction('touchSpeed',!onLand&&!shelf.mode,null,airborne)
  touchAction('touchBrake',airborne&&!shelf.mode)
+ touchAction('recenterView',lens.kept&&!lens.held&&!lens.home)
+ if($('buildBtn').hidden===settled())$('buildBtn').hidden=!settled()
  pad.hidden=!moving
  // Once pressed, keep the target under the thumb through refill and cooldown.
  const canThrow=pebble.visible&&t>=cargo.cooldown
@@ -214,7 +216,7 @@ function coastHud(){
  }
  const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
  label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
- const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 E 营造':''):'')
+ const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 I 营造':''):'')
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }

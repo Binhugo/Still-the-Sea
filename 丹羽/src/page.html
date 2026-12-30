@@ -26,6 +26,7 @@
  <button id="view"><span>第一视角</span></button>
  <button id="guideBtn" hidden>寻礁</button>
  <button id="packBtn" aria-label="行囊" title="行囊 (E)"><svg viewBox="0 0 24 24"><path d="M4 9 7 6h10l3 3v10l-3 2H7l-3-2zM9 6V3h6v3M4 11l8 4 8-4M12 14v3"/></svg><span>行囊</span></button>
+ <button id="buildBtn" aria-label="营造" title="营造 (I)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10Q7 10 12 4Q17 10 22 10L19 13H5ZM12 4V2M6 13V20M18 13V20M10 20V16H14V20M3 20H21M1 22H23"/></svg><span>营造</span></button>
  <button id="mapBtn" aria-label="海图" title="海图 (M)"><svg viewBox="0 0 24 24"><path d="M2 6 9 3 15 6 22 3V18L15 21 9 18 2 21ZM9 3V18M15 6V21"/></svg><span>海图</span></button>
  <button id="photo" title="保存无界面截图 (K)" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>留影</span></button>
  <button id="settings"  aria-label="操作与设置"><svg viewBox="0 0 24 24"><path d="M4 6H10M14 6H20M4 12H6M10 12H20M4 18H14M18 18H20"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span>操作</span></button>
@@ -71,6 +72,7 @@
  <button id="landButton" hidden>栖息</button>
  <button id="orbitButton" hidden>绕岛</button>
  <button id="touchBrake" aria-label="按住减速，松开恢复巡航">减速</button>
+ <button id="recenterView" aria-label="回正视角" hidden>回正</button>
 </div>
 <div id="center">
  <label id="mix" hidden>潮痕<input id="musicVolume" aria-label="音乐音量" type="range" min="5" max="100" step="5" value="90"><output id="mixLevel" for="musicVolume">90%</output></label>
@@ -85,9 +87,9 @@
 </section>
 <div id="pauseTitle">风 歇</div><div id="shutter" role="status"></div>
 <div id="veil" hidden>
- <section id="pack" role="dialog" aria-modal="true" aria-label="行囊" hidden>
+ <section id="pack" role="dialog" aria-modal="true" aria-labelledby="packHeading" hidden>
   <div class="packTop">
-   <h2>行囊</h2>
+   <h2 id="packHeading">行囊</h2>
    <div id="tabs" aria-label="行囊分类"></div>
    <span id="purse"></span>
    <button id="packClose" aria-label="合上行囊">×</button>
@@ -96,6 +98,7 @@
    <div id="picks"></div>
    <div id="itemInfo">
     <div id="art"></div>
+    <div id="plotTools"></div>
     <div id="about">
      <div id="itemHead"><strong id="itemName"></strong><span id="rank"></span></div>
      <p id="itemText"></p>
@@ -122,16 +125,16 @@
    <div>F<span>栖息 / 起飞</span></div><div>Q<span>绕岛 / 离开</span></div>
    <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
    <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
-   <div>E<span>行囊</span></div><div>X<span>潮石散投</span></div><div>WASD<span>岛上步行</span></div>
+   <div>E / I<span>行囊 / 营造</span></div><div>X<span>潮石散投</span></div><div>WASD<span>岛上步行</span></div>
    <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>U / N<span>音乐 / 风浪</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
-  <div class="touchHelp">固定摇杆在左下角，动态摇杆随左半屏落指出现。左右转向，上推爬升，下拉俯冲。右半屏滑动环视，松手回正。<br><br>按住加速或减速，松手恢复巡航。贴海或靠岸补石，按住「投石」连投，也可从「加速」滑到「投石」。筑堤时点距离键改落点，点「收堤」退出。</div>
+  <div class="touchHelp">固定摇杆在左下角，动态摇杆随左半屏落指出现。左右转向，上推爬升，下拉俯冲。右侧滑动环视，松手保留视角，点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。贴海或靠岸补石，按住「投石」连投。筑堤时点距离键改落点。上岛后从顶部「营造」布置岛屿。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
  </section>
  <section id="chart" role="dialog" aria-modal="true" aria-label="东海图" hidden>
-  <div class="panelTop"><h2 id="chartHeading">东海图</h2><button id="logSwitch" aria-pressed="false">航记</button><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
+  <div class="panelTop"><h2 id="chartHeading">东海图</h2><button id="logSwitch" aria-pressed="false">航记</button><button id="mapMore" aria-controls="mapExtras" aria-expanded="false">更多</button><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
   <div id="logbook">
    <div id="logBar"><span id="logTotal"></span><span id="logSub"></span><button id="leafSwitch" aria-pressed="false">拾遗</button><button id="daybreak" hidden>看初明</button></div>
    <section id="leaves" aria-label="女娃小记" hidden>
@@ -151,7 +154,7 @@
   <div id="oceanMap">
    <svg id="track" aria-label="精卫的位置、近期航迹与岛礁分布"></svg>
    <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
-   <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="whole">全图</button></div>
+   <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="localMap">附近</button><button id="whole">全图</button></div>
   </div>
   <div id="destination"><div id="site"><div id="siteLine"><strong id="siteTitle"></strong>
     <button type="button" id="editSite" hidden>题名</button>
@@ -162,11 +165,14 @@
    </div><div id="siteText"></div></div>
   <div id="waypoints"><button id="previous" title="上一处" aria-label="上一处">‹</button><button id="next" title="下一处" aria-label="下一处">›</button><button id="mark">设为航标</button></div></div>
   <div id="journey" hidden><span id="routeText"></span><button id="startMail" hidden>传灯出发</button></div>
+  <div id="mapExtras">
+  <div id="mapExtrasHeading"><span id="mapStats"></span><button id="mapLess" aria-label="收起更多">收起</button></div>
   <div id="archive">
    <span id="archiveState" role="status"></span>
    <div id="archiveTools"><button id="exportSea">导出进度</button><button id="importSea">读取备份</button><button id="undoSea" hidden>上份进度</button></div>
    <div id="checkSea" hidden><button id="cancelSea">取消</button><button id="applySea">确认读取</button></div>
    <input type="file" accept=".json,application/json" hidden id="fileSea">
+  </div>
   </div>
  </section>
 </div>

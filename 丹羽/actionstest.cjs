@@ -7,7 +7,7 @@ const url=pathToFileURL(path.resolve(process.argv[3]||path.join(__dirname,'.tapt
 const sizes=[[480,320],[568,320],[667,375],[844,390],[932,430],[1180,820],[320,568],[390,844]]
 const actions=['drop','touchBank','touchRange','chargeBtn','touchSpeed','touchBrake','touchSail','landButton','orbitButton']
 
-function inspect({actions,show,inactive,primary,slotLabel,reference,stick}){
+function inspect({actions,show,inactive,primary,slotLabel,reference,stick,panned}){
  const errors=[]
  const rect=el=>el.getBoundingClientRect()
  const visible=el=>el&&el.offsetHeight>0&&getComputedStyle(el).visibility!=='hidden'
@@ -42,7 +42,12 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick}){
  }
  const nav=[...document.querySelectorAll('nav button')].filter(visible)
  if(!nav.length||rect(nav[0]).left>Math.max(18,.04*innerWidth))errors.push('navigation not left-aligned')
- const targets=[...buttons,$('flightStick'),...nav].filter(visible)
+ if(visible($('buildBtn'))!==settled())errors.push('wrong build button state')
+ if(settled()&&!visible($('packBtn')))errors.push('pack must remain accessible on land')
+ const back=$('recenterView')
+ if(visible(back)!==panned)errors.push('wrong recenter state')
+ if(visible(back)&&center(back)[0]<innerWidth/2)errors.push('recenter on wrong side')
+ const targets=[...new Set([...buttons,$('flightStick'),$('buildBtn'),back,...nav])].filter(visible)
  for(const [i,a] of targets.entries()){
   const r=rect(a)
   if(r.left<-.1||r.top<-.1||r.right>innerWidth+.1||r.bottom>innerHeight+.1)errors.push('clipped '+a.id)
@@ -76,11 +81,11 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick}){
   const tap=id=>page.tap('#'+id)
   const tick=n=>page.evaluate(n=>{for(let i=0;i<n;i++)frame(last+1000/60)},n)
   const slots=new Map()
-  async function check(scene,show,{inactive=[],primary='touchSpeed',slotLabel='加速',stick=true}={}){
+  async function check(scene,show,{inactive=[],primary='touchSpeed',slotLabel='加速',stick=true,panned=false}={}){
    await page.evaluate(()=>hud())
    for(const [width,height] of sizes){
     await page.setViewportSize({width,height})
-    const result=await page.evaluate(inspect,{actions,show:['drop',primary,...show],inactive,primary,slotLabel,stick,reference:slots.get(width)})
+    const result=await page.evaluate(inspect,{actions,show:['drop',primary,...show],inactive,primary,slotLabel,stick,panned,reference:slots.get(width)})
     if(!slots.has(width))slots.set(width,result)
     const {errors}=result
     if(errors.length)failures.push(scene+' '+width+'x'+height+' '+errors.join(', '))
@@ -91,8 +96,25 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick}){
   const shore=['touchBank','touchBrake',...near]
   const empty={inactive:['drop']}
   await check('open sea',['touchBank','touchSail','touchBrake'])
-  // Keep the pressed target in place as the last stone leaves the beak.
   const cdp=await page.context().newCDPSession(page)
+  async function checkPanned(scene,show,options={}){
+   // Check a real camera gesture with the other controls present, including
+   // the additional building and inventory targets on land.
+   const send=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,
+    touchPoints:x?[{x,y:131,id:2}]:[]})
+   await send('touchStart',546)
+   await send('touchMove',620)
+   await page.waitForFunction(()=>Math.abs(az)>.08,null,{polling:10})
+   await tick(4)
+   await send('touchEnd')
+   await tick(2)
+   await check(scene+' panned',show,{...options,panned:true})
+   await tap('recenterView')
+   await tick(50)
+   assert(await page.evaluate(()=>Math.abs(az)<.001&&!$('recenterView').offsetHeight),'manual camera return failed')
+  }
+  await checkPanned('open sea',['touchBank','touchSail','touchBrake'])
+  // Keep the pressed target in place as the last stone leaves the beak.
   const box=await page.locator('#drop').boundingBox()
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{
    x:box.x+box.width/2,y:box.y+box.height/2,id:1
@@ -116,6 +138,7 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick}){
   await tick(120)
   assert(await page.evaluate(()=>shorelineSupply()&&pebble.visible))
   await check('shore',[...shore,'chargeBtn'])
+  await checkPanned('shore',[...shore,'chargeBtn'])
   await page.evaluate(()=>cargo.cooldown=t+.1)
   await check('throw cooldown',[...shore,'chargeBtn'],empty)
   await tick(7)
@@ -154,6 +177,7 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick}){
   assert(await page.evaluate(()=>settled()&&$('drop').textContent==='跳跃'))
   const ground={primary:'landButton',slotLabel:'起飞'}
   await check('rest',['orbitButton'],ground)
+  await checkPanned('rest',['orbitButton'],ground)
   await tap('drop')
   await tick(12)
   assert(await page.evaluate(()=>!!stride.jump&&$('drop').textContent==='跳跃'))
@@ -168,6 +192,6 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick}){
   assert(Math.abs(await page.evaluate(()=>speed)-cruise)<.05,'takeoff must restore pre-braking cruise')
   await check('airborne again',shore)
   assert.deepEqual(failures,[])
-  console.log('PASS touch layout, hit targets and contextual actions in '+sizes.length+' viewports')
+  console.log('PASS touch layout, building, recenter, hit targets and contextual actions in '+sizes.length+' viewports')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

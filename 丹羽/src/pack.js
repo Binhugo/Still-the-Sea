@@ -45,8 +45,8 @@ function paperMark(key){
  return '<svg viewBox="0 0 128 116" class="paperMark" aria-hidden="true">'+faces+'</svg>'
 }
 const pack=$('pack'),packBody=$('packBody'),picks=$('picks'),tabBar=$('tabs')
-const packState={tab:'tools',key:'basket',returnToGame:false}
-const packTabs={tools:'器具',friends:'同伴',colors:'羽衣',trims:'佩饰',build:'营造',records:'奇遇'}
+const packState={tab:'tools',inventoryTab:'tools',key:'basket',returnToGame:false}
+const packTabs={tools:'器具',friends:'同伴',colors:'羽衣',trims:'佩饰',records:'奇遇'}
 const lineRank=['未换取','一阶','二阶','三阶']
 function smallButton(label,action,parent,style=''){
  const b=document.createElement('button')
@@ -102,10 +102,16 @@ function fillPack(){
  if(pack.hidden)return
  const {tab,key}=packState
  pack.dataset.page=tab
+ const building=tab==='build'
+ if(!building)packState.inventoryTab=tab
+ $('packHeading').textContent=building?'营造':'行囊'
+ $('packClose').setAttribute('aria-label',building?'退出营造':'合上行囊')
+ $('plotTools').replaceChildren()
  $('purse').textContent=journal.shells+' 海贝'
  $('packReturn').textContent=packState.returnToGame?settled()?'继续休憩':'继续飞行':'返回'
  tabBar.replaceChildren()
- for(const [id,label] of Object.entries(packTabs)){
+ tabBar.hidden=building
+ if(!building)for(const [id,label] of Object.entries(packTabs)){
   const b=smallButton(label,()=>selectTab(id),tabBar)
   b.setAttribute('aria-pressed',id===tab)
   b.dataset.tab=id
@@ -163,12 +169,17 @@ function selectTab(tab){
  else if(tab==='friends')packState.key=journal.friend||'gull'
  drawPack()
 }
-function openPack(tab=settled()?'build':packState.tab==='build'?'tools':packState.tab){
+function openBuild(){
+ if(!settled())return showLine('先在岛上栖息，再开始营造',2)
+ openPack('build')
+}
+function openPack(tab=packState.inventoryTab){
  if(pending)return
- packState.returnToGame=flying&&!paused
- if(packState.returnToGame)pause()
+ if(pack.hidden)packState.returnToGame=flying&&!paused
+ if(flying&&!paused)pause()
  $('options').hidden=true;$('chart').hidden=true
  $('veil').hidden=false;pack.hidden=false
+ pack.scrollTop=0
  selectTab(tab)
  $('packClose').focus({preventScroll:true})
 }
@@ -184,5 +195,6 @@ function exitPack(){
  if(resume)play()
 }
 $('packBtn').onclick=()=>openPack()
-$('packClose').onclick=closePanel
+$('buildBtn').onclick=openBuild
+$('packClose').onclick=exitPack
 $('packReturn').onclick=exitPack

@@ -1,0 +1,108 @@
+/* The desktop chart keeps the archive below it. On a phone the chart
+   gets the full display and storage actions open on a separate sheet. */
+#mapMore,#mapExtrasHeading,#chart.showLog #mapExtras{display:none}
+#track{touch-action:none;overflow:hidden}
+#mapTools [aria-pressed=true]{color:#ffedb4;background:#416272b3}
+@media(pointer:coarse){
+ #chart{
+  --inset-l:max(10px,env(safe-area-inset-left));
+  --inset-r:max(10px,env(safe-area-inset-right));
+  --inset-t:max(4px,env(safe-area-inset-top));
+  --inset-b:max(6px,env(safe-area-inset-bottom));
+  position:relative;width:100%;height:100vh;height:100dvh;max-height:none;
+  padding:var(--inset-t) var(--inset-r) var(--inset-b) var(--inset-l);
+  border:0;background:linear-gradient(117deg,#143445fa,#0a2332fc);
+ }
+ #chart:not(.showLog){display:flex;flex-flow:column;overflow:hidden}
+ #chart .panelTop{
+  flex:none;height:43px;margin:0 0 4px;justify-content:flex-start;
+  gap:clamp(6px,1.45vw,16px);padding-right:104px;
+ }
+ #chart .panelTop h2{font-size:23px;white-space:nowrap}
+ #chart #foldMap{order:-1;width:38px;height:40px;flex:none;font-size:26px}
+ #chart .panelTop :is(#logSwitch,#mapMore){
+  min-width:52px;height:34px;font-size:15px;white-space:nowrap;
+  border:1px solid #b1d1df59;padding:4px 10px;color:var(--paper)
+ }
+ #chart:not(.showLog) #mapMore{display:inline-flex}
+ #chart #mapMore[aria-expanded=true]{color:var(--gold);background:#ffe7b71c}
+ #chart #summary{font-size:13px;white-space:nowrap}
+ #chart #oceanMap{
+  flex:1;min-height:0;overflow:hidden;border-color:#a0ccdc61;
+  background:radial-gradient(ellipse at 46% 40%,#235067,#102f44 76%,#0d293e)
+ }
+ #chart:not(.showLog) #oceanMap #track{width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+ #chart,#chart button,nav button{-webkit-tap-highlight-color:transparent}
+ #chart #track text{font-size:13px;paint-order:stroke;stroke:#0d2b3b;stroke-width:3px;stroke-linejoin:round}
+ #chart #track text.selected{font-size:15px;fill:#ffe4a3}
+ #chart .legend{left:7px;bottom:7px;color:#c9dfe6;font-size:13px;padding:5px 7px;border-radius:4px;background:#0a2334da}
+ #chart #mapTools{
+  display:flex;gap:0;right:8px;bottom:7px;border:1px solid #98c0ce82;
+  background:#081f30d9;border-radius:5px;overflow:hidden
+ }
+ #chart #mapTools button{
+  min-width:42px;height:39px;letter-spacing:.04em;font-size:14px;
+  padding:0 10px;border-radius:0;white-space:nowrap
+ }
+ #chart #mapTools button+button{border-left:1px solid var(--hair)}
+ #chart #mapTools :is(#nearMap,#farMap){font-size:22px;color:#edf8f9}
+ #chart #destination{flex:none;flex-direction:row;align-items:center;gap:7px;min-height:56px;padding-top:5px}
+ #chart #siteLine{gap:3px 8px;flex-wrap:nowrap}
+ #chart #siteTitle{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #chart #editSite{flex:none;padding:6px 3px;font-size:13px}
+ #chart #siteText{margin-top:0;font-size:13px;letter-spacing:.03em}
+ #chart #nameEdit{gap:4px}
+ #chart #nameEdit button{padding:4px 6px;font-size:13px}
+ #chart #waypoints{gap:5px;flex:none}
+ #chart #destination #waypoints button{font-size:15px;height:40px;min-width:40px;padding:3px 10px}
+ #chart #destination #waypoints :is(#previous,#next){font:23px Georgia,serif}
+ #chart #journey{margin:3px 0 0;flex:none;gap:8px;font-size:13px}
+ #chart #journey:has(#startMail[hidden]){display:none}
+ #chart #startMail{padding:5px 12px;font-size:14px}
+ #chart #mapExtras{
+  display:none;position:absolute;z-index:3;left:var(--inset-l);top:calc(var(--inset-t) + 47px);
+  width:min(480px,100% - var(--inset-l) - var(--inset-r));
+  max-height:calc(100% - var(--inset-t) - 52px - var(--inset-b));
+  padding:13px 18px 16px;overflow:auto;touch-action:pan-y;background:#102c3efa;
+  border:1px solid #b2d8e478;box-shadow:0 12px 40px #000a1694;
+ }
+ #chart:not(.showLog).showExtras #mapExtras{display:block}
+ #chart #mapExtras *{touch-action:pan-y}
+ #chart #mapExtrasHeading{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:14px;color:#ffedc4}
+ #chart #mapLess{font-size:14px;white-space:nowrap}
+ #chart #mapExtras #archive,#chart #mapExtras #seaServices{
+  margin-top:7px;padding-top:8px;display:flex;flex-flow:row wrap;align-items:center;gap:6px 10px
+ }
+ #chart #mapExtras :is(#archiveState,#seaServices span){flex-basis:100%;font-size:14px}
+ #chart #mapExtras :is(#archiveTools,#checkSea){flex-wrap:wrap;justify-content:flex-start;gap:6px}
+ #chart #mapExtras :is(#archive,#seaServices) button{
+  min-height:37px;font-size:14px;padding:6px 10px;color:var(--paper);
+  border:1px solid #cfdfeb5e;background:#18394b
+ }
+ #chart.showLog .panelTop{margin-bottom:10px}
+}
+@media(pointer:coarse) and (max-width:780px){
+ #chart #summary{display:none}
+}
+@media(pointer:coarse) and (max-width:545px){
+ #chart #destination{flex-direction:column;gap:5px;align-items:stretch}
+ #chart #waypoints{justify-content:flex-end}
+ #chart .legend{display:none}
+ #chart #mapTools{right:6px;bottom:6px}
+ #chart #mapTools button{height:37px}
+ #chart #siteLine{justify-content:space-between}
+ #chart #mapExtras{padding:10px}
+ #chart #mapExtrasHeading{font-size:12px;letter-spacing:0}
+ #chart .panelTop{gap:5px;padding-right:0}
+ #chart .panelTop h2{font-size:19px}
+ #chart .panelTop :is(#logSwitch,#mapMore){font-size:14px;min-width:44px;padding:3px 6px}
+ #chart #foldMap{width:32px}
+}
+@media(pointer:coarse) and (max-height:355px){
+ #chart .panelTop{height:38px;margin-bottom:2px}
+ #chart #destination{min-height:50px;padding-top:3px}
+ #chart #siteTitle{font-size:15px}
+ #chart #siteText{font-size:12px}
+ #chart #editSite{padding-block:2px}
+ #chart #mapTools button{height:35px}
+}

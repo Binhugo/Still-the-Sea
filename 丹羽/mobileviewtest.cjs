@@ -40,6 +40,7 @@ async function fingers(page){
   const tap=id=>page.tap('#'+id)
   const mode=page.locator('#stickMode')
   const pad=page.locator('#flightStick')
+  const recenter=page.locator('#recenterView')
   const start=async()=>{
    await tap('start')
    assert(await page.evaluate(()=>isTouch()&&flying&&!paused&&!pending))
@@ -66,29 +67,72 @@ async function fingers(page){
    assert.equal(after.yaw,before.yaw,'unexpected heading change')
    assert.equal(after.tilt,before.tilt,'unexpected pitch change')
   }
+  const retained=(before,after)=>{
+   assert(Math.hypot(before.offset-after.offset,before.pitch-after.pitch)<.002,
+    'lifted finger must leave the camera on the chosen bearing and pitch')
+  }
+  async function manualReturn(before){
+   assert(await recenter.isVisible(),'missing recenter button after pan')
+   const angle=Math.hypot(before.offset,before.pitch)
+   await tap('recenterView')
+   const first=await tick(1),mid=await tick(8),end=await tick(54)
+   assert(Math.hypot(first.offset,first.pitch)>.8*angle,'camera snapped on recenter')
+   const partial=Math.hypot(mid.offset,mid.pitch)
+   assert(partial>.01&&partial<angle-.01,'camera transition did not progress smoothly')
+   home(end)
+   unchanged(before,end)
+   assert(await recenter.isHidden(),'recenter button should disappear on axis')
+  }
   async function freeLook(){
    const initial=await tick()
    home(initial)
+   assert(await recenter.isHidden())
    // Moving across the midline must not transfer ownership to the left stick.
    await touch.down(2,578,138)
    await touch.move(2,356,183)
    const held=await tick(18)
    unchanged(initial,held)
-   const angle=Math.hypot(held.offset,held.pitch)
    assert(Math.abs(held.offset)>.25&&Math.abs(held.pitch)>.04,'right drag must pan both axes')
    await touch.up(2)
-   const first=await tick(1),mid=await tick(8),end=await tick(54)
-   assert(Math.hypot(first.offset,first.pitch)>.8*angle,'camera snapped on release')
-   const partial=Math.hypot(mid.offset,mid.pitch)
-   assert(partial>.01&&partial<angle-.01,'camera transition did not progress smoothly')
-   home(end)
-   unchanged(initial,end)
+   retained(held,await tick(1))
+   const still=await tick(96)
+   retained(held,still)
+   unchanged(initial,still)
+   assert(await page.evaluate(()=>!lens.held&&!look),'released view should not capture the next gesture')
+   // A new swipe continues from the retained offset instead of jumping to centre.
+   await touch.down(2,577,131)
+   retained(still,await tick(4))
+   await touch.move(2,507,131)
+   const further=await tick(18)
+   assert(further.offset>still.offset+.1,'second swipe should add to the previous view')
+   await touch.up(2)
+   retained(further,await tick(30))
+   await manualReturn(further)
+  }
+  async function interruptReturn(){
+   await touch.down(2,540,127)
+   await touch.move(2,672,179)
+   const start=await tick(20)
+   await touch.up(2)
+   await tick(2)
+   await tap('recenterView')
+   const part=await tick(8)
+   assert(Math.abs(part.offset)>.05&&Math.abs(part.offset)<Math.abs(start.offset)-.01)
+   await touch.down(2,570,148)
+   retained(part,await tick(6))
+   await touch.move(2,654,148)
+   const grab=await tick(15)
+   assert(grab.offset<part.offset-.1,'drag during return should take over immediately')
+   await touch.up(2)
+   retained(grab,await tick(60))
+   await manualReturn(grab)
   }
 
   await page.goto(url)
   await start()
   assert(await pad.isVisible(),'fixed stick should be visible before any input')
   await freeLook()
+  await interruptReturn()
   await tap('settings')
   assert(await mode.isVisible())
   assert.equal(await mode.inputValue(),'fixed')
@@ -127,19 +171,20 @@ async function fingers(page){
    assert(both.yaw>before.yaw+.25&&Math.abs(both.offset)>.2,'look and steering must work simultaneously')
    await touch.up(releaseLeft?1:2)
    const one=await tick(48)
+   retained(both,one)
    if(releaseLeft){
     unchanged(both,one)
     assert(await pad.isHidden())
     assert(Math.abs(one.offset)>.2,'releasing stick also released the view')
    }else{
-    home(one)
     assert(await pad.isVisible())
     assert(one.yaw>both.yaw+.6,'releasing view also released the stick')
    }
    await touch.up(releaseLeft?2:1)
    const end=await tick(54)
-   home(end);unchanged(one,end)
+   retained(both,end);unchanged(one,end)
    assert(await pad.isHidden())
+   await manualReturn(end)
   }
 
   for(const interrupt of ['cancel','pause']){
@@ -159,7 +204,9 @@ async function fingers(page){
    const end=await tick(60)
    assert(!end.paused)
    assert(await pad.isHidden())
-   home(end);unchanged(before,end)
+   assert(await page.evaluate(()=>!lens.held&&!look),'interrupt left the view captured')
+   retained(before,end);unchanged(before,end)
+   await manualReturn(end)
   }
   await tap('settings')
   await tap('defaultPrefs')
@@ -169,6 +216,6 @@ async function fingers(page){
   await tick(3)
   assert(await pad.isVisible(),'restoring defaults must restore the fixed stick')
   assert.deepEqual(errors,[])
-  console.log('PASS fixed/dynamic setting, reload, origin, cross-screen capture, smooth free look, simultaneous steering, cancel and pause')
+  console.log('PASS stick modes, reload, cross-screen capture, held view, manual recenter, interrupted return, simultaneous steering, cancel and pause')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -86,7 +86,13 @@ onkeydown=e=>{
  }
  if(e.target===$('music')&&(!flying||paused)&&(e.code==='Enter'||e.code==='Space'))return
  if(!$('veil').hidden){
-  if(e.code==='KeyE'&&!$('pack').hidden&&!e.repeat){e.preventDefault();exitPack();return}
+  if((e.code==='KeyE'||e.code==='KeyI')&&!$('pack').hidden&&!e.repeat){
+   e.preventDefault()
+   if(e.code==='KeyE'&&packState.tab==='build')openPack()
+   else if(e.code==='KeyI'&&packState.tab!=='build'&&settled())openBuild()
+   else if(e.code==='KeyE'||packState.tab==='build')exitPack()
+   return
+  }
   if(e.code==='Escape'||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
   return
  }
@@ -110,6 +116,7 @@ onkeydown=e=>{
  if(e.code==='KeyZ')startRoll()
  if(e.code==='KeyX')useTide()
  if(e.code==='KeyE')openPack()
+ if(e.code==='KeyI'&&settled())openBuild()
  if(e.code==='KeyF')landOrFly()
  if(e.code==='KeyQ')circleIsland()
  if(e.code==='KeyG')toggleGuide()

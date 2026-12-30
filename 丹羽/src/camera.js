@@ -1,5 +1,5 @@
 // az and el are camera offsets. The flight vector never depends on either.
-const lens={held:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0,
+const lens={held:false,kept:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0,
  turnLag:0,flightPitch:0,panLag:0,lookLag:0,turnNext:0,panNext:0,lookNext:0}
 const wrapAngle=a=>Math.atan2(sin(a),cos(a))
 function shownYaw(){return yaw+az-lens.turnLag-lens.panLag}
@@ -70,12 +70,21 @@ function panLook(dx,dy){
   lens.lookNext+=el-before
  }
 }
+function keepView(){
+ lens.held=false
+ lens.home=null
+ lens.kept=Math.hypot(az,el)>.001
+ document.body.classList.remove('observing')
+}
 function endLook(){
  if(!lens.held)return
- lens.held=false
+ lens.held=lens.kept=false
  homeLook()
 }
 function homeLook(){
+ // Retained touch angles survive pause, landing and takeoff. Only an
+ // explicit recenter or a desktop look release starts the return.
+ if(lens.kept)return
  // Normalize before interpolating to avoid a long rewind after a full orbit.
  az=wrapAngle(az-lens.panLag)
  el-=lens.lookLag
@@ -93,11 +102,24 @@ function resetLook(resetZoom=true){
  if(resetZoom)clearViewLag()
  else lens.panLag=lens.panNext=lens.lookLag=lens.lookNext=0
  az=el=0
- lens.held=false
+ lens.held=lens.kept=false
  lens.home=null
  if(resetZoom)zoom=1
  document.body.classList.remove('observing')
 }
+function recenterTouchView(){
+ if(!flying||paused||pending)return
+ if(look?.free)releaseCanvas()
+ lens.kept=false
+ homeLook()
+ $('recenterView').hidden=true
+}
+$('recenterView').onpointerdown=e=>{
+ if(e.button!==0)return
+ e.preventDefault()
+ recenterTouchView()
+}
+$('recenterView').onclick=e=>{if(!e.detail)recenterTouchView()}
 function advanceLens(dt){
  const move=lens.home
  if(move&&!paused&&!pending){

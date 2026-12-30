@@ -187,7 +187,7 @@ function releaseCanvas(){
  const {free,id}=look
  clearStep();look=null
  if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
- if(free)endLook()
+ if(free)keepView()
 }
 // A right-screen drag never takes steering away from the other hand.
 const mouseLooking=()=>lens.held&&!look?.free
@@ -260,7 +260,7 @@ bindHold('flightStick',e=>{
 },()=>{
  stick.x=stick.y=0
  knob.style.transform=''
- if(coast.mode==='circle'&&!lens.held)homeLook()
+ if(coast.mode==='circle'&&!lens.held)keepView()
 },moveStick)
 // Sliding a single thumb from boost to throw is equivalent to a separate
 // finger on each. Only the last release ends a continuous throw.

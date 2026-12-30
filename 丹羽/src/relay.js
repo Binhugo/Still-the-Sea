@@ -193,20 +193,34 @@ function mapRoutes(track,X,Z){
   track.push('<path d="M-4 0L0 -6L4 0L0 6Z" fill="#f4cf88" transform="translate('+X(s.p.x)+' '+Z(s.p.z)+')"/>')
  }
 }
-function islandLabels(w,h){
- const used=[]
- for(const {u,v,island,radius} of [...chartView.visible].sort((a,b)=>Number(b.island===chartView.chosen)-Number(a.island===chartView.chosen))){
-  if(!island.name||used.length>20)continue
-  const l=Array.from(island.name).length*7.6+6
-  const x=min(w-l,max(l,u)),y=v<radius+33?v+radius+23:v-radius-9
-  if(y>h-20||y<10||used.some(b=>Math.abs(y-b.y)<21&&Math.abs(x-b.x)<l+b.l))continue
+function islandLabels(w,h,px,pz){
+ const touch=isTouch(),{visible,chosen,scale}=chartView
+ const used=[{x:px,y:pz,l:14,r:15},{x:23,y:22,l:22,r:25},{x:w-60,y:24,l:60,r:25},
+  {x:w-101,y:h-25,l:101,r:26},{x:98,y:h-18,l:98,r:18}]
+ for(const {u,v,radius} of visible)used.push({x:u,y:v,l:radius+2,r:radius+2})
+ // Give the selected island first choice of open space, then named places.
+ const rank=({island})=>island===chosen?2:island.name?1:0
+ let left=touch?min(11,Math.ceil(w*h/24000)):20
+ for(const {u,v,island,radius} of [...visible].sort((a,b)=>rank(b)-rank(a))){
+  if(!left)break
+  const selected=island===chosen
+  if(!island.name&&(!touch||(!selected&&(scale<.45||island.n<3))))continue
+  const name=siteName(island),l=Array.from(name).length*7.6+5
+  const offset=radius+17
+  const slot=[[u,v-offset],[u,v+offset],[u+l*.7,v-offset],[u-l*.7,v-offset],
+   [u+radius+l+7,v],[u-radius-l-7,v],[u+l*.7,v+offset],[u-l*.7,v+offset]].find(([x,y])=>
+    x>l&&x<w-l&&y>11&&y<h-11&&!used.some(b=>Math.abs(y-b.y)<11+b.r&&Math.abs(x-b.x)<l+b.l))
+  if(!slot)continue
+  const [x,y]=slot
   const tag=document.createElementNS('http://www.w3.org/2000/svg','text')
-  tag.setAttribute('x',x);tag.setAttribute('y',y)
+  tag.setAttribute('x',x);tag.setAttribute('y',y+5)
+  if(selected)tag.setAttribute('class','selected')
   tag.setAttribute('text-anchor','middle')
   tag.setAttribute('pointer-events','none')
-  tag.textContent=island.name
+  tag.textContent=name
   chartEl.appendChild(tag)
-  used.push({x,y,l})
+  used.push({x,y,l,r:10})
+  left--
  }
 }
 function chartJourney(){

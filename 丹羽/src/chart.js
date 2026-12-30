@@ -1,5 +1,12 @@
 const logPath=[],chartEl=$('track')
-const chartView={x:0,z:0,scale:1,chosen:null,drag:null,visible:[]}
+const chartView={x:0,z:0,scale:1,chosen:null,mode:'local',visible:[]}
+const mapTouches=new Map()
+function setMapMore(open){
+ $('chart').classList.toggle('showExtras',open)
+ $('mapMore').setAttribute('aria-expanded',String(open))
+}
+$('mapMore').onclick=()=>setMapMore(!$('chart').classList.contains('showExtras'))
+$('mapLess').onclick=()=>setMapMore(false)
 function traceFlight(){
  if(logPath.length&&metersTo(logPath[logPath.length-1],pos)<4)return
  if(logPath.length>=1000)logPath.shift()
@@ -10,6 +17,13 @@ function distanceText(d){
 }
 function fitChart(all){
  chartJourney()
+ chartView.mode=all?'all':'island'
+ if(isTouch()&&!all&&chartView.chosen){
+  const reef=chartView.chosen
+  chartView.x=reef.x;chartView.z=reef.z
+  chartView.scale=min(8,min(chartEl.clientWidth,chartEl.clientHeight)/max(144,reachOf(reef)*2.9))
+  return drawChart()
+ }
  const points=all?[...isles,...logPath,...shelf.edits.map(p=>({x:p.x+shelf.root.position.x,z:p.z+shelf.root.position.z}))]:[chartView.chosen]
  let x0=pos.x,x1=pos.x,z0=pos.z,z1=pos.z
  for(const v of points){
@@ -23,15 +37,35 @@ function fitChart(all){
   z0=min(z0,selected.z-reachOf(selected));z1=max(z1,selected.z+reachOf(selected))
  }
  chartView.x=(x0+x1)/2;chartView.z=(z0+z1)/2
- chartView.scale=max(.000001,min((chartEl.clientWidth-94)/max(100,x1-x0),(chartEl.clientHeight-94)/max(83,z1-z0)))
+ const margin=isTouch()?76:94
+ chartView.scale=max(.000001,min((chartEl.clientWidth-margin)/max(100,x1-x0),(chartEl.clientHeight-margin)/max(83,z1-z0)))
+ drawChart()
+}
+function nearbyChart(){
+ // A distant waypoint or a long flight history must not shrink the home waters.
+ const nearest=isles.reduce((best,p)=>!best||metersTo(p,pos)<metersTo(best,pos)?p:best,null)
+ const target=mail?.to||goal
+ const reef=target&&metersTo(target,pos)<165?target:nearest
+ chartView.chosen=reef
+ chartView.mode='local'
+ chartJourney()
+ const span=min(chartEl.clientWidth,chartEl.clientHeight)
+ const gap=reef?metersTo(reef,pos):0
+ const extent=reef?reachOf(reef):0
+ // Even out on open water keep the closest land in frame.
+ const center=reef||pos
+ chartView.x=(pos.x+center.x)/2;chartView.z=(pos.z+center.z)/2
+ chartView.scale=min(8,span/max(225,(gap+extent*2)*1.27))
  drawChart()
 }
 function drawChart(){
- if($('chart').hidden)return
+ if($('chart').hidden||$('chart').classList.contains('showLog'))return
  chartJourney()
+ $('localMap').setAttribute('aria-pressed',String(chartView.mode==='local'))
+ $('whole').setAttribute('aria-pressed',String(chartView.mode==='all'))
  const w=chartEl.clientWidth,h=chartEl.clientHeight
  if(!w||!h)return
- const {scale,chosen}=chartView
+ const {scale,chosen}=chartView,touch=isTouch()
  const X=x=>w*.5+(x-chartView.x)*scale,Z=z=>h*.5-8+(z-chartView.z)*scale
  const x=X(pos.x),z=Z(pos.z)
  const spacing=Math.pow(10,Math.floor(Math.log10(92/scale)))
@@ -52,10 +86,20 @@ function drawChart(){
  chartView.visible=[]
  for(let i=0;i<isles.length;i++){
   const island=isles[i],u=X(island.x),v=Z(island.z)
-  if(u<-22||u>w+22||v<-22||v>h+22)continue
   const selected=chosen===island,shade=selected?'#ffeab0':island.n>=5?'#8bbfad':'#a1b9c4'
-  const radius=min(18,max(4+Math.sqrt(island.n),reefSize(island.n)*scale))
-  chartView.visible.push({u,v,island,radius})
+  const size=reefSize(island.n)*scale
+  const contour=touch&&size>=8
+  const radius=contour?reefRadius(island)*scale:touch?(selected?10:6):min(18,max(4+Math.sqrt(island.n),size))
+  const edge=max(22,radius+3)
+  if(u<-edge||u>w+edge||v<-edge||v>h+edge)continue
+  chartView.visible.push({u,v,island,radius,contour})
+  if(contour){
+   // Match the actual island outline, including additions along individual edges.
+   if(!island.radii)shapeCoast(island)
+   const outline=island.radii.map((r,j)=>(r*scale*sin(j*shoreStep)).toFixed(1)+','+(r*scale*cos(j*shoreStep)).toFixed(1)).join(' ')
+   track.push(`<g transform="translate(${u} ${v})" style="cursor:pointer"><polygon points="${outline}" fill="${selected?'#86734b':'#365e60'}" stroke="${shade}" stroke-width="${selected?2.1:1.3}"/><polygon points="${outline}" transform="scale(.74)" fill="${shade}" fill-opacity=".17" stroke="${shade}" stroke-opacity=".68"/><polygon points="${outline}" transform="scale(.48)" fill="${shade}" fill-opacity=".21"/></g>`)
+   continue
+  }
   track.push(`<g transform="translate(${u} ${v})" style="cursor:pointer">
    <circle r="${radius+2}" fill="#1c3549" stroke="${shade}" stroke-width="${selected?2:1}"/>
    <path transform="scale(${radius*.1})" d="M-8 3L-2 -5L1 -1L5 -6L9 4L2 6Z" fill="${shade}"/>
@@ -66,10 +110,9 @@ function drawChart(){
  <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${distanceText(meters)}</text>`)
  chartEl.setAttribute('viewBox','0 0 '+w+' '+h)
  chartEl.innerHTML=track.join('')
- islandLabels(w,h)
+ islandLabels(w,h,x,z)
  $('summary').textContent=distanceText(keptDistance+tripDistance)+'　·　'+count+' 石　·　'+isles.length+' 处'
- $('waypoints').hidden=!isles.length
- $('previous').hidden=$('next').hidden=isles.length<2
+ $('mapStats').textContent=$('summary').textContent
  if(chosen){
   const n=chosen.n
   const progress=n<3?'再投 '+(3-n)+' 石成滩':n<5?'再投 '+(5-n)+' 石生芽':n<8?'再投 '+(8-n)+' 石成松':'岛宽约 '+Math.round(reefSize(n)*2)+' 米'
@@ -83,6 +126,8 @@ function drawChart(){
 }
 function openMap(){
  showLeaves(false)
+ setMapMore(false)
+ mapTouches.clear()
  $('pack').hidden=true
  if(pending||!flying)return
  if(!paused)pause()
@@ -92,10 +137,13 @@ function openMap(){
  $('logSwitch').textContent='航记'
  $('logSwitch').setAttribute('aria-pressed',false)
  $('chartHeading').textContent='东海图'
+ $('waypoints').hidden=!isles.length
+ $('previous').hidden=$('next').hidden=isles.length<2
  chartView.chosen=mail?.to||goal||nearestReef
  endEdit()
  $('foldMap').focus()
- fitChart(true)
+ if(isTouch())nearbyChart()
+ else fitChart(true)
 }
 function chooseReef(direction){
  const n=isles.length
@@ -104,6 +152,7 @@ function chooseReef(direction){
  fitChart(false)
 }
 function magnifyChart(multiplier,x=0,y=0){
+ chartView.mode='manual'
  const start=chartView.scale
  chartView.scale=max(.000001,min(8,start*multiplier))
  chartView.x+=x*(1/start-1/chartView.scale)
@@ -115,36 +164,60 @@ chartEl.onwheel=e=>{
  const box=chartEl.getBoundingClientRect()
  magnifyChart(Math.exp(-clamp(e.deltaY/100)*.24),e.clientX-box.left-box.width/2,e.clientY-box.top-box.height/2+8)
 }
+// Finger positions belong to the SVG, whose individual paths are redrawn on zoom.
 chartEl.onpointerdown=e=>{
- if(e.button!==0)return
- chartView.drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:chartView.x,cz:chartView.z}
+ if(e.button!==0||mapTouches.size>=2)return
+ if($('chart').classList.contains('showExtras')){setMapMore(false);return}
+ const x=e.clientX,y=e.clientY
+ mapTouches.set(e.pointerId,{x,y,x0:x,y0:y,tap:true})
+ if(mapTouches.size===2)for(const finger of mapTouches.values())finger.tap=false
  chartEl.setPointerCapture(e.pointerId)
 }
 chartEl.onpointermove=e=>{
- const d=chartView.drag
- if(d?.id!==e.pointerId)return
- chartView.x=d.cx-(e.clientX-d.x)/chartView.scale
- chartView.z=d.cz-(e.clientY-d.y)/chartView.scale
+ const finger=mapTouches.get(e.pointerId)
+ if(!finger)return
+ const x=e.clientX,y=e.clientY
+ const other=[...mapTouches.values()].find(p=>p!==finger)
+ if(other){
+  // The other contact is stationary for this event. Anchor the world at
+  // the previous midpoint and translate it to the new midpoint.
+  const b=chartEl.getBoundingClientRect()
+  const old=chartView.scale
+  const ratio=max(5,Math.hypot(x-other.x,y-other.y))/max(5,Math.hypot(finger.x-other.x,finger.y-other.y))
+  const next=chartView.scale=max(.000001,min(8,old*ratio))
+  const ox=b.left+b.width/2,oy=b.top+b.height/2-8
+  chartView.x+=((finger.x+other.x)/2-ox)/old-((x+other.x)/2-ox)/next
+  chartView.z+=((finger.y+other.y)/2-oy)/old-((y+other.y)/2-oy)/next
+ }else{
+  if(finger.tap&&Math.hypot(x-finger.x0,y-finger.y0)<6)return
+  finger.tap=false
+  chartView.x-=(x-finger.x)/chartView.scale
+  chartView.z-=(y-finger.y)/chartView.scale
+ }
+ finger.x=x;finger.y=y
+ chartView.mode='manual'
  drawChart()
 }
 chartEl.onpointerup=e=>{
- const d=chartView.drag
- if(d?.id!==e.pointerId)return
- chartView.drag=null
- if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>7)return
+ const d=mapTouches.get(e.pointerId)
+ mapTouches.delete(e.pointerId)
+ if(!d?.tap||Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>7)return
  const b=chartEl.getBoundingClientRect()
  let closest=Infinity
  for(const v of chartView.visible){
-  const r=Math.hypot(e.clientX-b.left-v.u,e.clientY-b.top-v.v)
-  if(r<=max(18,v.radius)&&r<closest){closest=r;chartView.chosen=v.island}
+  const dx=e.clientX-b.left-v.u,dz=e.clientY-b.top-v.v,r=Math.hypot(dx,dz)
+  if(r>=closest||r>max(18,v.radius+3))continue
+  const limit=v.contour?coastRadius(v.island,Math.atan2(dx,dz))*chartView.scale+3:v.radius
+  if(r<=max(18,limit)){closest=r;chartView.chosen=v.island}
  }
  drawChart()
 }
-chartEl.onpointercancel=()=>chartView.drag=null
+chartEl.onpointercancel=chartEl.onlostpointercapture=e=>mapTouches.delete(e.pointerId)
 $('mapBtn').onclick=openMap
 $('nearMap').onclick=()=>magnifyChart(1.55)
 $('farMap').onclick=()=>magnifyChart(1/1.55)
 $('whole').onclick=()=>fitChart(true)
+$('localMap').onclick=nearbyChart
 $('previous').onclick=()=>chooseReef(-1)
 $('next').onclick=()=>chooseReef(1)
 $('mark').onclick=()=>{
@@ -158,4 +231,10 @@ $('mark').onclick=()=>{
  msg.textContent=guide?'航标已设　·　靠近后按提示投石':'航标已收起'
 }
 $('foldMap').onclick=closePanel
-window.addEventListener('resize',()=>{if(!$('chart').hidden)fitChart(true)})
+window.addEventListener('resize',()=>{
+ if($('chart').hidden||$('chart').classList.contains('showLog'))return
+ mapTouches.clear()
+ if(chartView.mode==='all')fitChart(true)
+ else if(chartView.mode==='local')nearbyChart()
+ else drawChart()
+})

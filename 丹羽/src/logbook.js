@@ -30,13 +30,14 @@ function collectStamps(){
 }
 function showLog(){
  showLeaves(false)
+ setMapMore(false)
  const chart=$('chart')
  const active=!chart.classList.contains('showLog')
  chart.classList.toggle('showLog',active)
  $('logSwitch').textContent=active?'东海图':'航记'
  $('chartHeading').textContent=active?'航记':'东海图'
  $('logSwitch').setAttribute('aria-pressed',active)
- if(!active){fitChart(true);return}
+ if(!active){drawChart();return}
  endEdit()
  const unlocked=collectStamps()
  const body=$('badges')

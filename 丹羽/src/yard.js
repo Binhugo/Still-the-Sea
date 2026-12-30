@@ -152,7 +152,7 @@ function drawYard(key){
   $('rank').textContent=data.min+' 石可建'
   tell.textContent=(data.price?data.price+' 海贝':'可免费安放')+(data.single?'　·　每岛一座':'')
   smallButton(land?'先添到三石':'先在岛上栖息',()=>{},use,'wear').disabled=true
-  note.textContent=land?'从这里起飞继续投石。三石成滩后就能安放物件。':isTouch()?'靠岸后轻触「栖息」，打开行囊营造。':'飞近一座岛，按 F 栖息，再按 E 布置岛屿。'
+  note.textContent=land?'起飞后再添 '+(3-land.n)+' 石，成滩后就能安放物件。':isTouch()?'靠岸后轻触「栖息」，再点「营造」。':'飞近一座岛，按 F 栖息，再按 I 营造。'
   yard.display=structureModel(key)
   showModel(yard.display,'structure')
   return
@@ -192,8 +192,8 @@ function drawYard(key){
   showModel(yard.display,'structure')
  }else showPlot(land,key)
  if(!yard.detail&&!yard.moving){
-  const scale=smallButton('大小 '+Math.round((yard.anchor?.[2]||1)*100)+'%',sizeAnchor,$('art'),'lotScale')
+  const scale=smallButton('大小 '+Math.round((yard.anchor?.[2]||1)*100)+'%',sizeAnchor,$('plotTools'),'lotScale')
   scale.title='循环切换 75%、100%、120%'
  }
- if(!yard.moving)smallButton(yard.detail?'看全岛':'看单件',()=>{yard.detail=!yard.detail;drawPack()},$('art'),'showPiece')
+ if(!yard.moving)smallButton(yard.detail?'看全岛':'看单件',()=>{yard.detail=!yard.detail;drawPack()},$('plotTools'),'showPiece')
 }

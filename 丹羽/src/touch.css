@@ -66,7 +66,8 @@
  }
  .flying #drop{--x:2.40;--y:1.03}
  .flying #touchBank,.flying #touchRange{--x:3.88;--y:1.43}
- .flying #currentCharge{--x:.92;--y:1.43}
+ .flying #currentCharge{--x:.92;--y:1.18}
+ .flying #recenterView{--x:.82;--y:2.39}
  .flying #touchBrake{--x:2.48;--y:3.18}
  .flying #touchSail,.flying #landButton{--x:.73;--y:5.05}
  .flying #orbitButton{--x:2.32;--y:4.69}
@@ -109,7 +110,7 @@
   border-color:#deeff6a0;
   animation:touchReady .82s ease-out;
  }
- .flying #touch :is(#landButton,#orbitButton,#touchRange).ready,.flying #chargeBtn.ready{
+ .flying #touch :is(#landButton,#orbitButton,#touchRange,#recenterView).ready,.flying #chargeBtn.ready{
   color:#fff0cb;border-color:#ffe1a4c2;background:linear-gradient(140deg,#48595e70,#122b3982)
  }
  .flying #touch #touchBank[aria-pressed=true]{color:#ffedc4;border-color:#ffe1a4d4}
@@ -159,4 +160,17 @@
 }
 @media(pointer:coarse) and (max-width:355px){
  .flying{--stick:86px;--edge-l:8px;--edge-r:10px;--unit:41px}
+}
+@media(pointer:coarse) and (min-width:795px){
+ body.resting:not(.locked) nav button#buildBtn span,body.resting:not(.locked) nav button#packBtn span{display:inline}
+}
+@media(pointer:coarse) and (max-width:600px){
+ body:not(.locked) nav button#view{font-size:0;gap:0}
+ body:not(.locked) nav #view:before{content:"视角";font-size:13px}
+ body:not(.locked) nav #skyDial b{display:none}
+ body:not(.locked) nav #skyPeriod{display:none}
+}
+@media(pointer:coarse) and (max-width:380px){
+ body:not(.locked) nav button svg{width:17px;height:17px}
+ body:not(.locked) nav button{padding-inline:2px}
 }

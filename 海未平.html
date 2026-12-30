@@ -355,6 +355,13 @@ body.title header{top:max(11%,56px)}
 #tabs button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;height:2px;background:var(--gold);left:4px;right:4px}
 #purse{font:16px Georgia,STKaiti,KaiTi,serif;letter-spacing:.04em;color:var(--gold);white-space:nowrap}
 #packClose{font:26px/1 Arial,sans-serif}
+@media(pointer:coarse){
+ /* Keep the close control away from the host's top-right menu. */
+ #packClose{order:-1;min-width:38px;min-height:38px}
+ .packTop{justify-content:flex-start}
+ .packTop #purse{margin-left:auto}
+ html[data-taptap] .packTop{padding-right:clamp(78px,12vw,112px)}
+}
 #packBody{margin:17px 0;display:grid;grid-template-columns:minmax(184px,31%) minmax(0,1fr);border-block:1px solid var(--hair);min-height:320px}
 #picks{padding:16px 17px 16px 0;display:flex;flex-direction:column;gap:6px;max-height:min(57vh,520px);overflow:auto;scrollbar-width:thin;scrollbar-color:#8da3aa52 transparent}
 .pick{display:grid;grid-template-columns:52px 1fr auto;width:100%;gap:14px;justify-content:initial;min-height:77px;padding:8px 15px 8px 9px;text-align:left;border-left:2px solid transparent}
@@ -466,6 +473,53 @@ body.title header{top:max(11%,56px)}
  nav button{padding:6px 3px;min-width:0;letter-spacing:0;white-space:nowrap;font-size:13px}
  nav button svg{width:18px;height:18px}
 }
+@media(pointer:coarse) and (orientation:landscape) and (max-height:550px){
+ #pack{
+  width:min(850px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+  padding:5px 10px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  height:calc(100dvh - env(safe-area-inset-bottom) - 14px);max-height:96vh;
+ }
+ #pack .packTop{flex-wrap:nowrap}
+ #pack #packBody{
+  display:grid;grid-template-columns:clamp(107px,23vw,186px) minmax(0,1fr);
+  min-height:0;margin:4px 0
+ }
+ #pack #picks{max-height:none;flex-direction:column;overflow-x:hidden;padding:5px 5px 5px 0;gap:3px}
+ #pack .pick{
+  position:relative;display:flex;flex-direction:row;gap:6px;justify-content:flex-start;
+  text-align:left;min-height:52px;padding:5px 4px;flex:none;
+ }
+ #pack .pick svg{width:clamp(28px,5vw,42px);height:36px;flex:none}
+ #pack .pick b{font-size:15px}
+ #pack .pick small{font-size:12px;margin:0}
+ #pack .pick i{position:absolute;top:6px;right:4px}
+ #itemInfo{overflow:auto;min-height:0}
+ #art{flex:none}
+ #pack #packReturn{min-height:36px}
+ #pack #packNote{font-size:13px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:650px){
+ #pack .packTop h2{font-size:21px;letter-spacing:.05em;margin-right:0}
+ #pack #tabs{order:0;width:auto;flex:1;gap:0}
+ #tabs button{padding:5px 2px;font-size:14px}
+ #pack #art{height:clamp(64px,21vh,94px)}
+ #pack #about{padding:4px 4px 3px 9px}
+ #pack #itemName{font-size:17px}
+ #pack #rank,#pack #benefit,#pack #itemText{font-size:13px}
+ #pack #itemText{line-height:1.34;margin:2px 0}
+ #pack #applyRow{margin:3px 0 0}
+ #pack #applyRow button{font-size:14px;padding:5px 8px}
+ #pack #packNote{font-size:12px}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-height:660px){
+ #pack{padding:4px 9px;max-height:96dvh}
+ #pack #packBody{margin:4px 0}
+ #pack #picks{padding:4px 0}
+ #pack .pick svg{height:27px}
+ #pack #about{padding:4px}
+ #pack #itemText{margin:3px 0;font-size:14px;line-height:1.4}
+ #pack #applyRow{margin-top:4px}
+}
 
 /* A small horizon cue stays clear of the central flight reticle. */
 #encounter,#eventPointer,#currentCharge{position:fixed;color:#fff1c8;font-size:16px;pointer-events:none;text-shadow:var(--shadow)}
@@ -533,8 +587,11 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 
 #art svg.wires{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;stroke-width:1;stroke:#c2dbdf8f;stroke-dasharray:2 5}
 #art svg.wires .targeted{stroke:#ffe39d;stroke-dasharray:none;stroke-width:1.5}
-#art .showPiece{position:absolute;bottom:6px;right:6px;z-index:2;border:1px solid #d9ebf24f;background:#0b253988;font-size:14px;letter-spacing:.05em;padding:3px 9px}
-#art .showPiece:hover{background:#547280}
+#plotTools{display:flex;justify-content:space-between;align-items:center;background:#142e40}
+#plotTools button{font-size:14px;color:var(--tint);padding:6px 12px;letter-spacing:.05em}
+#plotTools .showPiece{margin-left:auto}
+#plotTools button:hover{background:#547280}
+#pack[data-page=build] #purse{margin-left:auto}
 #pack[data-page=build]{width:min(935px,95vw)}
 #pack[data-page=build] #art{height:clamp(220px,39vh,382px);background:radial-gradient(ellipse at 50% 80%,#88a5ae66,transparent 70%),linear-gradient(135deg,#264857,#213f51)}
 #pack[data-page=build] #picks{max-height:min(67vh,570px)}
@@ -571,10 +628,47 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  #pack[data-page=build] #itemName{font-size:18px}
  #pack[data-page=build] #applyRow{margin-top:4px}
  #pack[data-page=build] #benefit{font-size:13px}
- #art .showPiece{font-size:12px;padding:2px 5px;right:2px;bottom:2px}
  #art .pin{width:20px;height:20px;font-size:13px}
 }
-#art .lotScale{position:absolute;left:8px;bottom:6px;z-index:4;border:1px solid #a0bebf55;border-radius:2em;background:#112b3dd9;font-size:13px;padding:4px 10px;letter-spacing:.035em}
+/* On a phone held sideways the island has its own column, so that choosing
+   a structure never hides either the model or its placement controls. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:550px){
+ #pack[data-page=build]{width:min(970px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px))}
+ #pack[data-page=build] #packBody{grid-template-columns:clamp(107px,20vw,168px) minmax(0,1fr)}
+ #pack[data-page=build] #picks{max-height:none}
+ #pack[data-page=build] #itemInfo{
+  display:grid;min-height:0;grid-template-columns:minmax(0,1fr) clamp(154px,28vw,270px);
+  grid-template-rows:minmax(0,1fr) 34px
+ }
+ #pack[data-page=build] #art{height:auto;min-height:0}
+ #pack[data-page=build] #art .pin{width:clamp(26px,8vh,34px);height:clamp(26px,8vh,34px);font-size:15px}
+ #plotTools{grid-column:1;grid-row:2}
+ #plotTools button{font-size:13px;padding:6px;min-height:34px}
+ #pack[data-page=build] #about{
+  grid-column:2;grid-row:1/3;min-height:0;overflow-y:auto;padding:8px 2px 6px 12px
+ }
+ #pack[data-page=build] #itemHead{flex-wrap:wrap;gap:2px 9px}
+ #pack[data-page=build] #rank{font-size:13px}
+ #pack[data-page=build] #itemName{font-size:20px}
+ #pack[data-page=build] #itemText{font-size:14px;line-height:1.48;margin:6px 0}
+ #pack[data-page=build] #benefit{font-size:14px}
+ #pack[data-page=build] #applyRow{margin-top:8px;gap:5px;justify-content:flex-start}
+ #pack[data-page=build] #applyRow button{font-size:14px;padding:5px 8px;white-space:normal;min-height:34px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:650px){
+ #pack[data-page=build] #about{padding:4px 0 4px 7px}
+ #pack[data-page=build] #applyRow{margin-top:4px;gap:4px}
+ #pack[data-page=build] #applyRow button{font-size:13px;padding-inline:5px}
+ #pack[data-page=build] #itemText{font-size:13px;margin:3px 0}
+ #pack[data-page=build] #itemName{font-size:18px}
+ #pack[data-page=build] #benefit{font-size:13px}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-height:660px){
+ #pack[data-page=build] #art{height:26vh}
+ #pack[data-page=build] #about{padding:4px}
+ #pack[data-page=build] #applyRow{margin-top:4px}
+ #pack[data-page=build] #itemText{margin:3px 0}
+}
 
 #siteLine,#journey,#nameEdit{display:flex;align-items:center;gap:9px}
 #site{min-width:0}
@@ -746,7 +840,8 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  }
  .flying #drop{--x:2.40;--y:1.03}
  .flying #touchBank,.flying #touchRange{--x:3.88;--y:1.43}
- .flying #currentCharge{--x:.92;--y:1.43}
+ .flying #currentCharge{--x:.92;--y:1.18}
+ .flying #recenterView{--x:.82;--y:2.39}
  .flying #touchBrake{--x:2.48;--y:3.18}
  .flying #touchSail,.flying #landButton{--x:.73;--y:5.05}
  .flying #orbitButton{--x:2.32;--y:4.69}
@@ -789,7 +884,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   border-color:#deeff6a0;
   animation:touchReady .82s ease-out;
  }
- .flying #touch :is(#landButton,#orbitButton,#touchRange).ready,.flying #chargeBtn.ready{
+ .flying #touch :is(#landButton,#orbitButton,#touchRange,#recenterView).ready,.flying #chargeBtn.ready{
   color:#fff0cb;border-color:#ffe1a4c2;background:linear-gradient(140deg,#48595e70,#122b3982)
  }
  .flying #touch #touchBank[aria-pressed=true]{color:#ffedc4;border-color:#ffe1a4d4}
@@ -840,6 +935,128 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 @media(pointer:coarse) and (max-width:355px){
  .flying{--stick:86px;--edge-l:8px;--edge-r:10px;--unit:41px}
 }
+@media(pointer:coarse) and (min-width:795px){
+ body.resting:not(.locked) nav button#buildBtn span,body.resting:not(.locked) nav button#packBtn span{display:inline}
+}
+@media(pointer:coarse) and (max-width:600px){
+ body:not(.locked) nav button#view{font-size:0;gap:0}
+ body:not(.locked) nav #view:before{content:"视角";font-size:13px}
+ body:not(.locked) nav #skyDial b{display:none}
+ body:not(.locked) nav #skyPeriod{display:none}
+}
+@media(pointer:coarse) and (max-width:380px){
+ body:not(.locked) nav button svg{width:17px;height:17px}
+ body:not(.locked) nav button{padding-inline:2px}
+}
+
+/* The desktop chart keeps the archive below it. On a phone the chart
+   gets the full display and storage actions open on a separate sheet. */
+#mapMore,#mapExtrasHeading,#chart.showLog #mapExtras{display:none}
+#track{touch-action:none;overflow:hidden}
+#mapTools [aria-pressed=true]{color:#ffedb4;background:#416272b3}
+@media(pointer:coarse){
+ #chart{
+  --inset-l:max(10px,env(safe-area-inset-left));
+  --inset-r:max(10px,env(safe-area-inset-right));
+  --inset-t:max(4px,env(safe-area-inset-top));
+  --inset-b:max(6px,env(safe-area-inset-bottom));
+  position:relative;width:100%;height:100vh;height:100dvh;max-height:none;
+  padding:var(--inset-t) var(--inset-r) var(--inset-b) var(--inset-l);
+  border:0;background:linear-gradient(117deg,#143445fa,#0a2332fc);
+ }
+ #chart:not(.showLog){display:flex;flex-flow:column;overflow:hidden}
+ #chart .panelTop{
+  flex:none;height:43px;margin:0 0 4px;justify-content:flex-start;
+  gap:clamp(6px,1.45vw,16px);padding-right:104px;
+ }
+ #chart .panelTop h2{font-size:23px;white-space:nowrap}
+ #chart #foldMap{order:-1;width:38px;height:40px;flex:none;font-size:26px}
+ #chart .panelTop :is(#logSwitch,#mapMore){
+  min-width:52px;height:34px;font-size:15px;white-space:nowrap;
+  border:1px solid #b1d1df59;padding:4px 10px;color:var(--paper)
+ }
+ #chart:not(.showLog) #mapMore{display:inline-flex}
+ #chart #mapMore[aria-expanded=true]{color:var(--gold);background:#ffe7b71c}
+ #chart #summary{font-size:13px;white-space:nowrap}
+ #chart #oceanMap{
+  flex:1;min-height:0;overflow:hidden;border-color:#a0ccdc61;
+  background:radial-gradient(ellipse at 46% 40%,#235067,#102f44 76%,#0d293e)
+ }
+ #chart:not(.showLog) #oceanMap #track{width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+ #chart,#chart button,nav button{-webkit-tap-highlight-color:transparent}
+ #chart #track text{font-size:13px;paint-order:stroke;stroke:#0d2b3b;stroke-width:3px;stroke-linejoin:round}
+ #chart #track text.selected{font-size:15px;fill:#ffe4a3}
+ #chart .legend{left:7px;bottom:7px;color:#c9dfe6;font-size:13px;padding:5px 7px;border-radius:4px;background:#0a2334da}
+ #chart #mapTools{
+  display:flex;gap:0;right:8px;bottom:7px;border:1px solid #98c0ce82;
+  background:#081f30d9;border-radius:5px;overflow:hidden
+ }
+ #chart #mapTools button{
+  min-width:42px;height:39px;letter-spacing:.04em;font-size:14px;
+  padding:0 10px;border-radius:0;white-space:nowrap
+ }
+ #chart #mapTools button+button{border-left:1px solid var(--hair)}
+ #chart #mapTools :is(#nearMap,#farMap){font-size:22px;color:#edf8f9}
+ #chart #destination{flex:none;flex-direction:row;align-items:center;gap:7px;min-height:56px;padding-top:5px}
+ #chart #siteLine{gap:3px 8px;flex-wrap:nowrap}
+ #chart #siteTitle{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #chart #editSite{flex:none;padding:6px 3px;font-size:13px}
+ #chart #siteText{margin-top:0;font-size:13px;letter-spacing:.03em}
+ #chart #nameEdit{gap:4px}
+ #chart #nameEdit button{padding:4px 6px;font-size:13px}
+ #chart #waypoints{gap:5px;flex:none}
+ #chart #destination #waypoints button{font-size:15px;height:40px;min-width:40px;padding:3px 10px}
+ #chart #destination #waypoints :is(#previous,#next){font:23px Georgia,serif}
+ #chart #journey{margin:3px 0 0;flex:none;gap:8px;font-size:13px}
+ #chart #journey:has(#startMail[hidden]){display:none}
+ #chart #startMail{padding:5px 12px;font-size:14px}
+ #chart #mapExtras{
+  display:none;position:absolute;z-index:3;left:var(--inset-l);top:calc(var(--inset-t) + 47px);
+  width:min(480px,100% - var(--inset-l) - var(--inset-r));
+  max-height:calc(100% - var(--inset-t) - 52px - var(--inset-b));
+  padding:13px 18px 16px;overflow:auto;touch-action:pan-y;background:#102c3efa;
+  border:1px solid #b2d8e478;box-shadow:0 12px 40px #000a1694;
+ }
+ #chart:not(.showLog).showExtras #mapExtras{display:block}
+ #chart #mapExtras *{touch-action:pan-y}
+ #chart #mapExtrasHeading{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:14px;color:#ffedc4}
+ #chart #mapLess{font-size:14px;white-space:nowrap}
+ #chart #mapExtras #archive,#chart #mapExtras #seaServices{
+  margin-top:7px;padding-top:8px;display:flex;flex-flow:row wrap;align-items:center;gap:6px 10px
+ }
+ #chart #mapExtras :is(#archiveState,#seaServices span){flex-basis:100%;font-size:14px}
+ #chart #mapExtras :is(#archiveTools,#checkSea){flex-wrap:wrap;justify-content:flex-start;gap:6px}
+ #chart #mapExtras :is(#archive,#seaServices) button{
+  min-height:37px;font-size:14px;padding:6px 10px;color:var(--paper);
+  border:1px solid #cfdfeb5e;background:#18394b
+ }
+ #chart.showLog .panelTop{margin-bottom:10px}
+}
+@media(pointer:coarse) and (max-width:780px){
+ #chart #summary{display:none}
+}
+@media(pointer:coarse) and (max-width:545px){
+ #chart #destination{flex-direction:column;gap:5px;align-items:stretch}
+ #chart #waypoints{justify-content:flex-end}
+ #chart .legend{display:none}
+ #chart #mapTools{right:6px;bottom:6px}
+ #chart #mapTools button{height:37px}
+ #chart #siteLine{justify-content:space-between}
+ #chart #mapExtras{padding:10px}
+ #chart #mapExtrasHeading{font-size:12px;letter-spacing:0}
+ #chart .panelTop{gap:5px;padding-right:0}
+ #chart .panelTop h2{font-size:19px}
+ #chart .panelTop :is(#logSwitch,#mapMore){font-size:14px;min-width:44px;padding:3px 6px}
+ #chart #foldMap{width:32px}
+}
+@media(pointer:coarse) and (max-height:355px){
+ #chart .panelTop{height:38px;margin-bottom:2px}
+ #chart #destination{min-height:50px;padding-top:3px}
+ #chart #siteTitle{font-size:15px}
+ #chart #siteText{font-size:12px}
+ #chart #editSite{padding-block:2px}
+ #chart #mapTools button{height:35px}
+}
 </style></head>
 <body class="title">
 <div class="shade"></div>
@@ -863,6 +1080,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  <button id="view"><span>第一视角</span></button>
  <button id="guideBtn" hidden>寻礁</button>
  <button id="packBtn" aria-label="行囊" title="行囊 (E)"><svg viewBox="0 0 24 24"><path d="M4 9 7 6h10l3 3v10l-3 2H7l-3-2zM9 6V3h6v3M4 11l8 4 8-4M12 14v3"/></svg><span>行囊</span></button>
+ <button id="buildBtn" aria-label="营造" title="营造 (I)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10Q7 10 12 4Q17 10 22 10L19 13H5ZM12 4V2M6 13V20M18 13V20M10 20V16H14V20M3 20H21M1 22H23"/></svg><span>营造</span></button>
  <button id="mapBtn" aria-label="海图" title="海图 (M)"><svg viewBox="0 0 24 24"><path d="M2 6 9 3 15 6 22 3V18L15 21 9 18 2 21ZM9 3V18M15 6V21"/></svg><span>海图</span></button>
  <button id="photo" title="保存无界面截图 (K)" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>留影</span></button>
  <button id="settings"  aria-label="操作与设置"><svg viewBox="0 0 24 24"><path d="M4 6H10M14 6H20M4 12H6M10 12H20M4 18H14M18 18H20"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span>操作</span></button>
@@ -908,6 +1126,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  <button id="landButton" hidden>栖息</button>
  <button id="orbitButton" hidden>绕岛</button>
  <button id="touchBrake" aria-label="按住减速，松开恢复巡航">减速</button>
+ <button id="recenterView" aria-label="回正视角" hidden>回正</button>
 </div>
 <div id="center">
  <label id="mix" hidden>潮痕<input id="musicVolume" aria-label="音乐音量" type="range" min="5" max="100" step="5" value="90"><output id="mixLevel" for="musicVolume">90%</output></label>
@@ -922,9 +1141,9 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 </section>
 <div id="pauseTitle">风 歇</div><div id="shutter" role="status"></div>
 <div id="veil" hidden>
- <section id="pack" role="dialog" aria-modal="true" aria-label="行囊" hidden>
+ <section id="pack" role="dialog" aria-modal="true" aria-labelledby="packHeading" hidden>
   <div class="packTop">
-   <h2>行囊</h2>
+   <h2 id="packHeading">行囊</h2>
    <div id="tabs" aria-label="行囊分类"></div>
    <span id="purse"></span>
    <button id="packClose" aria-label="合上行囊">×</button>
@@ -933,6 +1152,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
    <div id="picks"></div>
    <div id="itemInfo">
     <div id="art"></div>
+    <div id="plotTools"></div>
     <div id="about">
      <div id="itemHead"><strong id="itemName"></strong><span id="rank"></span></div>
      <p id="itemText"></p>
@@ -959,16 +1179,16 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
    <div>F<span>栖息 / 起飞</span></div><div>Q<span>绕岛 / 离开</span></div>
    <div>右键 / P<span>暂停 / 继续</span></div><div>V<span>切换视角</span></div>
    <div>滚轮<span>拉近 / 拉远</span></div><div>G<span>寻礁</span></div>
-   <div>E<span>行囊</span></div><div>X<span>潮石散投</span></div><div>WASD<span>岛上步行</span></div>
+   <div>E / I<span>行囊 / 营造</span></div><div>X<span>潮石散投</span></div><div>WASD<span>岛上步行</span></div>
    <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>U / N<span>音乐 / 风浪</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
-  <div class="touchHelp">固定摇杆在左下角，动态摇杆随左半屏落指出现。左右转向，上推爬升，下拉俯冲。右半屏滑动环视，松手回正。<br><br>按住加速或减速，松手恢复巡航。贴海或靠岸补石，按住「投石」连投，也可从「加速」滑到「投石」。筑堤时点距离键改落点，点「收堤」退出。</div>
+  <div class="touchHelp">固定摇杆在左下角，动态摇杆随左半屏落指出现。左右转向，上推爬升，下拉俯冲。右侧滑动环视，松手保留视角，点「回正」看向前方。<br><br>按住加速或减速，松手恢复巡航。贴海或靠岸补石，按住「投石」连投。筑堤时点距离键改落点。上岛后从顶部「营造」布置岛屿。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>
  </section>
  <section id="chart" role="dialog" aria-modal="true" aria-label="东海图" hidden>
-  <div class="panelTop"><h2 id="chartHeading">东海图</h2><button id="logSwitch" aria-pressed="false">航记</button><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
+  <div class="panelTop"><h2 id="chartHeading">东海图</h2><button id="logSwitch" aria-pressed="false">航记</button><button id="mapMore" aria-controls="mapExtras" aria-expanded="false">更多</button><span id="summary"></span><button id="foldMap" aria-label="合上海图">×</button></div>
   <div id="logbook">
    <div id="logBar"><span id="logTotal"></span><span id="logSub"></span><button id="leafSwitch" aria-pressed="false">拾遗</button><button id="daybreak" hidden>看初明</button></div>
    <section id="leaves" aria-label="女娃小记" hidden>
@@ -988,7 +1208,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   <div id="oceanMap">
    <svg id="track" aria-label="精卫的位置、近期航迹与岛礁分布"></svg>
    <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
-   <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="whole">全图</button></div>
+   <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="localMap">附近</button><button id="whole">全图</button></div>
   </div>
   <div id="destination"><div id="site"><div id="siteLine"><strong id="siteTitle"></strong>
     <button type="button" id="editSite" hidden>题名</button>
@@ -999,11 +1219,14 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
    </div><div id="siteText"></div></div>
   <div id="waypoints"><button id="previous" title="上一处" aria-label="上一处">‹</button><button id="next" title="下一处" aria-label="下一处">›</button><button id="mark">设为航标</button></div></div>
   <div id="journey" hidden><span id="routeText"></span><button id="startMail" hidden>传灯出发</button></div>
+  <div id="mapExtras">
+  <div id="mapExtrasHeading"><span id="mapStats"></span><button id="mapLess" aria-label="收起更多">收起</button></div>
   <div id="archive">
    <span id="archiveState" role="status"></span>
    <div id="archiveTools"><button id="exportSea">导出进度</button><button id="importSea">读取备份</button><button id="undoSea" hidden>上份进度</button></div>
    <div id="checkSea" hidden><button id="cancelSea">取消</button><button id="applySea">确认读取</button></div>
    <input type="file" accept=".json,application/json" hidden id="fileSea">
+  </div>
   </div>
  </section>
 </div>
@@ -1530,7 +1753,13 @@ onkeydown=e=>{
  }
  if(e.target===$('music')&&(!flying||paused)&&(e.code==='Enter'||e.code==='Space'))return
  if(!$('veil').hidden){
-  if(e.code==='KeyE'&&!$('pack').hidden&&!e.repeat){e.preventDefault();exitPack();return}
+  if((e.code==='KeyE'||e.code==='KeyI')&&!$('pack').hidden&&!e.repeat){
+   e.preventDefault()
+   if(e.code==='KeyE'&&packState.tab==='build')openPack()
+   else if(e.code==='KeyI'&&packState.tab!=='build'&&settled())openBuild()
+   else if(e.code==='KeyE'||packState.tab==='build')exitPack()
+   return
+  }
   if(e.code==='Escape'||(e.code==='KeyM'&&!$('chart').hidden)){e.preventDefault();closePanel()}
   return
  }
@@ -1554,6 +1783,7 @@ onkeydown=e=>{
  if(e.code==='KeyZ')startRoll()
  if(e.code==='KeyX')useTide()
  if(e.code==='KeyE')openPack()
+ if(e.code==='KeyI'&&settled())openBuild()
  if(e.code==='KeyF')landOrFly()
  if(e.code==='KeyQ')circleIsland()
  if(e.code==='KeyG')toggleGuide()
@@ -1807,7 +2037,7 @@ function releaseCanvas(){
  const {free,id}=look
  clearStep();look=null
  if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
- if(free)endLook()
+ if(free)keepView()
 }
 // A right-screen drag never takes steering away from the other hand.
 const mouseLooking=()=>lens.held&&!look?.free
@@ -1880,7 +2110,7 @@ bindHold('flightStick',e=>{
 },()=>{
  stick.x=stick.y=0
  knob.style.transform=''
- if(coast.mode==='circle'&&!lens.held)homeLook()
+ if(coast.mode==='circle'&&!lens.held)keepView()
 },moveStick)
 // Sliding a single thumb from boost to throw is equivalent to a separate
 // finger on each. Only the last release ends a continuous throw.
@@ -2012,7 +2242,7 @@ let last=performance.now()
 
 // camera
 // az and el are camera offsets. The flight vector never depends on either.
-const lens={held:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0,
+const lens={held:false,kept:false,home:null,distance:1,shoreAngle:0,parallax:0,settle:0,climb:0,
  turnLag:0,flightPitch:0,panLag:0,lookLag:0,turnNext:0,panNext:0,lookNext:0}
 const wrapAngle=a=>Math.atan2(sin(a),cos(a))
 function shownYaw(){return yaw+az-lens.turnLag-lens.panLag}
@@ -2083,12 +2313,21 @@ function panLook(dx,dy){
   lens.lookNext+=el-before
  }
 }
+function keepView(){
+ lens.held=false
+ lens.home=null
+ lens.kept=Math.hypot(az,el)>.001
+ document.body.classList.remove('observing')
+}
 function endLook(){
  if(!lens.held)return
- lens.held=false
+ lens.held=lens.kept=false
  homeLook()
 }
 function homeLook(){
+ // Retained touch angles survive pause, landing and takeoff. Only an
+ // explicit recenter or a desktop look release starts the return.
+ if(lens.kept)return
  // Normalize before interpolating to avoid a long rewind after a full orbit.
  az=wrapAngle(az-lens.panLag)
  el-=lens.lookLag
@@ -2106,11 +2345,24 @@ function resetLook(resetZoom=true){
  if(resetZoom)clearViewLag()
  else lens.panLag=lens.panNext=lens.lookLag=lens.lookNext=0
  az=el=0
- lens.held=false
+ lens.held=lens.kept=false
  lens.home=null
  if(resetZoom)zoom=1
  document.body.classList.remove('observing')
 }
+function recenterTouchView(){
+ if(!flying||paused||pending)return
+ if(look?.free)releaseCanvas()
+ lens.kept=false
+ homeLook()
+ $('recenterView').hidden=true
+}
+$('recenterView').onpointerdown=e=>{
+ if(e.button!==0)return
+ e.preventDefault()
+ recenterTouchView()
+}
+$('recenterView').onclick=e=>{if(!e.detail)recenterTouchView()}
 function advanceLens(dt){
  const move=lens.home
  if(move&&!paused&&!pending){
@@ -2695,6 +2947,8 @@ function coastHud(){
  // The upper slot exits construction, cancels landing or starts takeoff.
  touchAction('touchSpeed',!onLand&&!shelf.mode,null,airborne)
  touchAction('touchBrake',airborne&&!shelf.mode)
+ touchAction('recenterView',lens.kept&&!lens.held&&!lens.home)
+ if($('buildBtn').hidden===settled())$('buildBtn').hidden=!settled()
  pad.hidden=!moving
  // Once pressed, keep the target under the thumb through refill and cooldown.
  const canThrow=pebble.visible&&t>=cargo.cooldown
@@ -2715,7 +2969,7 @@ function coastHud(){
  }
  const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
  label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
- const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 E 营造':''):'')
+ const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 I 营造':''):'')
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }
@@ -3244,7 +3498,7 @@ function restedAt(reef){
  if(!reef.visited){
   reef.visited=true
   gainShells(4)
-  showLine('初歇此地　·　拾得 4 海贝　·　'+(isTouch()?'轻触行囊':reef.n>=3?'E 进入营造':'E 打开行囊'),4)
+  showLine('初歇此地　·　拾得 4 海贝　·　'+(reef.n>=3?(isTouch()?'轻触营造':'I 进入营造'):(isTouch()?'轻触行囊':'E 打开行囊')),4)
  }else showLine('蓄势已足　·　下 '+coast.boost+' 投各多一石',2.5)
 }
 function earnImpact(reef,was,amount,source){
@@ -4000,13 +4254,14 @@ function collectStamps(){
 }
 function showLog(){
  showLeaves(false)
+ setMapMore(false)
  const chart=$('chart')
  const active=!chart.classList.contains('showLog')
  chart.classList.toggle('showLog',active)
  $('logSwitch').textContent=active?'东海图':'航记'
  $('chartHeading').textContent=active?'航记':'东海图'
  $('logSwitch').setAttribute('aria-pressed',active)
- if(!active){fitChart(true);return}
+ if(!active){drawChart();return}
  endEdit()
  const unlocked=collectStamps()
  const body=$('badges')
@@ -4365,7 +4620,14 @@ window.addEventListener('pagehide',stopMusic)
 
 // chart
 const logPath=[],chartEl=$('track')
-const chartView={x:0,z:0,scale:1,chosen:null,drag:null,visible:[]}
+const chartView={x:0,z:0,scale:1,chosen:null,mode:'local',visible:[]}
+const mapTouches=new Map()
+function setMapMore(open){
+ $('chart').classList.toggle('showExtras',open)
+ $('mapMore').setAttribute('aria-expanded',String(open))
+}
+$('mapMore').onclick=()=>setMapMore(!$('chart').classList.contains('showExtras'))
+$('mapLess').onclick=()=>setMapMore(false)
 function traceFlight(){
  if(logPath.length&&metersTo(logPath[logPath.length-1],pos)<4)return
  if(logPath.length>=1000)logPath.shift()
@@ -4376,6 +4638,13 @@ function distanceText(d){
 }
 function fitChart(all){
  chartJourney()
+ chartView.mode=all?'all':'island'
+ if(isTouch()&&!all&&chartView.chosen){
+  const reef=chartView.chosen
+  chartView.x=reef.x;chartView.z=reef.z
+  chartView.scale=min(8,min(chartEl.clientWidth,chartEl.clientHeight)/max(144,reachOf(reef)*2.9))
+  return drawChart()
+ }
  const points=all?[...isles,...logPath,...shelf.edits.map(p=>({x:p.x+shelf.root.position.x,z:p.z+shelf.root.position.z}))]:[chartView.chosen]
  let x0=pos.x,x1=pos.x,z0=pos.z,z1=pos.z
  for(const v of points){
@@ -4389,15 +4658,35 @@ function fitChart(all){
   z0=min(z0,selected.z-reachOf(selected));z1=max(z1,selected.z+reachOf(selected))
  }
  chartView.x=(x0+x1)/2;chartView.z=(z0+z1)/2
- chartView.scale=max(.000001,min((chartEl.clientWidth-94)/max(100,x1-x0),(chartEl.clientHeight-94)/max(83,z1-z0)))
+ const margin=isTouch()?76:94
+ chartView.scale=max(.000001,min((chartEl.clientWidth-margin)/max(100,x1-x0),(chartEl.clientHeight-margin)/max(83,z1-z0)))
+ drawChart()
+}
+function nearbyChart(){
+ // A distant waypoint or a long flight history must not shrink the home waters.
+ const nearest=isles.reduce((best,p)=>!best||metersTo(p,pos)<metersTo(best,pos)?p:best,null)
+ const target=mail?.to||goal
+ const reef=target&&metersTo(target,pos)<165?target:nearest
+ chartView.chosen=reef
+ chartView.mode='local'
+ chartJourney()
+ const span=min(chartEl.clientWidth,chartEl.clientHeight)
+ const gap=reef?metersTo(reef,pos):0
+ const extent=reef?reachOf(reef):0
+ // Even out on open water keep the closest land in frame.
+ const center=reef||pos
+ chartView.x=(pos.x+center.x)/2;chartView.z=(pos.z+center.z)/2
+ chartView.scale=min(8,span/max(225,(gap+extent*2)*1.27))
  drawChart()
 }
 function drawChart(){
- if($('chart').hidden)return
+ if($('chart').hidden||$('chart').classList.contains('showLog'))return
  chartJourney()
+ $('localMap').setAttribute('aria-pressed',String(chartView.mode==='local'))
+ $('whole').setAttribute('aria-pressed',String(chartView.mode==='all'))
  const w=chartEl.clientWidth,h=chartEl.clientHeight
  if(!w||!h)return
- const {scale,chosen}=chartView
+ const {scale,chosen}=chartView,touch=isTouch()
  const X=x=>w*.5+(x-chartView.x)*scale,Z=z=>h*.5-8+(z-chartView.z)*scale
  const x=X(pos.x),z=Z(pos.z)
  const spacing=Math.pow(10,Math.floor(Math.log10(92/scale)))
@@ -4418,10 +4707,20 @@ function drawChart(){
  chartView.visible=[]
  for(let i=0;i<isles.length;i++){
   const island=isles[i],u=X(island.x),v=Z(island.z)
-  if(u<-22||u>w+22||v<-22||v>h+22)continue
   const selected=chosen===island,shade=selected?'#ffeab0':island.n>=5?'#8bbfad':'#a1b9c4'
-  const radius=min(18,max(4+Math.sqrt(island.n),reefSize(island.n)*scale))
-  chartView.visible.push({u,v,island,radius})
+  const size=reefSize(island.n)*scale
+  const contour=touch&&size>=8
+  const radius=contour?reefRadius(island)*scale:touch?(selected?10:6):min(18,max(4+Math.sqrt(island.n),size))
+  const edge=max(22,radius+3)
+  if(u<-edge||u>w+edge||v<-edge||v>h+edge)continue
+  chartView.visible.push({u,v,island,radius,contour})
+  if(contour){
+   // Match the actual island outline, including additions along individual edges.
+   if(!island.radii)shapeCoast(island)
+   const outline=island.radii.map((r,j)=>(r*scale*sin(j*shoreStep)).toFixed(1)+','+(r*scale*cos(j*shoreStep)).toFixed(1)).join(' ')
+   track.push(`<g transform="translate(${u} ${v})" style="cursor:pointer"><polygon points="${outline}" fill="${selected?'#86734b':'#365e60'}" stroke="${shade}" stroke-width="${selected?2.1:1.3}"/><polygon points="${outline}" transform="scale(.74)" fill="${shade}" fill-opacity=".17" stroke="${shade}" stroke-opacity=".68"/><polygon points="${outline}" transform="scale(.48)" fill="${shade}" fill-opacity=".21"/></g>`)
+   continue
+  }
   track.push(`<g transform="translate(${u} ${v})" style="cursor:pointer">
    <circle r="${radius+2}" fill="#1c3549" stroke="${shade}" stroke-width="${selected?2:1}"/>
    <path transform="scale(${radius*.1})" d="M-8 3L-2 -5L1 -1L5 -6L9 4L2 6Z" fill="${shade}"/>
@@ -4432,10 +4731,9 @@ function drawChart(){
  <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${distanceText(meters)}</text>`)
  chartEl.setAttribute('viewBox','0 0 '+w+' '+h)
  chartEl.innerHTML=track.join('')
- islandLabels(w,h)
+ islandLabels(w,h,x,z)
  $('summary').textContent=distanceText(keptDistance+tripDistance)+'　·　'+count+' 石　·　'+isles.length+' 处'
- $('waypoints').hidden=!isles.length
- $('previous').hidden=$('next').hidden=isles.length<2
+ $('mapStats').textContent=$('summary').textContent
  if(chosen){
   const n=chosen.n
   const progress=n<3?'再投 '+(3-n)+' 石成滩':n<5?'再投 '+(5-n)+' 石生芽':n<8?'再投 '+(8-n)+' 石成松':'岛宽约 '+Math.round(reefSize(n)*2)+' 米'
@@ -4449,6 +4747,8 @@ function drawChart(){
 }
 function openMap(){
  showLeaves(false)
+ setMapMore(false)
+ mapTouches.clear()
  $('pack').hidden=true
  if(pending||!flying)return
  if(!paused)pause()
@@ -4458,10 +4758,13 @@ function openMap(){
  $('logSwitch').textContent='航记'
  $('logSwitch').setAttribute('aria-pressed',false)
  $('chartHeading').textContent='东海图'
+ $('waypoints').hidden=!isles.length
+ $('previous').hidden=$('next').hidden=isles.length<2
  chartView.chosen=mail?.to||goal||nearestReef
  endEdit()
  $('foldMap').focus()
- fitChart(true)
+ if(isTouch())nearbyChart()
+ else fitChart(true)
 }
 function chooseReef(direction){
  const n=isles.length
@@ -4470,6 +4773,7 @@ function chooseReef(direction){
  fitChart(false)
 }
 function magnifyChart(multiplier,x=0,y=0){
+ chartView.mode='manual'
  const start=chartView.scale
  chartView.scale=max(.000001,min(8,start*multiplier))
  chartView.x+=x*(1/start-1/chartView.scale)
@@ -4481,36 +4785,60 @@ chartEl.onwheel=e=>{
  const box=chartEl.getBoundingClientRect()
  magnifyChart(Math.exp(-clamp(e.deltaY/100)*.24),e.clientX-box.left-box.width/2,e.clientY-box.top-box.height/2+8)
 }
+// Finger positions belong to the SVG, whose individual paths are redrawn on zoom.
 chartEl.onpointerdown=e=>{
- if(e.button!==0)return
- chartView.drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:chartView.x,cz:chartView.z}
+ if(e.button!==0||mapTouches.size>=2)return
+ if($('chart').classList.contains('showExtras')){setMapMore(false);return}
+ const x=e.clientX,y=e.clientY
+ mapTouches.set(e.pointerId,{x,y,x0:x,y0:y,tap:true})
+ if(mapTouches.size===2)for(const finger of mapTouches.values())finger.tap=false
  chartEl.setPointerCapture(e.pointerId)
 }
 chartEl.onpointermove=e=>{
- const d=chartView.drag
- if(d?.id!==e.pointerId)return
- chartView.x=d.cx-(e.clientX-d.x)/chartView.scale
- chartView.z=d.cz-(e.clientY-d.y)/chartView.scale
+ const finger=mapTouches.get(e.pointerId)
+ if(!finger)return
+ const x=e.clientX,y=e.clientY
+ const other=[...mapTouches.values()].find(p=>p!==finger)
+ if(other){
+  // The other contact is stationary for this event. Anchor the world at
+  // the previous midpoint and translate it to the new midpoint.
+  const b=chartEl.getBoundingClientRect()
+  const old=chartView.scale
+  const ratio=max(5,Math.hypot(x-other.x,y-other.y))/max(5,Math.hypot(finger.x-other.x,finger.y-other.y))
+  const next=chartView.scale=max(.000001,min(8,old*ratio))
+  const ox=b.left+b.width/2,oy=b.top+b.height/2-8
+  chartView.x+=((finger.x+other.x)/2-ox)/old-((x+other.x)/2-ox)/next
+  chartView.z+=((finger.y+other.y)/2-oy)/old-((y+other.y)/2-oy)/next
+ }else{
+  if(finger.tap&&Math.hypot(x-finger.x0,y-finger.y0)<6)return
+  finger.tap=false
+  chartView.x-=(x-finger.x)/chartView.scale
+  chartView.z-=(y-finger.y)/chartView.scale
+ }
+ finger.x=x;finger.y=y
+ chartView.mode='manual'
  drawChart()
 }
 chartEl.onpointerup=e=>{
- const d=chartView.drag
- if(d?.id!==e.pointerId)return
- chartView.drag=null
- if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>7)return
+ const d=mapTouches.get(e.pointerId)
+ mapTouches.delete(e.pointerId)
+ if(!d?.tap||Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>7)return
  const b=chartEl.getBoundingClientRect()
  let closest=Infinity
  for(const v of chartView.visible){
-  const r=Math.hypot(e.clientX-b.left-v.u,e.clientY-b.top-v.v)
-  if(r<=max(18,v.radius)&&r<closest){closest=r;chartView.chosen=v.island}
+  const dx=e.clientX-b.left-v.u,dz=e.clientY-b.top-v.v,r=Math.hypot(dx,dz)
+  if(r>=closest||r>max(18,v.radius+3))continue
+  const limit=v.contour?coastRadius(v.island,Math.atan2(dx,dz))*chartView.scale+3:v.radius
+  if(r<=max(18,limit)){closest=r;chartView.chosen=v.island}
  }
  drawChart()
 }
-chartEl.onpointercancel=()=>chartView.drag=null
+chartEl.onpointercancel=chartEl.onlostpointercapture=e=>mapTouches.delete(e.pointerId)
 $('mapBtn').onclick=openMap
 $('nearMap').onclick=()=>magnifyChart(1.55)
 $('farMap').onclick=()=>magnifyChart(1/1.55)
 $('whole').onclick=()=>fitChart(true)
+$('localMap').onclick=nearbyChart
 $('previous').onclick=()=>chooseReef(-1)
 $('next').onclick=()=>chooseReef(1)
 $('mark').onclick=()=>{
@@ -4524,7 +4852,13 @@ $('mark').onclick=()=>{
  msg.textContent=guide?'航标已设　·　靠近后按提示投石':'航标已收起'
 }
 $('foldMap').onclick=closePanel
-window.addEventListener('resize',()=>{if(!$('chart').hidden)fitChart(true)})
+window.addEventListener('resize',()=>{
+ if($('chart').hidden||$('chart').classList.contains('showLog'))return
+ mapTouches.clear()
+ if(chartView.mode==='all')fitChart(true)
+ else if(chartView.mode==='local')nearbyChart()
+ else drawChart()
+})
 
 // archive
 // A backup transfers islands between file paths/browsers. Flight controls,
@@ -4647,8 +4981,8 @@ function paperMark(key){
  return '<svg viewBox="0 0 128 116" class="paperMark" aria-hidden="true">'+faces+'</svg>'
 }
 const pack=$('pack'),packBody=$('packBody'),picks=$('picks'),tabBar=$('tabs')
-const packState={tab:'tools',key:'basket',returnToGame:false}
-const packTabs={tools:'器具',friends:'同伴',colors:'羽衣',trims:'佩饰',build:'营造',records:'奇遇'}
+const packState={tab:'tools',inventoryTab:'tools',key:'basket',returnToGame:false}
+const packTabs={tools:'器具',friends:'同伴',colors:'羽衣',trims:'佩饰',records:'奇遇'}
 const lineRank=['未换取','一阶','二阶','三阶']
 function smallButton(label,action,parent,style=''){
  const b=document.createElement('button')
@@ -4704,10 +5038,16 @@ function fillPack(){
  if(pack.hidden)return
  const {tab,key}=packState
  pack.dataset.page=tab
+ const building=tab==='build'
+ if(!building)packState.inventoryTab=tab
+ $('packHeading').textContent=building?'营造':'行囊'
+ $('packClose').setAttribute('aria-label',building?'退出营造':'合上行囊')
+ $('plotTools').replaceChildren()
  $('purse').textContent=journal.shells+' 海贝'
  $('packReturn').textContent=packState.returnToGame?settled()?'继续休憩':'继续飞行':'返回'
  tabBar.replaceChildren()
- for(const [id,label] of Object.entries(packTabs)){
+ tabBar.hidden=building
+ if(!building)for(const [id,label] of Object.entries(packTabs)){
   const b=smallButton(label,()=>selectTab(id),tabBar)
   b.setAttribute('aria-pressed',id===tab)
   b.dataset.tab=id
@@ -4765,12 +5105,17 @@ function selectTab(tab){
  else if(tab==='friends')packState.key=journal.friend||'gull'
  drawPack()
 }
-function openPack(tab=settled()?'build':packState.tab==='build'?'tools':packState.tab){
+function openBuild(){
+ if(!settled())return showLine('先在岛上栖息，再开始营造',2)
+ openPack('build')
+}
+function openPack(tab=packState.inventoryTab){
  if(pending)return
- packState.returnToGame=flying&&!paused
- if(packState.returnToGame)pause()
+ if(pack.hidden)packState.returnToGame=flying&&!paused
+ if(flying&&!paused)pause()
  $('options').hidden=true;$('chart').hidden=true
  $('veil').hidden=false;pack.hidden=false
+ pack.scrollTop=0
  selectTab(tab)
  $('packClose').focus({preventScroll:true})
 }
@@ -4786,7 +5131,8 @@ function exitPack(){
  if(resume)play()
 }
 $('packBtn').onclick=()=>openPack()
-$('packClose').onclick=closePanel
+$('buildBtn').onclick=openBuild
+$('packClose').onclick=exitPack
 $('packReturn').onclick=exitPack
 
 // papersea
@@ -5443,20 +5789,34 @@ function mapRoutes(track,X,Z){
   track.push('<path d="M-4 0L0 -6L4 0L0 6Z" fill="#f4cf88" transform="translate('+X(s.p.x)+' '+Z(s.p.z)+')"/>')
  }
 }
-function islandLabels(w,h){
- const used=[]
- for(const {u,v,island,radius} of [...chartView.visible].sort((a,b)=>Number(b.island===chartView.chosen)-Number(a.island===chartView.chosen))){
-  if(!island.name||used.length>20)continue
-  const l=Array.from(island.name).length*7.6+6
-  const x=min(w-l,max(l,u)),y=v<radius+33?v+radius+23:v-radius-9
-  if(y>h-20||y<10||used.some(b=>Math.abs(y-b.y)<21&&Math.abs(x-b.x)<l+b.l))continue
+function islandLabels(w,h,px,pz){
+ const touch=isTouch(),{visible,chosen,scale}=chartView
+ const used=[{x:px,y:pz,l:14,r:15},{x:23,y:22,l:22,r:25},{x:w-60,y:24,l:60,r:25},
+  {x:w-101,y:h-25,l:101,r:26},{x:98,y:h-18,l:98,r:18}]
+ for(const {u,v,radius} of visible)used.push({x:u,y:v,l:radius+2,r:radius+2})
+ // Give the selected island first choice of open space, then named places.
+ const rank=({island})=>island===chosen?2:island.name?1:0
+ let left=touch?min(11,Math.ceil(w*h/24000)):20
+ for(const {u,v,island,radius} of [...visible].sort((a,b)=>rank(b)-rank(a))){
+  if(!left)break
+  const selected=island===chosen
+  if(!island.name&&(!touch||(!selected&&(scale<.45||island.n<3))))continue
+  const name=siteName(island),l=Array.from(name).length*7.6+5
+  const offset=radius+17
+  const slot=[[u,v-offset],[u,v+offset],[u+l*.7,v-offset],[u-l*.7,v-offset],
+   [u+radius+l+7,v],[u-radius-l-7,v],[u+l*.7,v+offset],[u-l*.7,v+offset]].find(([x,y])=>
+    x>l&&x<w-l&&y>11&&y<h-11&&!used.some(b=>Math.abs(y-b.y)<11+b.r&&Math.abs(x-b.x)<l+b.l))
+  if(!slot)continue
+  const [x,y]=slot
   const tag=document.createElementNS('http://www.w3.org/2000/svg','text')
-  tag.setAttribute('x',x);tag.setAttribute('y',y)
+  tag.setAttribute('x',x);tag.setAttribute('y',y+5)
+  if(selected)tag.setAttribute('class','selected')
   tag.setAttribute('text-anchor','middle')
   tag.setAttribute('pointer-events','none')
-  tag.textContent=island.name
+  tag.textContent=name
   chartEl.appendChild(tag)
-  used.push({x,y,l})
+  used.push({x,y,l,r:10})
+  left--
  }
 }
 function chartJourney(){
@@ -5976,7 +6336,7 @@ function drawYard(key){
   $('rank').textContent=data.min+' 石可建'
   tell.textContent=(data.price?data.price+' 海贝':'可免费安放')+(data.single?'　·　每岛一座':'')
   smallButton(land?'先添到三石':'先在岛上栖息',()=>{},use,'wear').disabled=true
-  note.textContent=land?'从这里起飞继续投石。三石成滩后就能安放物件。':isTouch()?'靠岸后轻触「栖息」，打开行囊营造。':'飞近一座岛，按 F 栖息，再按 E 布置岛屿。'
+  note.textContent=land?'起飞后再添 '+(3-land.n)+' 石，成滩后就能安放物件。':isTouch()?'靠岸后轻触「栖息」，再点「营造」。':'飞近一座岛，按 F 栖息，再按 I 营造。'
   yard.display=structureModel(key)
   showModel(yard.display,'structure')
   return
@@ -6016,10 +6376,10 @@ function drawYard(key){
   showModel(yard.display,'structure')
  }else showPlot(land,key)
  if(!yard.detail&&!yard.moving){
-  const scale=smallButton('大小 '+Math.round((yard.anchor?.[2]||1)*100)+'%',sizeAnchor,$('art'),'lotScale')
+  const scale=smallButton('大小 '+Math.round((yard.anchor?.[2]||1)*100)+'%',sizeAnchor,$('plotTools'),'lotScale')
   scale.title='循环切换 75%、100%、120%'
  }
- if(!yard.moving)smallButton(yard.detail?'看全岛':'看单件',()=>{yard.detail=!yard.detail;drawPack()},$('art'),'showPiece')
+ if(!yard.moving)smallButton(yard.detail?'看全岛':'看单件',()=>{yard.detail=!yard.detail;drawPack()},$('plotTools'),'showPiece')
 }
 
 // trails
