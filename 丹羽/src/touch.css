@@ -1,0 +1,98 @@
+/* Keep the three thumb targets stationary when the landing actions appear. */
+@media(pointer:coarse){
+ .flying{
+  --edge-l:max(clamp(16px,5vw,88px),calc(env(safe-area-inset-left) + 8px));
+  --edge-r:max(clamp(16px,5vw,88px),calc(env(safe-area-inset-right) + 8px));
+  --edge-b:max(6vh,calc(env(safe-area-inset-bottom) + 10px));
+  --stick:clamp(106px,min(19vw,34vh),174px);
+  --stone:clamp(68px,min(10vw,20vh),92px);
+  --boost:clamp(56px,min(8vw,16vh),76px);
+  --utility:clamp(42px,min(7vw,12vh),54px);
+  --gap:clamp(5px,1vw,12px);
+ }
+ .flying #flightStick,.flying #touch button{
+  border-radius:50%;border:1px solid #e4f4f8a6;
+  background:linear-gradient(145deg,#36596c85,#0b263c8c);
+  box-shadow:inset 0 0 18px #06132524,0 3px 12px #00172b26;
+  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+ }
+ .flying #flightStick{
+  display:grid;position:fixed;left:var(--edge-l);bottom:var(--edge-b);
+  width:var(--stick);height:var(--stick);place-items:center;
+  background:radial-gradient(closest-side,#0c273e66,#112a4066 63%,#10283d40);
+ }
+ #flightStick *{pointer-events:none}
+ #flightStick svg{position:absolute;width:100%;height:100%;opacity:.8}
+ #flightStick path{fill:var(--paper);stroke:none}
+ #flightStick circle{opacity:.54}
+ #stickKnob{
+  width:38%;height:38%;border:1px solid #ffffffe0;border-radius:50%;
+  background:linear-gradient(145deg,#f6f5eeb8,#bbd7e387);
+  box-shadow:0 3px 12px #061c2f78,inset 0 0 0 3px #f6f9f83b;
+  transition:transform .11s ease-out;
+ }
+ #flightStick.pressed{border-color:#fff4cc}
+ #flightStick.pressed #stickKnob{background:linear-gradient(150deg,#fff7dc,#c9dbe7d6);transition:none}
+ .flying #touch{
+  left:calc(var(--edge-l) + var(--stick) + 10px);right:calc(var(--edge-r) + var(--stone) + var(--boost) * .78 + 10px);
+  bottom:var(--edge-b);gap:var(--gap);flex-wrap:wrap;justify-content:center;pointer-events:none
+ }
+ .flying #touch button{
+  pointer-events:auto;width:var(--utility);height:var(--utility);white-space:nowrap;
+  font-size:clamp(13px,3.4vh,16px);padding:0;letter-spacing:0;
+  border-color:#dfecf17a;background-color:#0b284541;
+ }
+ .flying #touch :is(#drop,#touchSpeed){
+  position:fixed;display:flex;flex-direction:column;gap:3px;
+  font-size:clamp(15px,4.1vh,19px);line-height:1.15;letter-spacing:.06em;
+  border-color:#fff6dace;background:linear-gradient(145deg,#426478a1,#142f46b8);
+  outline:1px solid #e4eff065;outline-offset:-5px;
+ }
+ .flying #touch #drop{
+  width:var(--stone);height:var(--stone);bottom:var(--edge-b);
+  right:calc(var(--edge-r) + var(--boost)*.78);
+ }
+ .flying #touch #touchSpeed{
+  width:var(--boost);height:var(--boost);
+  bottom:calc(var(--edge-b) + var(--stone) + 2px);right:var(--edge-r);
+  font-size:clamp(14px,3.8vh,17px);
+ }
+ .flying:not(.resting) #drop:before{
+  content:"";width:34%;height:31%;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24' fill='none' stroke='%23fff3d9' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.45'%3E%3Cpath d='M6 9 10 3 18 2 22 9 17 15 11 15Z M6 9 15 8 18 2 M15 8 17 15 M15 8 22 9'/%3E%3Cpath d='M7 17Q-6 21 14 22Q34 21 21 17'/%3E%3C/svg%3E")
+ }
+ #touchSpeed:not(.range):before,.resting #drop:before{
+  content:"";width:32%;height:25%;background:var(--paper);
+  clip-path:polygon(0 40%,50% 0,100% 40%,100% 56%,50% 24%,0 56%,0 84%,50% 45%,100% 84%,100% 100%,50% 70%,0 100%);
+ }
+ .flying #touch button:is(.pressed,.sliding,:active),
+ .flying #touch :is(#touchSpeed,#drop):is(.pressed,.sliding,:active){
+  border-color:#fff4d7;background:linear-gradient(150deg,#bc654dd9,#712e28b0);
+  box-shadow:0 0 15px #ffcca043,inset 0 0 12px #fff6e42e;
+ }
+ .flying #currentCharge{
+  left:var(--edge-l);right:auto;bottom:calc(var(--edge-b) + var(--stick) + 10px);
+  white-space:nowrap;font-size:13px
+ }
+ #chargeBtn{min-height:42px;border-radius:21px}
+}
+@media(pointer:coarse) and (max-height:550px){
+ .flying #touchSpeed.pressed:not(.range):after{
+  content:attr(data-velocity);position:absolute;bottom:calc(100% + 7px);
+  white-space:nowrap;pointer-events:none;font:15px Georgia,serif;letter-spacing:.02em;
+ }
+}
+@media(pointer:coarse) and (min-height:551px){
+ .flying{--edge-b:max(12vh,calc(env(safe-area-inset-bottom) + 68px))}
+}
+@media(pointer:coarse) and (max-width:650px){
+ .flying{--edge-l:max(14px,env(safe-area-inset-left));--edge-r:max(14px,env(safe-area-inset-right))}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:530px){
+ .flying{--stick:100px;--gap:4px}
+ .flying #touch{left:calc(var(--edge-l) + var(--stick) + 6px);right:calc(var(--edge-r) + var(--stone) + var(--boost)*.78 + 6px)}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ .flying #touch{left:12px;right:12px;bottom:calc(var(--edge-b) + var(--stone) + var(--boost) + 14px)}
+ .flying #currentCharge{bottom:calc(var(--edge-b) + var(--stone) + var(--boost) + var(--utility) + 24px)}
+}

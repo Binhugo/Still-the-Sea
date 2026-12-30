@@ -2,7 +2,7 @@ const canvas=r.domElement
 
 let look=null,az=0,el=0,zoom=1,rollInput=0,locked=false
 const mouseMode=()=>matchMedia('(any-pointer:fine)').matches
-function stopInput(){freezeView();keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
+function stopInput(){clearTouchControls();freezeView();keys={};stride.press=null;cargo.held=false;look=null;rollInput=0;lastPointer=null;lens.held=false;lens.home=null;document.body.classList.remove("observing")}
 const fallback=$('fallback'),normalHint=$('hint').textContent
 const tapWebFlight=document.documentElement.hasAttribute('data-taptap')
 let manual=false,pending=false,attempt=0,rollVelocity=0,tailBank=0,posePitch=0,wingLoad=.18
@@ -135,7 +135,7 @@ document.addEventListener('mousedown',e=>{
   lastPointer={x:e.clientX,y:e.clientY}
  }
 })
-document.addEventListener('mouseup',e=>{if(e.button===0)endLook()})
+document.addEventListener('mouseup',e=>{if(e.button===0&&!touchInput)endLook()})
 canvas.onwheel=e=>{
  if(opening.active)return
  if(shelf.mode&&!paused){e.preventDefault();shelf.range=max(5,min(57,shelf.range-e.deltaY*(e.deltaMode?.8:.024)));return}
@@ -175,27 +175,95 @@ function releasePointer(e){
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=releasePointer
 
-$('touchBank').onclick=()=>{toggleShaping();coastHud()}
-$('touchSail').onpointerdown=e=>{
- if(!flying||paused||pending||groundMode())return
- e.preventDefault()
- $('touchSail').setPointerCapture(e.pointerId)
- keys.ShiftRight=true
+// Each control owns one pointer. A second thumb must never release the first.
+const stick={x:0,y:0},throttle={held:false,cruise:null,throwing:false}
+const touchReleases=new Map()
+function bindHold(id,press,release,move){
+ const el=$(id)
+ let owner=null
+ function up(e){
+  if(owner===null||(e&&e.pointerId!==owner))return
+  const old=owner
+  owner=null
+  el.classList.remove('pressed')
+  if(el.hasPointerCapture(old))el.releasePointerCapture(old)
+  release()
+ }
+ touchReleases.set(id,up)
+ el.onpointerdown=e=>{
+  if(!flying||paused||pending||owner!==null||e.button!==0)return
+  e.preventDefault()
+  owner=e.pointerId
+  el.setPointerCapture(owner)
+  el.classList.add('pressed')
+  press(e)
+ }
+ if(move)el.onpointermove=e=>{if(e.pointerId===owner)move(e)}
+ el.onlostpointercapture=el.onpointerup=el.onpointercancel=up
 }
-$('touchSail').onlostpointercapture=$('touchSail').onpointerup=$('touchSail').onpointercancel=()=>{keys.ShiftRight=false}
-$('touchSpeed').onclick=()=>{
- if(!flying||paused||pending||groundMode())return
+function clearTouchControls(){
+ for(const up of touchReleases.values())up()
+ if(throttle.cruise!==null){speed=throttle.cruise;throttle.cruise=null}
+}
+window.addEventListener('resize',clearTouchControls)
+
+const pad=$('flightStick'),knob=$('stickKnob')
+function moveStick(e){
+ const dx=e.clientX-stick.cx,dy=e.clientY-stick.cy
+ const distance=Math.hypot(dx,dy),scale=1/max(stick.radius,distance)
+ const x=dx*scale,y=dy*scale
+ knob.style.transform='translate('+x*stick.radius+'px,'+y*stick.radius+'px)'
+ // Ignore thumb jitter near the centre, and tiny off-axis errors in a long turn.
+ const length=min(1,distance/stick.radius)
+ const u=max(0,(length-.12)/.88),response=u*(.45+.55*u)
+ const axis=d=>Math.sign(d)*max(0,Math.abs(d)-.075)
+ const a=axis(x),b=axis(y),gain=response/(Math.hypot(a,b)||1)
+ stick.x=a*gain;stick.y=-b*gain
+}
+bindHold('flightStick',e=>{
+ const rect=pad.getBoundingClientRect()
+ stick.cx=rect.left+rect.width/2;stick.cy=rect.top+rect.height/2
+ stick.radius=rect.width*.34
+ moveStick(e)
+},()=>{
+ stick.x=stick.y=0
+ knob.style.transform=''
+ if(coast.mode==='circle'&&!lens.held)homeLook()
+},moveStick)
+// Sliding a single thumb from boost to throw is equivalent to a separate
+// finger on each. Only the last release ends a continuous throw.
+function syncThrow(){
+ const wasHeld=cargo.held
+ cargo.held=!groundMode()&&(throttle.throwing||$('drop').classList.contains('pressed'))
+ if(cargo.held&&!wasHeld)drop()
+}
+function slideThrow(active){
+ if(throttle.throwing===active)return
+ throttle.throwing=active
+ $('drop').classList.toggle('sliding',active)
+ syncThrow()
+}
+bindHold('drop',()=>settled()?jumpFromGround():syncThrow(),syncThrow)
+$('drop').onclick=e=>{if(e.detail===0)settled()?jumpFromGround():drop()}
+$('touchBank').onclick=()=>{toggleShaping();coastHud()}
+bindHold('touchSail',()=>{keys.ShiftRight=true},()=>{keys.ShiftRight=false})
+bindHold('peek',beginLook,endLook)
+bindHold('touchSpeed',()=>{
+ if(groundMode())return
  if(shelf.mode){
   shelf.range=[6,12,17,25,37,49,57].find(r=>r>shelf.range+.4)||6
   coastHud()
   return
  }
- speed=speed<15?16:speed<24?26:speed<33?36:9
- showLine('飞行速度　'+speed+' m/s',1.4)
-}
-$('peek').onpointerdown=e=>{
- e.preventDefault()
- $('peek').setPointerCapture(e.pointerId)
- beginLook()
-}
-$('peek').onlostpointercapture=$('peek').onpointerup=$('peek').onpointercancel=endLook
+ throttle.cruise??=speed
+ throttle.held=true
+ const r=$('drop').getBoundingClientRect()
+ throttle.target={x:r.left+r.width/2,y:r.top+r.height/2,r:r.width/2}
+},()=>{
+ throttle.held=false
+ slideThrow(false)
+},e=>{
+ if(!throttle.held)return
+ const {x,y,r}=throttle.target
+ slideThrow(Math.hypot(e.clientX-x,e.clientY-y)<r+(throttle.throwing?8:0))
+})

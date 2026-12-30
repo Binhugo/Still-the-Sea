@@ -2,6 +2,10 @@ const clamp=x=>min(1,max(-1,x)),pos=rig.position
 let terrainLift=0
 function fly(dt){
  const oldLift=terrainLift,free=!boundToCoast()
+ if((lens.held||coast.mode==='circle')&&(stick.x||stick.y)){
+  if(lens.home){lens.home=null;document.body.classList.remove('observing')}
+  panLook(stick.x*460*dt,-stick.y*330*dt)
+ }
  if(boundToCoast()){
   if(coast.mode==='circle')adjustSpeed(dt)
   guidedFlight(dt)
@@ -16,6 +20,15 @@ function fly(dt){
 }
 function adjustSpeed(dt){
  if(shelf.mode){const request=keys.KeyS?1.5:keys.KeyW?12:3.55;speed+=(request-speed)*(1-exp(-dt*3.8));return}
+ if(throttle.held){speed=min(36,speed+18*dt);return}
+ if(throttle.cruise!==null){
+  if(!keys.KeyW&&!keys.KeyS){
+   speed+=(throttle.cruise-speed)*(1-exp(-dt*4.2))
+   if(Math.abs(speed-throttle.cruise)>.04)return
+   speed=throttle.cruise
+  }
+  throttle.cruise=null
+ }
  speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
 }
 function flyFree(dt){
@@ -24,10 +37,12 @@ function flyFree(dt){
  pos.y=max(1.55,pos.y-terrainLift)
  terrainLift=0
 
- let steer=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)
- let lift=+(keys.ArrowUp||0)-(keys.ArrowDown||0)
+ // Sample the held displacement every simulation step, even on a still finger.
+ const gain=preferences.steerGain/100
+ let steer=(+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0))*1.18+stick.x*1.85*gain
+ let lift=+(keys.ArrowUp||0)-(keys.ArrowDown||0)+stick.y*gain
  if(lens.held)steer=lift=0
- yaw-=steer*1.18*dt
+ yaw-=steer*dt
  tilt=max(-.97,min(.97,tilt+lift*dt))
  // Blend into level flight only inside the final fraction of a second
  // before the ceiling or water. Avoid a one-frame pitch reset at the limit.
@@ -36,7 +51,7 @@ function flyFree(dt){
  const slopeLimit=Math.sqrt(max(0,room)*2.9/speed)
  tilt=Math.sign(tilt)*min(Math.abs(tilt),slopeLimit)
  // Banking is cosmetic. Only fresh input can rotate the flight vector.
- const rate=steer*1.18+rollInput*sensitivity/max(.005,dt)
+ const rate=steer+rollInput*sensitivity/max(.005,dt)
  const target=Math.tanh(rate*.87)
  // Analytical spring response keeps the roll continuous across short mouse bursts.
  const omega=target*bank<0||Math.abs(target)>Math.abs(bank)?14:8.5

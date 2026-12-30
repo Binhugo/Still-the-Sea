@@ -4,7 +4,7 @@ let flying=false,paused=false,first=false,keys={},yaw=0,tilt=0,bank=0,t=0,beat=0
 rig.position.y=8
 const center=$('center'),msg=$('msg'),start=$('start'),state=$('state')
 const isTouch=()=>matchMedia('(pointer:coarse)').matches
-msg.textContent=isTouch()?'滑动屏幕控制飞行':'点击后锁定鼠标　·　Esc 释放'
+msg.textContent=isTouch()?'左手摇杆转向升降　·　右手投石、按住加速':'点击后锁定鼠标　·　Esc 释放'
 let hintUntil=0
 function pageMode(mode){
  closeSky()
@@ -67,15 +67,7 @@ function drop(){
  releaseStone(throwPower()+extra+tideShot())
 }
 start.onclick=()=>{manual=false;play()}
-$('pause').onclick=pause;$('view').onclick=view;$('drop').onpointerdown=e=>{
- if(e.button!==0)return
- e.preventDefault()
- if(settled()){jumpFromGround();return}
- $('drop').setPointerCapture(e.pointerId)
- cargo.held=true;drop()
-}
-$('drop').onpointerup=$('drop').onpointercancel=$('drop').onlostpointercapture=()=>{cargo.held=false}
-$('drop').onclick=e=>{if(e.detail===0)settled()?jumpFromGround():drop()}
+$('pause').onclick=pause;$('view').onclick=view
 $('guideBtn').onclick=()=>toggleGuide()
 onkeydown=e=>{
  if(opening.active){

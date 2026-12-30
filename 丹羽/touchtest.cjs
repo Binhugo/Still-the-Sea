@@ -25,7 +25,7 @@ fs.mkdirSync(out,{recursive:true})
   await tap('#touchSail')
   assert(await p.evaluate(()=>!keys.ShiftRight))
   await tap('#touchSpeed')
-  assert.equal(await p.evaluate(()=>speed),26)
+  assert(await p.evaluate(()=>speed===16&&!throttle.held))
   await tap('#drop');await shot('flying')
   await tap('#orbitButton')
   await p.evaluate(()=>{

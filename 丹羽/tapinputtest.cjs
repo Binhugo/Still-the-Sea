@@ -65,7 +65,7 @@ const html=fs.readFileSync(process.argv[3]||path.resolve(__dirname,'../海未平
   for(const [width,height] of [[480,320],[568,320],[600,340],[601,350],[640,360],[740,360],[812,375],[844,490],[932,430]]){
    await phone.setViewportSize({width,height})
    const result=await phone.evaluate(()=>{
-    const controls=[...document.querySelectorAll('nav button,#touch button,#currentCharge')].filter(el=>el.offsetHeight)
+    const controls=[...document.querySelectorAll('nav button,#flightStick,#touch button,#currentCharge')].filter(el=>el.offsetHeight)
     const overlaps=[]
     for(const [i,a] of controls.entries()){
      const x=a.getBoundingClientRect()

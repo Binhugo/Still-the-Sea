@@ -15,6 +15,7 @@ function toggleShaping(){
  if(!flying||paused||pending)return
  if(groundMode())return showLine('起飞后可按 T 定点投石')
  if(coast.mode==='circle')freeCoast()
+ clearTouchControls()
  shelf.mode=!shelf.mode
  if(shelf.mode){shelf.cruise=speed;guide=false}
  else if(shelf.cruise)speed=shelf.cruise

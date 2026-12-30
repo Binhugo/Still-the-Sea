@@ -55,7 +55,22 @@
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
 <div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
-<div id="touch"><button id="touchBank" aria-label="切换定点筑堤">筑堤</button><button id="touchSail" aria-label="按住滑翔">滑翔</button><button id="touchSpeed" aria-label="切换速度">调速</button><button id="landButton" hidden>栖息</button><button id="orbitButton" hidden>绕岛</button><button id="drop">投石</button><button id="peek">环视</button></div>
+<div id="flightStick" role="group" aria-label="方向摇杆，左右转弯，上下升降，落地后行走">
+ <svg viewBox="0 0 100 100" aria-hidden="true">
+  <circle cx="50" cy="50" r="32" stroke-dasharray=".5 4.53"/>
+  <path d="M43 13 50 6 57 13 50 10Z M43 87 50 94 57 87 50 90Z M13 43 6 50 13 57 10 50Z M87 43 94 50 87 57 90 50Z"/>
+ </svg>
+ <span id="stickKnob"></span>
+</div>
+<div id="touch">
+ <button id="touchBank" aria-label="切换定点筑堤">筑堤</button>
+ <button id="touchSail" aria-label="按住滑翔">滑翔</button>
+ <button id="landButton" hidden>栖息</button>
+ <button id="orbitButton" hidden>绕岛</button>
+ <button id="peek" aria-label="按住环视">环视</button>
+ <button id="touchSpeed" aria-label="按住加速，松开恢复巡航">加速</button>
+ <button id="drop">投石</button>
+</div>
 <div id="center">
  <label id="mix" hidden>潮痕<input id="musicVolume" aria-label="音乐音量" type="range" min="5" max="100" step="5" value="90"><output id="mixLevel" for="musicVolume">90%</output></label>
  <div id="musicError" role="status" hidden>音乐未能播放，点音符重试</div>
@@ -108,7 +123,7 @@
    <div>E<span>行囊</span></div><div>X<span>潮石散投</span></div><div>WASD<span>岛上步行</span></div>
    <div>M<span>海图</span></div><div>J / L<span>流转 / 候时</span></div><div>U / N<span>音乐 / 风浪</span></div><div>T<span>定点筑堤</span></div><div>B<span>切换天色</span></div><div>R<span>镜头复位</span></div><div>K<span>保存画面</span></div><div>C<span>侧方近看</span></div><div>H<span>隐藏界面</span></div><div>Esc<span>释放鼠标</span></div>
   </div>
-  <div class="touchHelp">滑动转向，按住「环视」观察四周。点「筑堤」后用距离键调整落点，按住「投石」铺岸。停在陆地上时，左侧滑动行走，右侧滑动环视，点「跳跃」越过低洼处。</div>
+  <div class="touchHelp">左手推摇杆，左右转弯，上推爬升，下拉俯冲。推得越远转得越快，松手保持航向。右手点「投石」落一石，按住连投。按住「加速」再滑到「投石」，能边加速边投。松手恢复巡航。按住「环视」用摇杆观察。筑堤时点距离键调整落点。上岛后用摇杆走路，点「跳跃」越过障碍。</div>
   <label class="tune">转向灵敏度<input id="steerGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <label class="tune">环视灵敏度<input id="lookGain" type="range" min="30" max="180" step="5" value="100"><output>100%</output></label>
   <div class="panelEnd"><button id="defaultPrefs">恢复默认</button><button id="done">完成</button></div>

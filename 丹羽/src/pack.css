@@ -1,18 +1,9 @@
-@media(pointer:coarse){
- .flying #touch{gap:8px}
- .flying #touch button{padding:0;font-size:14px;width:clamp(43px,15.5vw,55px);height:clamp(43px,15.5vw,55px)}
- #currentCharge{max-width:130px}
-}
 @media(pointer:coarse) and (max-width:670px){
- .flying #touch{bottom:12%;max-width:95vw}
- .flying #currentCharge{bottom:22%;left:auto;right:var(--pad)}
  .flying #closeToLand{bottom:auto;top:18.5%}
  .flying:has(#encounter:not([hidden])) #closeToLand{left:auto;right:var(--pad);transform:none;top:24%}
  #state #shells{bottom:103%}
 }
 @media(pointer:coarse) and (max-height:475px) and (min-width:550px){
- .flying #touch{bottom:4%}
- .flying #currentCharge{bottom:7%;left:var(--pad);right:auto}
  body.flying:not(.locked) #line{top:18%}
  .flying #closeToLand{top:24%}
 }
@@ -152,15 +143,8 @@
  #options #bindings{padding:2px 0;row-gap:3px}
 }
 @media(pointer:coarse){#shellKey{display:none} .flying #line{top:14.5%}}
-@media(pointer:coarse){
- .flying #touch{max-width:94vw;gap:clamp(4px,1.7vw,8px)}
- .flying #touch button{width:clamp(41px,13.6vw,55px);height:clamp(41px,13.6vw,55px);white-space:nowrap;letter-spacing:0}
- .flying #touch #touchSail:active{background:#f8e6bf55}
- .flying #touch #touchBank{border-radius:50% 50% 12% 50%}
-}
 @media(max-width:470px) and (pointer:coarse){
  nav{left:10px;right:10px;gap:0;justify-content:space-between}
  nav button{padding:6px 3px;min-width:0;letter-spacing:0;white-space:nowrap;font-size:13px}
  nav button svg{width:18px;height:18px}
- #touch #touchSpeed,#touch #touchBank{font-size:13px}
 }

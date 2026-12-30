@@ -101,10 +101,12 @@ function walkInput(){
  const f=stride
  let along=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)
  let side=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)
+ const walking=!lens.held&&(stick.x||stick.y)
+ if(walking){along=stick.y;side=stick.x}
  if(f.press&&t>f.press.until)f.press=null
  if(f.press&&!along&&!side){along=f.press.z;side=f.press.x}
  return {moving:!!(along||side),dir:cam.rotation.y-Math.atan2(side,along),
-  fast:!!(keys.ShiftLeft||keys.ShiftRight||f.press?.long)}
+  fast:!!(keys.ShiftLeft||keys.ShiftRight||f.press?.long||(walking&&Math.hypot(side,along)>.75))}
 }
 function changeShore(){
  const at=findReef(pos,nearReefs)||shoalOwner(pos)

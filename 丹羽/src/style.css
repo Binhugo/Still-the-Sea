@@ -300,26 +300,4 @@ body:not(.title) #alternate,.inStory>*:not(#opening):not(canvas){display:none!im
 @media(max-height:480px){#alternate{margin:0 auto -5px}#alternate button{padding:4px 10px;font-size:14px}}
 @keyframes arrive{from{opacity:0}}
 .flying #hint,.flying #state,.flying #aim,.flying nav{animation:arrive .68s ease-out}
-/* During a stone's descent the two landing actions appear before the sail
-   hides. Leave the scatter control its own space even with all seven keys. */
-@media (pointer:coarse) and (orientation:landscape) and (max-height:550px){
- html[data-taptap] .flying{
-  --edge-l:max(var(--pad),env(safe-area-inset-left));
-  --edge-r:max(var(--pad),env(safe-area-inset-right));
-  --edge-b:max(4vh,calc(env(safe-area-inset-bottom) + 5px));
- }
- html[data-taptap] .flying #touch{
-  right:var(--edge-r);bottom:var(--edge-b);gap:clamp(4px,1vw,8px);
-  max-width:calc(100vw - var(--edge-l) - var(--edge-r) - 140px);
- }
- html[data-taptap] .flying #touch button{height:auto;aspect-ratio:1;min-width:42px}
- html[data-taptap] .flying #currentCharge{
-  left:var(--edge-l);right:auto;bottom:var(--edge-b);white-space:nowrap;font-size:13px;
- }
- html[data-taptap] #chargeBtn{min-height:42px}
-}
-@media (pointer:coarse) and (orientation:landscape) and (max-width:600px) and (max-height:550px){
- html[data-taptap] .flying #touch{max-width:calc(100vw - var(--edge-l) - var(--edge-r))}
- html[data-taptap] .flying #touch button{width:46px}
- html[data-taptap] .flying #currentCharge{bottom:calc(var(--edge-b) + 52px)}
-}
+#flightStick{display:none}

@@ -9,6 +9,7 @@ const code=sections.map(name=>'// '+name+'\n'+read('src/'+name+'.js')).join('\n'
  .replace('@tide-mp3',()=>fs.readFileSync(path.join(__dirname,'src/tide.mp3')).toString('base64'))
 new vm.Script(code,{filename:'海未平.js'})
 const tag='<script src="../three.min.js"></script>'
-const doc=read('src/page.html').replace('/* @styles */',()=>read('src/style.css')+'\n'+read('src/pack.css')+'\n'+read('src/encounters.css')+'\n'+read('src/studio.css')+'\n'+read('src/yard.css')+'\n'+read('src/atlas.css')+'\n'+read('src/log.css'))+'\n'+tag+'\n<script>\n'+code+'\n</script></html>\n'
+const styles=['style','pack','encounters','studio','yard','atlas','log','touch'].map(name=>read('src/'+name+'.css')).join('\n')
+const doc=read('src/page.html').replace('/* @styles */',()=>styles)+'\n'+tag+'\n<script>\n'+code+'\n</script></html>\n'
 fs.writeFileSync(path.join(__dirname,'index.html'),doc)
 module.exports={doc,tag,read}

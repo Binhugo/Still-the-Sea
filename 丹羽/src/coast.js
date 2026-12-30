@@ -22,12 +22,14 @@ function shorelineSupply(){
  return target&&metersTo(pos,target)<=reachOf(target)+3?target:null
 }
 function freeCoast(){
+ clearTouchControls()
  coast.reef=null;coast.mode='free'
  coast.rested=0;coast.turn=0
  terrainLift=max(0,pos.y-64);speed=max(5,speed)
  homeLook()
 }
 function assignCoast(mode,reef){
+ clearTouchControls()
  if(shelf.mode){shelf.mode=false;speed=shelf.cruise||16}
  if(settled()){yaw+=stride.facing;az=wrapAngle(az-stride.facing);fixFeet()}
  if(!boundToCoast())coast.cruise=speed
@@ -178,10 +180,12 @@ function coastHud(){
  const free=c.mode==='free'
  $('touchBank').hidden=!free
  $('touchSail').hidden=!free||active||shelf.mode
- const tapRange=shelf.mode?Math.round(shelf.range)+'米':'调速'
+ pad.hidden=groundMode()&&!settled()
+ const tapRange=shelf.mode?Math.round(shelf.range)+'米':'加速'
  if($('touchSpeed').textContent!==tapRange){
   $('touchSpeed').textContent=tapRange
-  $('touchSpeed').setAttribute('aria-label',shelf.mode?'变更投石距离，当前'+tapRange:'切换速度')
+  $('touchSpeed').classList.toggle('range',shelf.mode)
+  $('touchSpeed').setAttribute('aria-label',shelf.mode?'变更投石距离，当前'+tapRange:'按住加速，松开恢复巡航')
  }
  const action=shelf.mode?'收堤':'筑堤'
  if($('touchBank').textContent!==action)$('touchBank').textContent=action

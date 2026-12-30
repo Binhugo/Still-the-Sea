@@ -174,6 +174,10 @@ function hud(){
  label('total','已筑 '+count+' 石')
  label('height',String(Math.round(pos.y)))
  label('velocity',String(Math.round(settled()?stride.velocity:coast.mode==='circle'?min(speed,coast.radius*1.18):speed)))
+ if(throttle.held){
+  const text=$('velocity').textContent+' m/s'
+  if($('touchSpeed').dataset.velocity!==text)$('touchSpeed').dataset.velocity=text
+ }
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
  $('guideBtn').hidden=!goal||!flying
