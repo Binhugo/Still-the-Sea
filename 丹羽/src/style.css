@@ -87,7 +87,6 @@ nav #musicText{font-size:.9em;white-space:nowrap}
 @media(pointer:coarse){
  .flying #touch{position:fixed;right:var(--pad);bottom:14%;display:flex;gap:12px}
  #touch button{font-size:15px;background:#0c304855;border:1px solid var(--hair);border-radius:50%;width:55px;height:55px}
- .observing #peek{background:#f3efdb4a}
 }
 @media(max-height:550px){
  #center{bottom:5%}#msg{margin-top:6px;font-size:13px}
@@ -301,3 +300,13 @@ body:not(.title) #alternate,.inStory>*:not(#opening):not(canvas){display:none!im
 @keyframes arrive{from{opacity:0}}
 .flying #hint,.flying #state,.flying #aim,.flying nav{animation:arrive .68s ease-out}
 #flightStick,.stickChoice{display:none}
+/* Keep the menu near the left safe edge and leave the far side free for panning. */
+body:not(.locked) nav{
+ left:max(clamp(6px,1.6vw,24px),calc(env(safe-area-inset-left) + 6px));
+ right:auto;justify-content:flex-start;top:max(env(safe-area-inset-top),min(2.4vh,18px));
+}
+body.paused #pauseTitle{top:max(12%,70px)}
+body.title header{top:max(11%,56px)}
+@media(max-height:400px){
+ body.title header{top:max(14%,47px)}
+}

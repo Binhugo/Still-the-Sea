@@ -49,7 +49,7 @@ function frame(now){
  const skim=max(0,min(1,(4-pos.y+groundSurface(pos.x,pos.z))/2.4))
  const gale=uniforms.climate.value.y
  const skimmingBank=skim*(1-coast.fold)*(Math.abs(bank)+.31*gale)
- let boost=(keys.KeyW||throttle.held)&&!groundMode()
+ let boost=(keys.KeyW||throttle.held)&&!throttle.braking&&!groundMode()
  let urge=max(boost?1:0,min(1,max(0,aero.lean*2)), min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
  urge*=1-.974*aero.glide
  if(opening.active)urge=0

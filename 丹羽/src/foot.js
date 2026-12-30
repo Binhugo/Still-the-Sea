@@ -101,7 +101,7 @@ function walkInput(){
  const f=stride
  let along=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0)
  let side=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)
- const walking=!stickLooks()&&(stick.x||stick.y)
+ const walking=!mouseLooking()&&(stick.x||stick.y)
  if(walking){along=stick.y;side=stick.x}
  if(f.press&&t>f.press.until)f.press=null
  if(f.press&&!along&&!side){along=f.press.z;side=f.press.x}

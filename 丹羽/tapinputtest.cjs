@@ -79,7 +79,7 @@ const html=fs.readFileSync(process.argv[3]||path.resolve(__dirname,'../海未平
    })
    // The cast is still airborne. Preselect landing or orbit, but no shore
    // exists yet for a scatter, and empty hands cannot make another cast.
-   assert.deepEqual(result,{touch:5,overlaps:[],charging:false},width+'×'+height)
+   assert.deepEqual(result,{touch:6,overlaps:[],charging:false},width+'×'+height)
   }
   await phone.close()
   assert.deepEqual(errors,[])

@@ -5,44 +5,55 @@ const {pathToFileURL}=require('node:url')
 const {chromium}=require('playwright')
 const url=pathToFileURL(path.resolve(process.argv[3]||path.join(__dirname,'.taptap/h5/index.html'))).href
 const sizes=[[480,320],[568,320],[667,375],[844,390],[932,430],[1180,820],[320,568],[390,844]]
-const actions=['drop','touchBank','touchRange','chargeBtn','touchSpeed','touchSail','landButton','orbitButton','peek']
+const actions=['drop','touchBank','touchRange','chargeBtn','touchSpeed','touchBrake','touchSail','landButton','orbitButton']
 
-function inspect({actions,show,hide}){
+function inspect({actions,show,inactive,primary,slotLabel,reference,stick}){
  const errors=[]
  const rect=el=>el.getBoundingClientRect()
  const visible=el=>el&&el.offsetHeight>0&&getComputedStyle(el).visibility!=='hidden'
  const buttons=actions.map(id=>$(id)).filter(visible)
- for(const id of show)if(!visible($(id)))errors.push('missing '+id)
- for(const id of hide)if(visible($(id)))errors.push('unexpected '+id)
+ if($('peek'))errors.push('obsolete peek button')
+ if(visible($('flightStick'))!==stick)errors.push('wrong stick state')
+ for(const id of actions)if(show.includes(id)!==visible($(id)))errors.push((show.includes(id)?'missing ':'unexpected ')+id)
+ if($(primary)?.textContent!==slotLabel)errors.push('expected '+slotLabel+' in speed slot')
  for(const el of buttons){
   const r=rect(el)
   if(innerWidth>innerHeight?r.left<innerWidth/2-.1:
-    ['drop','touchSpeed'].includes(el.id)&&r.x+r.width/2<innerWidth/2)errors.push('wrong side '+el.id)
-  if(!el.classList.contains('ready'))errors.push('unlit '+el.id)
+    ['drop',primary].includes(el.id)&&r.x+r.width/2<innerWidth/2)errors.push('wrong side '+el.id)
+  const off=inactive.includes(el.id)
+  if((el.getAttribute('aria-disabled')==='true')!==off)errors.push('wrong availability '+el.id)
+  if(off&&Number(getComputedStyle(el).opacity)>=1)errors.push('not dimmed '+el.id)
+  if(el.classList.contains('ready')===off)errors.push('wrong highlight '+el.id)
  }
- // A newly available action should stay closer to its own primary control.
- if(visible($('drop'))&&visible($('touchSpeed'))){
-  const distance=(a,b)=>{
-   const p=rect(a),q=rect(b)
-   return Math.hypot(p.x+p.width/2-q.x-q.width/2,p.y+p.height/2-q.y-q.height/2)
-  }
-  for(const el of buttons){
-   const stone=['drop','touchBank','touchRange','chargeBtn'].includes(el.id)
-   if((distance(el,$('drop'))<distance(el,$('touchSpeed')))!==stone)errors.push('wrong group '+el.id)
-  }
+ // Compare physical centre spacing to the old two-arc layout, even if
+ // the updated version also scales down the buttons themselves.
+ const center=el=>{const r=rect(el);return [r.x+r.width/2,r.y+r.height/2]}
+ const distance=([x,y],[a,b])=>Math.hypot(x-a,y-b)
+ const drop=center($('drop')),speed=center($(primary))
+ const oldUnit=innerWidth<=355?41:Math.max(42,Math.min(innerWidth*.07,innerHeight*.122,56))
+ if(distance(drop,speed)<=oldUnit*Math.hypot(.93,1.65))errors.push('primary controls too close')
+ if(reference){
+  if(distance(reference.drop,drop)>1)errors.push('drop moved')
+  if(distance(reference.speed,speed)>1)errors.push('speed slot moved')
  }
- const targets=[...buttons,$('flightStick'),...document.querySelectorAll('nav button')].filter(visible)
+ for(const el of buttons){
+  const stone=el.id!==primary&&['drop','touchBank','touchRange','chargeBtn'].includes(el.id)
+  if((distance(center(el),drop)<distance(center(el),speed))!==stone)errors.push('wrong group '+el.id)
+ }
+ const nav=[...document.querySelectorAll('nav button')].filter(visible)
+ if(!nav.length||rect(nav[0]).left>Math.max(18,.04*innerWidth))errors.push('navigation not left-aligned')
+ const targets=[...buttons,$('flightStick'),...nav].filter(visible)
  for(const [i,a] of targets.entries()){
   const r=rect(a)
   if(r.left<-.1||r.top<-.1||r.right>innerWidth+.1||r.bottom>innerHeight+.1)errors.push('clipped '+a.id)
   const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
-  if(a.disabled||!a.contains(hit))errors.push('blocked '+a.id+' by '+(hit?.id||hit?.tagName))
+  if(!inactive.includes(a.id)&&(a.disabled||!a.contains(hit)))errors.push('blocked '+a.id+' by '+(hit?.id||hit?.tagName))
   for(const b of targets.slice(i+1)){
    const q=rect(b)
    if(r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top)errors.push('overlap '+a.id+'/'+b.id)
   }
  }
- return errors
+ return {errors,drop,speed}
 }
 
 ;(async()=>{
@@ -64,19 +75,22 @@ function inspect({actions,show,hide}){
   })
   const tap=id=>page.tap('#'+id)
   const tick=n=>page.evaluate(n=>{for(let i=0;i<n;i++)frame(last+1000/60)},n)
-  async function check(scene,show,hide){
+  const slots=new Map()
+  async function check(scene,show,{inactive=[],primary='touchSpeed',slotLabel='加速',stick=true}={}){
    await page.evaluate(()=>hud())
    for(const [width,height] of sizes){
     await page.setViewportSize({width,height})
-    const errors=await page.evaluate(inspect,{actions,show:['flightStick',...show],hide})
+    const result=await page.evaluate(inspect,{actions,show:['drop',primary,...show],inactive,primary,slotLabel,stick,reference:slots.get(width)})
+    if(!slots.has(width))slots.set(width,result)
+    const {errors}=result
     if(errors.length)failures.push(scene+' '+width+'x'+height+' '+errors.join(', '))
    }
    await page.setViewportSize({width:844,height:390})
   }
   const near=['landButton','orbitButton']
-  const flight=['touchSpeed','peek']
-  const shore=['drop','touchBank',...near,...flight]
-  await check('open sea',['drop','touchBank','touchSail',...flight],[...near,'touchRange','chargeBtn'])
+  const shore=['touchBank','touchBrake',...near]
+  const empty={inactive:['drop']}
+  await check('open sea',['touchBank','touchSail','touchBrake'])
   // Keep the pressed target in place as the last stone leaves the beak.
   const cdp=await page.context().newCDPSession(page)
   const box=await page.locator('#drop').boundingBox()
@@ -89,7 +103,7 @@ function inspect({actions,show,hide}){
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
   await tick(1)
   assert(await page.evaluate(()=>!cargo.held))
-  await check('falling',[...near,...flight,'touchBank'],['drop','chargeBtn','touchRange','touchSail'])
+  await check('falling',shore,empty)
   // Advance to the first reef, inside its approach radius but beyond resupply.
   await page.evaluate(()=>{
    for(let i=0;i<240&&!isles.length;i++)frame(last+1000/60)
@@ -98,12 +112,15 @@ function inspect({actions,show,hide}){
    frame(last+1000/60)
   })
   assert(await page.evaluate(()=>localReef()&&!shorelineSupply()))
-  await check('approach',[...near,...flight,'touchBank'],['drop','chargeBtn','touchSail','touchRange'])
+  await check('approach',shore,empty)
   await tick(120)
   assert(await page.evaluate(()=>shorelineSupply()&&pebble.visible))
-  await check('shore',[...shore,'chargeBtn'],['touchRange','touchSail'])
+  await check('shore',[...shore,'chargeBtn'])
+  await page.evaluate(()=>cargo.cooldown=t+.1)
+  await check('throw cooldown',[...shore,'chargeBtn'],empty)
+  await tick(7)
   await tap('touchBank')
-  await check('building',['touchBank','touchRange','drop','chargeBtn','peek',...near],['touchSpeed','touchSail'])
+  await check('building',['touchRange','chargeBtn',...near],{primary:'touchBank',slotLabel:'收堤'})
   const oldRange=await page.evaluate(()=>shelf.range)
   await tap('touchRange')
   assert(await page.evaluate(previous=>shelf.mode&&shelf.range!==previous,oldRange))
@@ -111,24 +128,45 @@ function inspect({actions,show,hide}){
   await tap('chargeBtn')
   await tick(1)
   assert(await page.evaluate(()=>journal.charges===1&&cargo.tideUntil>t&&!!shorelineSupply()))
-  await check('cooldown',shore,['chargeBtn','touchRange','touchSail'])
+  await check('scatter cooldown',shore)
   await tap('orbitButton')
   await tick(150)
   assert(await page.evaluate(()=>coast.mode==='circle'&&cargo.tideUntil<=t))
-  await check('orbit',[...near,...flight,'chargeBtn','drop'],['touchBank','touchRange','touchSail'])
+  await check('orbit',[...near,'touchBrake','chargeBtn'])
   await tap('chargeBtn')
   await tick(100)
   assert(await page.evaluate(()=>!journal.charges&&count===21))
-  await check('spent',[...near,...flight,'drop'],['chargeBtn','touchBank','touchRange'])
+  await check('spent',[...near,'touchBrake'])
+  // Landing during speed recovery should not save a temporary orbit speed.
+  const cruise=await page.evaluate(()=>speed)
+  const brake=await page.locator('#touchBrake').boundingBox()
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{
+   x:brake.x+brake.width/2,y:brake.y+brake.height/2,id:1
+  }]})
+  await tick(20)
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await tick(4)
+  assert(await page.evaluate(()=>speed)<cruise-1)
   await tap('landButton')
+  await tick(2)
+  await check('landing',[],{primary:'landButton',slotLabel:'取消',stick:false,...empty})
   await tick(350)
   assert(await page.evaluate(()=>settled()&&$('drop').textContent==='跳跃'))
-  await check('rest',[...near,'drop','peek'],['chargeBtn','touchBank','touchSpeed','touchRange','touchSail'])
+  const ground={primary:'landButton',slotLabel:'起飞'}
+  await check('rest',['orbitButton'],ground)
   await tap('drop')
   await tick(12)
-  assert(await page.evaluate(()=>!!stride.jump&&$('drop').hidden))
+  assert(await page.evaluate(()=>!!stride.jump&&$('drop').textContent==='跳跃'))
+  await check('jump',['orbitButton'],{...ground,...empty})
   await tick(40)
   assert(await page.evaluate(()=>!stride.jump&&!$('drop').hidden&&$('drop').classList.contains('ready')))
+  await tap('landButton')
+  await tick(2)
+  await check('takeoff',[],{inactive:['touchSpeed','drop'],stick:false})
+  await tick(120)
+  assert(await page.evaluate(()=>coast.mode==='free'&&$('drop').textContent==='投石'))
+  assert(Math.abs(await page.evaluate(()=>speed)-cruise)<.05,'takeoff must restore pre-braking cruise')
+  await check('airborne again',shore)
   assert.deepEqual(failures,[])
   console.log('PASS touch layout, hit targets and contextual actions in '+sizes.length+' viewports')
  }finally{await browser.close()}

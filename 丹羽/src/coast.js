@@ -121,7 +121,8 @@ function guidedFlight(dt){
   yaw+=min(2.65*dt,max(-2.65*dt,change))
   tilt=c.startTilt*(1-ease)
   targetBank=-rate*.51
-  c.cruise=speed
+  // A perch taken mid-brake must preserve the speed for the next takeoff.
+  c.cruise=throttle.cruise??speed
  }else if(c.mode==='approach'){
   yaw=c.startYaw+wrapAngle(c.finalYaw-c.startYaw)*ease01(u/.84)
   const floor=perchY(reef)
@@ -179,6 +180,9 @@ function coastHud(){
  const c=coast
  const free=c.mode==='free'
  const airborne=!groundMode(),moving=airborne||settled()
+ const onLand=settled()||c.mode==='approach'
+ const layout=onLand?'land':shelf.mode?'build':c.mode
+ if($('touch').dataset.mode!==layout)$('touch').dataset.mode=layout
  const landing=active||preparing
  const sail=free&&!landing&&!shelf.mode
  if(!sail)touchReleases.get('touchSail')()
@@ -186,12 +190,14 @@ function coastHud(){
  if($('touchBank').ariaPressed!==String(shelf.mode))$('touchBank').ariaPressed=String(shelf.mode)
  touchAction('touchRange',free&&shelf.mode,Math.round(shelf.range)+'米')
  touchAction('touchSail',sail)
- touchAction('touchSpeed',airborne&&!shelf.mode)
- touchAction('peek',moving)
+ // Both thumb positions stay occupied through all flight and landing phases.
+ // The upper slot exits construction, cancels landing or starts takeoff.
+ touchAction('touchSpeed',!onLand&&!shelf.mode,null,airborne)
+ touchAction('touchBrake',airborne&&!shelf.mode)
  pad.hidden=!moving
  // Once pressed, keep the target under the thumb through refill and cooldown.
  const canThrow=pebble.visible&&t>=cargo.cooldown
- touchAction('drop',settled()?!stride.jump:airborne&&(canThrow||cargo.held),settled()?'跳跃':'投石')
+ touchAction('drop',true,settled()?'跳跃':'投石',settled()?!stride.jump:airborne&&(canThrow||cargo.held))
  touchAction('landButton',landing&&c.mode!=='leave',settled()?'起飞':c.mode==='approach'?'取消':'栖息')
  touchAction('orbitButton',landing&&moving,c.mode==='circle'?'离开':'绕岛')
  $('closeToLand').hidden=!active

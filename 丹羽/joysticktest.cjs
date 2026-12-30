@@ -38,7 +38,8 @@ async function checkLayout(page){
      if(r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top)problems.push(a.id+' / '+b.id)
     }
    }
-   for(const id of ['flightStick','drop','touchSpeed']){
+   if($('peek'))problems.push('obsolete peek button')
+   for(const id of ['flightStick','drop','touchSpeed','touchBrake']){
     const el=$(id),r=el.getBoundingClientRect()
     if(Math.min(r.width,r.height)<40)problems.push('small or hidden '+id)
     if(id==='flightStick'?r.right>innerWidth/2:r.left<innerWidth/2)problems.push('wrong side '+id)
@@ -109,10 +110,6 @@ async function checkLayout(page){
   assert(idle.yaw>gentle.yaw&&idle.yaw-gentle.yaw<gentle.yaw-turn.yaw,'stick deflection sets turn rate')
   assert(turn.yaw<gentle.yaw-.2&&held.yaw<turn.yaw-.2,'holding right must keep turning without move events')
   assert((await center('stickKnob')).x>stick.x+10)
-  await touch.down(2,await center('peek'))
-  assert.equal((await tick(24)).yaw,held.yaw,'look around without changing heading')
-  assert(await p.evaluate(()=>lens.held&&Math.abs(az)>.1))
-  await touch.up(2)
   await push(0,-62)
   const up=await tick(15)
   assert(up.tilt>held.tilt+.08,'push up to climb')
@@ -128,6 +125,42 @@ async function checkLayout(page){
    journal.tool='basket';journal.levels.basket=3;storeStones(7)
   })
   const cruise=await tick()
+  // The right thumb can slow down without taking the stick away from the left.
+  // Keep a non-default cruise to catch restoring to a hard-coded speed.
+  const brake=await center('touchBrake')
+  await touch.down(1,stick)
+  await push(62,0)
+  await touch.down(2,brake)
+  const braking=await tick(15)
+  assert(braking.speed<cruise.speed&&braking.speed>5&&braking.yaw<cruise.yaw-.1,'brake while steering')
+  const slow=await tick(135)
+  assert(Math.abs(slow.speed-5)<.05&&slow.yaw<braking.yaw-1,'hold at minimum speed while turning')
+  await touch.up(2)
+  assert.equal((await tick()).speed,slow.speed,'brake release must not snap to cruise')
+  const recovering=await tick(8)
+  assert(recovering.speed>slow.speed&&recovering.speed<cruise.speed&&recovering.yaw<slow.yaw,'smooth recovery preserves steering')
+  await touch.up(1)
+  await touch.down(2,brake)
+  assert((await tick(12)).speed<recovering.speed,'brake again before recovery ends')
+  await touch.up(2)
+  assert(Math.abs((await tick(150)).speed-cruise.speed)<.05,'repeated brake restores the original cruise')
+
+  // Changing hands between brake and boost during recovery must not overwrite
+  // the cruise target with the speed at the instant of the second press.
+  for(const [first,second,sign] of [['touchBrake','touchSpeed',-1],['touchSpeed','touchBrake',1]]){
+   await touch.down(2,await center(first))
+   const start=await tick(36)
+   assert((start.speed-cruise.speed)*sign>0,first+' changes speed')
+   await touch.up(2)
+   const between=await tick(4)
+   assert((between.speed-cruise.speed)*sign>0,'not yet back at cruise')
+   await touch.down(2,await center(second))
+   const reversed=await tick(120)
+   assert((reversed.speed-cruise.speed)*sign<0,first+' to '+second+' reverses speed change')
+   await touch.up(2)
+   assert(Math.abs((await tick(150)).speed-cruise.speed)<.05,first+' to '+second+' restores initial cruise')
+  }
+
   // A single primary touch can also generate a compatibility click on release.
   // It must not trigger the former tap-to-cycle speed control.
   await touch.down(2,await center('touchSpeed'))
@@ -138,12 +171,13 @@ async function checkLayout(page){
   await touch.up(3)
   assert((await tick(100)).speed>35.9,'secondary lift must not release primary boost')
   await touch.up(2)
-  assert(Math.abs((await tick(150)).speed-cruise.speed)<.05)
+  const beforeTurn=await tick(150)
+  assert(Math.abs(beforeTurn.speed-cruise.speed)<.05)
   await touch.down(1,stick)
   await push(-62,0)
   await touch.down(2,await center('touchSpeed'))
   const fast=await tick(150)
-  assert(fast.yaw>cruise.yaw+1&&fast.speed>35.9,'hold boost while turning')
+  assert(fast.yaw>beforeTurn.yaw+1&&fast.speed>35.9,'hold boost while turning')
   await touch.down(3,await center('drop'))
   const triple=await tick(32)
   assert(triple.held&&triple.casts>=fast.casts+2&&triple.yaw>fast.yaw+.2&&triple.speed>35.9,'three simultaneous controls')
@@ -158,14 +192,16 @@ async function checkLayout(page){
   assert.equal(coast.yaw,steering.yaw)
   assert(Math.abs(coast.speed-cruise.speed)<.05,'return to previous cruise speed')
 
-  for(const interrupt of ['cancel','pause']){
+  for(const key of ['touchSpeed','touchBrake'])for(const interrupt of ['cancel','pause']){
+   await p.evaluate(()=>storeStones(7))
    const before=await tick()
    await touch.down(1,stick)
    await push(62,0)
-   await touch.down(2,await center('touchSpeed'))
+   await touch.down(2,await center(key))
    await touch.down(3,await center('drop'))
    const active=await tick(20)
-   assert(active.held&&active.speed>cruise.speed&&active.yaw<before.yaw-.1)
+   const changed=key==='touchSpeed'?active.speed>cruise.speed:active.speed<cruise.speed
+   assert(active.held&&changed&&active.yaw<before.yaw-.1,key+' must be active before '+interrupt)
    if(interrupt==='pause'){
     await p.evaluate(()=>window.dispatchEvent(new Event('blur')))
     const frozen=await tick()
@@ -177,7 +213,7 @@ async function checkLayout(page){
    assert(!reset.held&&!reset.paused,interrupt)
    const steady=await tick(150)
    assert.equal(steady.yaw,reset.yaw,interrupt)
-   assert(Math.abs(steady.speed-cruise.speed)<.05,interrupt+' left boost active')
+   assert(Math.abs(steady.speed-cruise.speed)<.05,interrupt+' left '+key+' active')
    await neutral()
   }
 
@@ -223,6 +259,6 @@ async function checkLayout(page){
   await tick(60)
   assert(await p.evaluate(()=>settled()&&!stride.walking))
   assert.deepEqual(errors,[])
-  console.log('PASS joystick layout, dead zone, sustained turn, pitch, triple touch, two-thumb slide, cruise, cancel, pause, walking and jump')
+  console.log('PASS joystick layout, steering, pitch, throttle reversal, brake recovery, triple touch, two-thumb slide, cancel, pause, walking and jump')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

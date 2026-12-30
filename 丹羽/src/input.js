@@ -187,21 +187,23 @@ function releaseCanvas(){
  const {free,id}=look
  clearStep();look=null
  if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
- if(free&&!$('peek').classList.contains('pressed'))endLook()
+ if(free)endLook()
 }
-// A right-screen drag moves only the camera. The separate peek button instead
-// borrows the stick to look around, as in fixed-stick flight.
-const stickLooks=()=>lens.held&&!look?.free
+// A right-screen drag never takes steering away from the other hand.
+const mouseLooking=()=>lens.held&&!look?.free
 
 // Each control owns one pointer. A second thumb must never release the first.
-const stick={x:0,y:0},throttle={held:false,cruise:null,throwing:false}
+const stick={x:0,y:0},throttle={held:false,braking:false,cruise:null,throwing:false}
 const touchReleases=new Map()
-function touchAction(id,available,label){
+function touchAction(id,visible,label,enabled=true){
  const el=$(id)
- if(!available&&el.hidden)return
+ if(!visible&&el.hidden)return
  if(label&&label!==el.textContent)el.textContent=label
- if(el.hidden===available)el.hidden=!available
- el.classList.toggle('ready',available)
+ if(el.hidden===visible)el.hidden=!visible
+ if(!enabled){
+  if(el.getAttribute('aria-disabled')!=='true')el.setAttribute('aria-disabled','true')
+ }else if(el.hasAttribute('aria-disabled'))el.removeAttribute('aria-disabled')
+ el.classList.toggle('ready',visible&&enabled)
 }
 function bindHold(id,press,release,move){
  const el=$(id)
@@ -216,7 +218,7 @@ function bindHold(id,press,release,move){
  }
  touchReleases.set(id,up)
  el.onpointerdown=e=>{
-  if(!flying||paused||pending||owner!==null||e.button!==0)return
+  if(!flying||paused||pending||owner!==null||e.button!==0||el.getAttribute('aria-disabled')==='true')return
   e.preventDefault()
   owner=e.pointerId
   el.setPointerCapture(owner)
@@ -274,35 +276,26 @@ function slideThrow(active){
  syncThrow()
 }
 bindHold('drop',()=>settled()?jumpFromGround():syncThrow(),syncThrow)
-$('drop').onclick=e=>{if(e.detail===0)settled()?jumpFromGround():drop()}
+$('drop').onclick=e=>{if(e.detail===0&&$('drop').getAttribute('aria-disabled')!=='true')settled()?jumpFromGround():drop()}
 $('touchBank').onclick=()=>{toggleShaping();coastHud()}
 bindHold('touchSail',()=>{keys.ShiftRight=true},()=>{keys.ShiftRight=false})
-let peekOrigin=null
-bindHold('peek',e=>{
- peekOrigin={x:e.clientX,y:e.clientY}
- beginLook()
-},()=>{
- peekOrigin=null
- if(!look?.free)endLook()
-},e=>{
- if(look?.free)return
- panLook(e.clientX-peekOrigin.x,e.clientY-peekOrigin.y)
- peekOrigin.x=e.clientX;peekOrigin.y=e.clientY
-})
 $('touchRange').onclick=()=>{
  if(!flying||paused||pending||!shelf.mode)return
  shelf.range=[6,12,17,25,37,49,57].find(r=>r>shelf.range+.4)||6
  coastHud()
 }
-bindHold('touchSpeed',()=>{
+// Keep one cruise target even when changing speed controls mid-recovery.
+function startThrottle(key){
  if(groundMode()||shelf.mode)return
  throttle.cruise??=speed
- throttle.held=true
-},()=>{
+ throttle[key]=true
+}
+bindHold('touchBrake',()=>startThrottle('braking'),()=>{throttle.braking=false})
+bindHold('touchSpeed',()=>startThrottle('held'),()=>{
  throttle.held=false
  slideThrow(false)
 },e=>{
- if(!throttle.held||$('drop').hidden)return
+ if(!throttle.held||$('drop').getAttribute('aria-disabled')==='true')return
  const r=$('drop').getBoundingClientRect()
  slideThrow(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<r.width/2+(throttle.throwing?8:0))
 })
