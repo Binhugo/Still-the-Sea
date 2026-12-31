@@ -54,6 +54,13 @@ assert.equal(await p.evaluate(()=>stride.count),before+1)
 await p.keyboard.press('i')
 await p.click('[data-pick=nest]')
 await p.click('.lotScale')
+// A slope, lake or inlet can occupy the default sector. Validate the refusal and ask for a clear site.
+if(!await p.locator('#applyRow .trade').count()){
+ const blocked=await p.evaluate(()=>checkSite(coast.reef,yard.slot,'nest').block)
+ assert(blocked&&await p.locator('#applyRow button:disabled').textContent()===blocked)
+ console.log('using alternate nest site',blocked)
+ await p.click('.suggestLot')
+}
 await p.click('#applyRow .trade')
 assert(await p.evaluate(()=>hasPlace(coast.reef,'nest')&&coast.reef.decor[0].anchor[2]===1.2))
 await p.click('[data-slot="1"]');await p.click('[data-pick=lamp]')

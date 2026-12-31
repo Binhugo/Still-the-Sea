@@ -53,12 +53,13 @@ function tuneResolution(dt,moving){
 const uniforms={
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
+ lee:{value:[new T.Vector4(0,0,1,0),new T.Vector4(0,0,1,0)]},
  glass:{value:V()},climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
  guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
 const common=`
-uniform vec4 guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9];
+uniform vec4 guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9], lee[2];
 uniform vec2 air;
 #define night air.x
 #define flurry air.y
@@ -84,6 +85,10 @@ vec3 horizon(vec3 d){
 }
 float wave(vec2 p){
  float calm=glass.z*(1.-smoothstep(29.,48.,distance(p,glass.xy)));
+ for(int k=0;k<2;k++)if(lee[k].w>.001){
+  float influence=1.-smoothstep(lee[k].z*.36,lee[k].z,distance(p,lee[k].xy));
+  calm=max(calm,lee[k].w*influence);
+ }
  return (1.-.994*calm)*(climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w));
 }
 vec3 skyTop(){
@@ -212,6 +217,14 @@ const firstTile=surface(1,waterTile(0,0),`
  float sY=aft-.105*side*side;
  float silhouette=exp(-sY*sY*2.5-side*side*.205)+.6*exp(-dot(local,local)*1.35);
  col*=1.-.32*silhouette*exp(-.21*bird.y);
+ if(glass.z>.001){
+  // An inverted tail of red appears on the mirror just before the crossing.
+  float zone=1.-smoothstep(27.,46.,distance(p,glass.xy));
+  float lengthwise=local.y+6.4;
+  float thread=abs(side-.76-.22*sin(lengthwise*1.62+t*1.4)-.055*lengthwise);
+  float glint=(1.-smoothstep(.026,.14,thread))*(1.-smoothstep(1.,5.,abs(lengthwise)));
+  col=mix(col,vec3(.98,.28,.17),zone*glint*glass.z*.86);
+ }
  if(glide.z>0. && dot(delta,delta)<1444.){
   float nearest=1.e6;vec4 best=wash[0];
   for(int i=0;i<8;i++){

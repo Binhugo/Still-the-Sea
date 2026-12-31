@@ -113,7 +113,7 @@ function meadow(land,trees,face){
    const x=u+(rnd()-.5)*3,z=v+(rnd()-.5)*3
    const y=landY(land,land.x+x,land.z+z)
    const h=(.19+.36*rnd())*f,petal=rnd()
-   if(overWater(land,x,z)||y<1.3)continue
+   if(overWater(land,x,z)||y<1.3||land.lots.some(l=>Math.hypot(l.x-x,l.z-z)<l.r+.16))continue
    const p=[x,y+h,z]
    face(0x46634e,[x-.04,y-.1,z],[x+.04,y-.1,z+.02],p)
    const c=petal>.42?0xeae7cc:0xd5b278
@@ -122,7 +122,7 @@ function meadow(land,trees,face){
   }
  }
 }
-// Share a small cast across all islands. Only the closest habitat needs live residents.
+// Reuse at most eight birds. Each shore keeps its own perches and takeoff timers.
 const residents=[],fishSchool=group(scene)
 function rockBird(){
  const a=littleBird('gull')
@@ -140,25 +140,42 @@ for(let i=0;i<6;i++){
 function wakingShore(dt){
  const i=nearestReef
  const close=i&&i.mesh&&metersTo(i,pos)<reefRadius(i)+65
- const n=close&&i.n>=12?min(4,1+Math.floor(i.n/84)+(hasPlace(i,'nest')?1:0)):0
- for(let j=0;j<max(n,residents.length);j++){
-  const unit=residents[j]||rockBird()
-  const {bird,leftRight}=unit
-  bird.visible=j<n
-  if(!bird.visible)continue
-  const a=i.seed*.013+1.67*j
-  const d=coastRadius(i,a)*(.33+.061*j)
-  const x=i.x+sin(a)*d,z=i.z+cos(a)*d
-  const y=groundSurface(x,z)
-  if(unit.site!==i){unit.site=i;unit.alarm=0}
-  const crowded=!safeFoot(x,z,.55)
+ const shores=nearReefs.filter(a=>metersTo(a,pos)<reefRadius(a)+65)
+ shores.sort((a,b)=>metersTo(pos,a)-reefRadius(a)-metersTo(pos,b)+reefRadius(b))
+ shores.length=min(shores.length,2)
+ for(const unit of residents){
+  unit.bird.visible=false
+  if(!shores.includes(unit.site))unit.site=null
+ }
+ for(const land of shores){
+  const roost=land.lots.find(o=>o.key==='nest')||land.wildNest
+  const perch=land.lots.find(o=>o.key==='lodge'&&o.add&2)
+  const n=min(4,(land.n>=12?1+Math.floor(land.n/84):0)+(roost?1:0)+(perch?1:0))
+  for(let j=0;j<n;j++){
+   const unit=residents.find(o=>o.site===land&&o.index===j)||residents.find(o=>!o.site)||rockBird()
+   if(unit.site!==land){unit.site=land;unit.index=j;unit.alarm=0;unit.until=0}
+   const {bird,leftRight}=unit
+   bird.visible=true
+   const a=land.seed*.013+1.67*j
+   const d=coastRadius(land,a)*(.33+.061*j)
+   const pole=perch&&j===n-1
+   const anchor=pole?perch:j===0?roost:null
+   const yaw0=pole?perch.model.rotation.y:0
+   const dx=anchor?anchor.x-(pole?1.59*sin(yaw0)*perch.scale:0):sin(a)*d
+   const dz=anchor?anchor.z-(pole?1.59*cos(yaw0)*perch.scale:0):cos(a)*d
+   const x=land.x+dx*land.mesh.scale.x,z=land.z+dz*land.mesh.scale.z
+   const y=anchor?(anchor.y+(pole?1.56:1.22)*anchor.scale)*land.mesh.scale.y:groundSurface(x,z)
+   const crowded=anchor?groundSurface(x,z)>y+.12:!safeFoot(x,z,.55)
   if((pos.x-x)**2+(pos.z-z)**2<42&&pos.y<y+6)unit.until=t+4+j*.43
   const takeoff=crowded||unit.until>t
   unit.alarm+=((takeoff?1:0)-unit.alarm)*(1-exp(-dt*(takeoff?2.73:.97)))
   const lift=unit.alarm
   const angle=t*1.15+j*1.78
-  const bx=x+4.33*cos(angle)*lift,bz=z+4.33*sin(angle)*lift
-  bird.position.set(bx,y+.135+.023*sin(t*2.1+j)+(max(5,overflight(bx,bz)+.85-y)+.43*sin(angle))*lift,bz)
+  const travel=ease01((lift-.23)/.77)
+  const bx=x+4.33*cos(angle)*travel,bz=z+4.33*sin(angle)*travel
+  const up=y+.135+.023*sin(t*2.1+j)+(max(5,overflight(bx,bz)+.85-y)+.43*sin(angle))*lift
+  const away=bell(Math.hypot(pos.x-bx,pos.z-bz)-3.7,2.6)
+  bird.position.set(bx,max(up,crowded?clearance(bx,bz)+.6:0,y+3.7*away*bell(pos.y-y-3,4)),bz)
   bird.rotation.set(-.08*sin(angle),a+wrapAngle(-angle+PI-a)*lift,.22*lift,'YXZ')
   for(const {side,w,hand} of leftRight){
    w.rotation.order='YXZ'
@@ -168,6 +185,8 @@ function wakingShore(dt){
    w.scale.x=.43+.57*lift
   }
  }
+ }
+ companionShoal(dt)
  fishSchool.visible=!!(close&&i.n>=5)
  if(fishSchool.visible)fishSchool.children.forEach((fish,k)=>{
   const a=i.seed*.04+1.07*k
@@ -176,6 +195,7 @@ function wakingShore(dt){
   fish.visible=u<1
   if(!fish.visible)return
   const x=i.x+r*sin(a)+cos(a)*(u-.5)*5,z=i.z+r*cos(a)-sin(a)*(u-.5)*5
+  if(groundSurface(x,z)>.1||Math.hypot(pos.x-x,pos.z-z)<5){fish.visible=false;return}
   fish.position.set(x,swell(x,z)-.44+1.92*4*u*(1-u),z)
   fish.rotation.set(1.44*(1-2*u),a-PI/2,0,'YXZ')
  })
@@ -201,10 +221,10 @@ function craftDecor(key,root,pin,tier,wood,stone){
     if(j!==5)pin([x,h+.81,s*.86],[x+.48,.45+.55*cos((j+1)*.27)+.81,s*.86],.071,.071,wood)
    }
   }
- }else if(key==='cabinet'){
+ }else if(key==='cabinet'||key==='cabinetOpen'){
   for(const s of [-1,1])cut(.83*s,-.22,0,.072,2.52,.37,wood)
   for(let j=0;j<4;j++)cut(0,.27+j*.63,0,.94,.094,.38,wood)
-  for(let k=0;k<3;k++)for(const x of [-.54,.04,.55]){
+  for(let k=0;k<(key==='cabinet'?3:2);k++)for(const x of [-.54,.04,.55]){
    const y=.36+k*.63,tone=k===0?[0x48787e,0x70a399]:k===1?[0xe5b96b,0xc78242]:[0xf3ede6,0xb2c5cc]
    tier(y,.24,.063,.23,tone,5,x,0)
    tier(y+.24,.21,.23,.081,tone,5,x,0)

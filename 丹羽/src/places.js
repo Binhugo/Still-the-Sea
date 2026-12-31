@@ -14,6 +14,8 @@ const structures={
  dew:{name:'承露台',price:24,min:10,h:3.23,r:1.36,single:true,blurb:'纸莲盛露，本岛近岸补石速度提高 50%。与采石轮相距八米以内，每六秒添两石。'}
 }
 const placeIDs=Object.keys(structures)
+// Reserved shore fixture. Keep the legacy numbering and all eight sectors intact.
+Object.defineProperty(structures,'lodge',{value:{name:'折纸驿站',min:8,r:2.36,h:4.92,single:true}})
 const placeNames=['北','东北','东','东南','南','西南','西','西北']
 const hasPlace=(reef,key)=>!!reef?.decor?.some(v=>v.key===key)
 const decorLimit=n=>n<3?0:n<5?2:n<8?3:n<15?4:n<30?5:n<50?6:8
@@ -122,7 +124,61 @@ function buildStructure(key){
   tier(y+.15*k,.25*k,.12*k,.18*k,brass)
   tier(y+.4*k,.38*k,.18*k,.011*k,brass)
  }
- if(['tablet','deck','cabinet'].includes(key))craftDecor(key,root,pin,tier,wood,stone)
+ if(key.startsWith('keep-'))foldKeepsake(key.slice(5),root)
+ else if(key==='redKnot'||key==='oldKnot'){
+  const faded=key==='oldKnot'
+  const dye=faded?[0x966b62,0xc29d86,0x9f827b,0xe0bc99]:[0x9a2424,0xe73426,0xbb2922,0xff6941]
+  tier(-.65,.94,.49,.36,stone)
+  tier(.28,2.5,.117,.077,wood)
+  tier(.42,.18,.143,.12,brass)
+  lantern(0,2.82,0,.67)
+  tier(3.1,.16,.37,.045,roof)
+  const knot=group(root,0,2,.16)
+  knot.userData.wave=3;knot.userData.knot=true
+  for(const s of [-1,1]){
+   const v=(x,y,z)=>[s*x,y,z],a=v(.03,0,.07),b=v(.74,.42,-.05),c=v(.61,-.18,.06),d=v(.37,.09,.22)
+   const e=v(.38,-.55,.09),f=v(.21,-.61,.19),g=v(.52,s<0?-1.32:-1.09,-.05)
+   paper(knot,[[dye[0],a,b,c],[dye[1],a,d,b],[dye[3],c,b,d],[dye[2],a,c,d],
+    [dye[2],a,e,f],[dye[1],f,e,g],[dye[3],e,g,v(.56,-.78,.07)]])
+  }
+  tier(-.12,.23,.14,.16,brass,5,0,.15,knot)
+  folded(knot)
+ }else if(key.startsWith('lodge')){
+  const [,style,add]=key.split('-').map(Number)
+  if(style===1)roof.splice(0,4,0x764133,0x914431,0xcf6f4a,0x6c3933)
+  if(style===2)roof.splice(0,4,0xd9d5b9,0xb2cccb,0xf4eacc,0x7b9da3)
+  tier(-.85,1.02,1.51,1.49,stone,8)
+  tier(.17,.21,1.6,1.53,wood,8)
+  tier(.38,.08,1.48,1.48,porcelain,8)
+  for(const [x,,z] of ring([0,0,0],1.18)){
+   tier(.45,2.04,.098,.08,wood,6,x,z)
+   tier(.49,.21,.159,.139,brass,6,x,z)
+   pin([x,1.91,z],[x*.55,2.51,z*.55],.061,.064,wood)
+  }
+  tier(2.34,.16,1.4,1.45,wood)
+  eaves(2.42,(add&1)?2.29:1.75,1.02)
+  tier(3.36,.39,.34,.38,glow,6,0,0,warm)
+  eaves(3.72,.83,.53)
+  finial(4.23,.76)
+  if(add&1){
+   for(const s of [-1,1]){
+    lantern(s*1.55,1.98,.04,.55)
+    tier(2.16,.38,.024,.024,brass,4,s*1.55,.04)
+   }
+  }
+  if(add&2){
+   for(const s of [-1,1])tier(-.24,1.81,.081,.059,wood,5,s*.71,-1.59)
+   pin([-.98,1.49,-1.59],[.98,1.53,-1.59],.09,.092,brass)
+  }
+  if(add&4){
+   const flag=group(root,0,4.58,0)
+   flag.userData.wave=5
+   paper(flag,[[0xa5392c,[0,0,0],[0,-.36,0],[.86,-.21,.1]],
+    [0xcf5337,[0,0,0],[.86,-.21,.1],[.74,.095,.09]],
+    [0xecac70,[.74,.095,.09],[.86,-.21,.1],[1.44,.1,-.09]]])
+   folded(flag)
+  }
+ }else if(['tablet','deck','cabinet','cabinetOpen'].includes(key))craftDecor(key,root,pin,tier,wood,stone)
  else if(key==='nest')weaveNest(root,pin,tier,wood)
  else if(key==='dew'){
   // Folded celadon leaves cup the water. One moving sheet for the falling bead.
@@ -263,11 +319,14 @@ function planLots(reef){
   const p=lotAt(reef,item.slot,item)
   return {...p,...item,h:p.y+spec.h*p.scale,r:spec.r*p.scale}
  })
+ planPorts(reef)
 }
 function installPlaces(reef,mesh,display){
  for(const lot of reef.lots){
-  const item=structureModel(lot.key)
+  const displayKey=hearth.displays[reef.portID??shoreIndex(reef)]
+  const item=structureModel(lot.key==='cabinet'&&displayKey?'cabinetOpen':lot.skin||lot.key)
   lot.model=item
+  if(lot.key==='cabinet'||lot.key==='lodge')showcase(lot,displayKey)
   item.rotation.y=(lot.turn-lot.slot)*PI/4
   item.position.set(lot.x,lot.y,lot.z)
   item.scale.setScalar(lot.scale)
@@ -303,6 +362,7 @@ function animatePlaces(dt){
     }
     if(o.userData.wave){
      const u=t*3.87+o.userData.wave*.85
+     if(o.userData.knot)o.rotation.x=0
      o.rotation.y=.21*sin(u)+.061*sin(2.31*u)
      o.rotation.z=.064*sin(u*1.44)
     }

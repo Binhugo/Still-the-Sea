@@ -60,6 +60,7 @@ function startMail(destination){
  const d=metersTo(from,destination)
  if(!Number.isFinite(d)||d<1)return false
  if(encounter)retireEvent()
+ endBreeze()
  const endYaw=Math.atan2(from.x-destination.x,from.z-destination.z)
  const goals=targets.map((p,i)=>{
   const node=lightTokens[i]||(lightTokens[i]=paperLamp())
@@ -92,7 +93,8 @@ function finishMail(deliver){
  const full=score===goals.length
  const bonus=full&&journal.charges<maxCharges?1:0
  const amount=(previous?2:7)+score*3
- if(!previous&&routes.length<12000)routes.push([...pair,score,duration])
+ const firstRun=!previous&&routes.length<12000
+ if(firstRun){routes.push([...pair,score,duration]);connectPorts(hearth)}
  else if(previous&&(score>previous[2]||score===previous[2]&&duration<previous[3])){
   previous[2]=score;previous[3]=duration
  }
@@ -100,7 +102,7 @@ function finishMail(deliver){
  journal.charges+=bonus
  journal.deliveries++
  gainShells(amount)
- showLine('灯抵'+siteName(to)+'　·　'+score+' / '+goals.length+' 盏　·　'+amount+' 贝'+(bonus?'　潮石 +1':''),4.7)
+ showLine('灯抵'+siteName(to)+'　·　'+score+' / '+goals.length+' 盏　·　'+amount+' 贝'+(firstRun?'　灯芯 +1':bonus?'　潮石 +1':''),4.7)
  markJournal()
 }
 function mailFrame(dt){
@@ -197,7 +199,11 @@ function islandLabels(w,h,px,pz){
  const touch=isTouch(),{visible,chosen,scale}=chartView
  const used=[{x:px,y:pz,l:14,r:15},{x:23,y:22,l:22,r:25},{x:w-60,y:24,l:60,r:25},
   {x:w-101,y:h-25,l:101,r:26},{x:98,y:h-18,l:98,r:18}]
- for(const {u,v,radius} of visible)used.push({x:u,y:v,l:radius+2,r:radius+2})
+ if(!$('homeMap').hidden||!$('portMap').hidden)used.push({x:110,y:27,l:70,r:22})
+ for(const {u,v,radius,pin} of visible){
+  used.push({x:u,y:v,l:radius+2,r:radius+2})
+  if(pin)used.push({x:pin.x,y:pin.y,l:14,r:14})
+ }
  // Give the selected island first choice of open space, then named places.
  const rank=({island})=>island===chosen?2:island.name?1:0
  let left=touch?min(11,Math.ceil(w*h/24000)):20
@@ -228,6 +234,7 @@ function chartJourney(){
  if(writingName&&writingName!==selected)endEdit()
  $('editSite').hidden=!selected||!!writingName
  const bar=$('journey'),info=$('routeText'),button=$('startMail')
+ portMapActions()
  bar.hidden=!selected
  $('mark').hidden=!!mail
  if(!selected)return
@@ -239,8 +246,10 @@ function chartJourney(){
  }else if(ready){
   const record=findRoute(coast.reef,selected)
   const n=routeSize(coast.reef,selected)
-  info.textContent=record?'最佳 '+record[2]+' / '+n+' 盏　·　'+(record[3]/1000).toFixed(1)+' 秒':'沿途 '+n+' 盏灯　·　掠过收集，抵达后栖息'
+  info.textContent=record?'最佳 '+record[2]+' / '+n+' 盏　·　'+(record[3]/1000).toFixed(1)+' 秒':'沿途 '+n+' 盏灯　·　到岸栖息得灯芯'
   button.textContent=record?'再飞一次':'传灯出发'
+ }else if(windTrip.to===selected||canRide(selected)){
+  info.textContent=windTrip.to===selected?'风路已开启　·　靠近岸边风会渐缓':'顺着风痕飞，转向可随时离开'
  }else if(isles.length<2)info.textContent='在远处再筑一座岛，就能传灯往返。'
  else info.textContent=(routes.length?'已连通 '+routes.length+' 条航线　·　':'')+(settled()?'选择另一座岛，启程传灯':'在岛上栖息后，可以向另一座岛传灯')
 }

@@ -54,12 +54,12 @@ function avoidLand(dt,nominal,prior){
  if(target===0&&prior<.53)lift=max(0,Math.sqrt(prior)-1.75*dt)**2
  // A sudden mouse turn changes the look-ahead cone in one frame. Limit the
  // response to that change while retaining a strict physical clearance.
- const response=dt*max(9,speed*.94)
+ const response=dt*max(9,travelSpeed()*.94)
  lift=max(prior-response,min(prior+response,lift))
  pos.y=max(nominal+lift,hard)
  terrainLift=pos.y-nominal
  if(terrainLift<.0001&&nominal>=hard){terrainLift=0;pos.y=nominal}
- const slope=Math.atan2(terrainLift-prior,max(.0001,dt*speed))
+ const slope=Math.atan2(terrainLift-prior,max(.0001,dt*travelSpeed()))
  aero.lean+=((terrainLift>.004?slope:0)-aero.lean)*(1-exp(-7*dt))
 }
 // Upper bound for the part of a landing glide that crosses a crown or roof.

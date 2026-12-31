@@ -118,7 +118,9 @@ function fillPack(){
  $('purse').textContent=journal.shells+' 海贝'
  $('packReturn').textContent=packState.returnToGame?settled()?'继续休憩':'继续飞行':'返回'
  tabBar.replaceChildren()
- tabBar.hidden=building
+ tabBar.hidden=false
+ tabBar.setAttribute('aria-label',building?'营造分类':'行囊分类')
+ if(building)portTabs()
  if(!building)for(const [id,label] of Object.entries(packTabs)){
   const b=smallButton(label,()=>selectTab(id),tabBar)
   b.setAttribute('aria-pressed',id===tab)
@@ -132,7 +134,7 @@ function fillPack(){
  $('itemName').textContent=''
  $('rank').textContent=''
  $('packNote').textContent=''
- if(tab==='build')return drawYard(key)
+ if(tab==='build')return portDraft.tab?drawPort():drawYard(key)
  if(tab==='colors'||tab==='trims')return drawCloset(key,tab==='colors')
  if(tab==='records')return drawRecords(key)
  const isTools=tab==='tools'

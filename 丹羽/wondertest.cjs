@@ -14,7 +14,7 @@ const url=require('url').pathToFileURL(path.resolve('../海未平.html')).href
  })
  const shot=async name=>{await p.evaluate(()=>frame(last+16));await p.waitForTimeout(220);fs.mkdirSync('测试记录/新版',{recursive:true});await p.screenshot({path:'测试记录/新版/'+name+'.jpg',quality:92})}
  await start()
- for(const k of ['flotilla','geese','city','relic','cyclone','drift','meteor','glass']){
+ for(const k of ['flotilla','geese','city','relic','cyclone','drift','meteor','glass','ticket']){
  const found=await p.evaluate(id=>{
   retireEvent();eraseWonder()
   pos.set(0,7,0);yaw=0;speed=16;tilt=0;terrainLift=0
@@ -38,7 +38,7 @@ await p.click('[data-pick=drift]')
 assert(await p.evaluate(()=>journal.cargo['松枝']===4&&$('itemName').textContent==='流木'))
 await p.reload();await start()
 assert(await p.evaluate(()=>Object.values(journal.found).every(x=>x===1)))
-console.log('All eight encounters, inventory and resume OK')
+console.log('All nine encounters, inventory and resume OK')
  assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -40,7 +40,7 @@
  }
  if(!canSync)return
 
- const archive='still_the_sea',linkKey=saveKey+'.tap.revision',clockKey=saveKey+'.tap.next'
+ const archive='still_the_sea_v4',legacy='still_the_sea',linkKey=saveKey+'.tap.revision',clockKey=saveKey+'.tap.next'
  function invoke(m,key,args={}){
   let timer
   return new Promise((success,fail)=>{
@@ -50,7 +50,7 @@
   }).finally(()=>clearTimeout(timer))
  }
  const revision=v=>JSON.stringify([v.uuid,v.fileId])
- const describe=v=>v?v.reefs.length+' 岛 · '+v.reefs.reduce((n,row)=>n+row[2],0)+' 石 · '+v.distance+' 米':'尚无进度'
+ const describe=v=>v?v.reefs.length+' 岛 · '+v.reefs.reduce((n,row)=>n+row[2],0)+' 石 · '+v.distance+' 米 · '+archiveLabel(v):'尚无进度'
  const entry=document.createElement('button')
  entry.id='titleCloud';entry.hidden=true
  $('actions').before(entry)
@@ -65,7 +65,7 @@
  function showChoice(){
   if(!choice||busy||!maySave)return
   const current=readVoyage(lastWritten)
-  note.textContent='读取云端后会重新开始飞行，原进度可在海图找回。选择保留本机将更新云端。'
+  note.textContent='读取云端会重新开始飞行。保留本机将更新云端。另一份进度可在海图的「上份进度」找回。'
   restore.textContent='读取云端　'+describe(choice.data)
   keep.hidden=!current
   keep.textContent='保留本机　'+describe(current)
@@ -85,6 +85,15 @@
  keep.onclick=()=>{
   if(!choice||!readVoyage(lastWritten))return
   const selected=choice.revision
+  try{
+   if(changedElsewhere())throw Error()
+   // A local choice must be as reversible as a restore, even when the two totals match.
+   localStorage.setItem(previousKey,choice.raw)
+   if(localStorage.getItem(previousKey)!==choice.raw)throw Error()
+  }catch{
+   note.textContent='本机未能保留另一份航迹。请先导出备份，云端没有改动。'
+   return
+  }
   choice=null;entry.hidden=true;sync.textContent='云存档'
   dialog.close()
   refresh(selected)
@@ -100,7 +109,8 @@
    if(changedElsewhere())throw Error()
    const list=await invoke(cloud,'getArchiveList')
    if(!Array.isArray(list?.saves))throw Error()
-   const matches=list.saves.filter(s=>s.name===archive)
+   const preferred=list.saves.filter(s=>s.name===archive)
+   const matches=preferred.length?preferred:list.saves.filter(s=>s.name===legacy)
    const remote=matches[0]
    if(matches.length>1||remote&&(!remote.uuid||!remote.fileId))throw Error()
    const rev=remote&&revision(remote)
@@ -111,7 +121,7 @@
     const {data:raw}=await invoke(files,'readFile',{filePath:file.filePath,encoding:'utf8'})
     const data=readVoyage(raw)
     if(!data||changedElsewhere())throw Error()
-    if(raw!==lastWritten&&(!same||!lastWritten)){
+    if(raw!==lastWritten&&(!same||!lastWritten||!readVoyage(lastWritten))){
      choice={data,raw,revision:rev}
      entry.textContent='云端有另一份航迹　·　'+describe(data)
      entry.hidden=false
@@ -137,8 +147,9 @@
    if(changedElsewhere())throw Error()
    localStorage.setItem(clockKey,String(Date.now()+61000))
    const opts={archiveMetaData:{name:archive,summary:describe(data)},archiveFilePath:path}
-   if(remote)opts.archiveUUID=remote.uuid
-   const result=await invoke(cloud,remote?'updateArchive':'createArchive',opts)
+   const update=remote?.name===archive
+   if(update)opts.archiveUUID=remote.uuid
+   const result=await invoke(cloud,update?'updateArchive':'createArchive',opts)
    if(!result?.uuid||!result.fileId)throw Error()
    baseline=raw
    localStorage.setItem(linkKey,revision(result))

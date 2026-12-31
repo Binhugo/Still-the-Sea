@@ -117,6 +117,7 @@ function reefMesh(reef,display=false){
    edge.push([u+sin(theta)*scale,-1.44,v+cos(theta)*scale])
    top.push([u+sin(theta)*scale*.6,y*(.66+.3*rnd()),v+cos(theta)*scale*.57])
   }
+  if(reef.lots.some(o=>Math.hypot(o.x-u,o.z-v)<o.r+q*.86&&o.y<y+.23))continue
   reef.boulders.push({x:u,z:v,h:y,r:q})
   shell(edge,top,shale)
   for(let k=0;k<6;k++)face(k%3?0x7e928f:0x93a4a8,top[k],top[(k+1)%6],[u,y,v])
@@ -189,7 +190,7 @@ function reefMesh(reef,display=false){
   for(let i=0;i<rank;i++){
    const a=rnd()*PI*2,[u,y,v]=spot(a,.335+.405*rnd())
    const scale=.14+.42*rnd()
-   if(overWater(reef,u,v,.47))continue
+   if(overWater(reef,u,v,.47)||reef.lots.some(l=>Math.hypot(l.x-u,l.z-v)<l.r+.18))continue
    for(let leaf=0;leaf<4;leaf++){
     const dx=sin(a+leaf*1.6)*scale,dz=cos(a+leaf*1.6)*scale
     const root=[u,y-.06,v],end=[u+dx*.84,y+scale*(.55+.75*rnd()),v+dz*.84]
@@ -205,6 +206,7 @@ function reefMesh(reef,display=false){
  const mesh=new T.Mesh(geo,reefStock)
  mesh.position.set(x,0,z)
  installPlaces(reef,mesh,display)
+ livingShore(reef,mesh,reef.portID??shoreIndex(reef))
  if(!display){
   reef.baseSize=rad
   scene.add(mesh)
@@ -220,6 +222,7 @@ function detachLand(reef){
  reef.mesh.traverse(o=>{if(o.userData.script){o.material.map.dispose();o.material.dispose()}if(o.geometry&&!o.userData.shared)o.geometry.dispose()})
  reef.mesh=null
  reef.lots=null
+ reef.reedBed=reef.wildNest=reef.lee=null
 }
 function rebuildLand(reef,oldN){
  // Beyond the last habitat change tiny additions would regenerate tens of

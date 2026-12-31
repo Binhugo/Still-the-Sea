@@ -80,7 +80,8 @@ function animateCompanion(dt){
  const roost=settled(),side=swift?-1:1
  const rollTuck=aero.roll?sin(PI*aero.roll)**2:0
  const x=side*(4.55+sin(t*.73)*.5+rollTuck*.85)
- const ahead=4.5+1.55*sin(t*.52)+returning*3
+ const skim=fisher&&!boundToCoast()?aero.glide*bell(pos.y-4,10):0
+ const ahead=4.5+1.55*sin(t*.52)+returning*3+skim*3.2
  const demand=yaw+Math.atan2(x,-ahead)
  const radius=roost?max(9.4,min(16,reefSize(coast.reef.n)*.82)):max(6.45,Math.hypot(x,ahead))
  const air=roost?1.95+.28*sin(2*follow.angle):1.36+.58*sin(t*1.83)-returning*1.5+rollTuck*.56
@@ -98,7 +99,7 @@ function animateCompanion(dt){
  follow.radius+=(radius-follow.radius)*(1-exp(-dt*3.2))
  const target=follow.anchor.set(pos.x+follow.radius*sin(follow.angle),pos.y+air,pos.z+follow.radius*cos(follow.angle))
  const safe=max(1.85+swell(target.x,target.z),overflight(target.x,target.z)+.16)
- const high=max(target.y,safe+.91)
+ const high=max(target.y*(1-skim)+skim*(1.33+swell(target.x,target.z)),safe+.91-.8*skim)
  const rise=high>coords.y?12:5.8
  target.y=reset?high:max(safe,coords.y+(high-coords.y)*(1-exp(-dt*rise)))
  const bearing=roost?follow.angle-PI/2:yaw

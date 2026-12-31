@@ -27,7 +27,7 @@ function artisan(key,item){
 function collectWork(data){
  const s=data?.stay
  if(!s||!['gull','swift'].includes(s.kind)||!data?.bonds?.[s.kind]||s.kind===data?.friend||!Number.isSafeInteger(s.id)||s.id<0)return null
- return {kind:s.kind,id:s.id,age:Number.isFinite(s.age)?min(23999,max(0,s.age)):0}
+ return {kind:s.kind,id:s.id,...(['青鳞','松枝','风羽','星砂'].includes(s.last)?{last:s.last}:{}),age:Number.isFinite(s.age)?min(23999,max(0,s.age)):0}
 }
 function assignWork(key){
  if(!['gull','swift'].includes(key))return false
@@ -55,6 +55,7 @@ function workButtons(key){
 const worker=group(scene),harvesters={}
 function keepWatch(dt){
  worker.visible=false
+ swiftGift.visible=false
  const s=journal.stay
  if(!s||!flying||!isles[s.id])return
  const target=isles[s.id],gull=s.kind==='gull',period=gull?14000:24000
@@ -63,8 +64,15 @@ function keepWatch(dt){
   const model=harvesters[s.kind]||(harvesters[s.kind]=littleBird(s.kind,worker))
   for(const m of Object.values(harvesters))m.bird.visible=m===model
   worker.visible=true
+  const reunion=reunions.get(target)
+  const age=reunion?t-reunion.time:99
+  const visit=gull?ease01(age/1.2)*bell(age-4,2):0
   const a=.36*t,d=min(25,reefSize(target.n)*.76+5)
-  const x=target.x+d*sin(a),z=target.z+d*cos(a)
+  const swing=(reunion?.angle||0)+PI*(ease01(age/5)-.32)
+  const radius=min(40,max(d*.85,metersTo(target,pos)-6))
+  const x=target.x+d*sin(a)*(1-visit)+radius*sin(swing)*visit
+  const z=target.z+d*cos(a)*(1-visit)+radius*cos(swing)*visit
+  if(!gull&&s.last&&reunion)leaveGift(target,s.last,age)
   // The resident keeps its own orbit. Open a vertical lane only when the
   // two birds would meet, including the player's full wingspan.
   const height=max(10+sin(t*.9),overflight(x,z)+1.76)
@@ -74,7 +82,7 @@ function keepWatch(dt){
   }
   worker.position.set(x,max(height,avoid(pos,6.6),flock.visible?avoid(flock.position,4):0),z)
   nearLens(model,worker.position)
-  worker.rotation.set(-.13*sin(t),a-PI*.5,.28,'YXZ')
+  worker.rotation.set(-.13*sin(t),a-PI*.5+visit*wrapAngle(swing-a),.28+.18*visit,'YXZ')
   for(const {w,hand,side} of model.leftRight){
    w.rotation.z=side*(.17+.41*sin(t*7))
    hand.rotation.z=side*(-.18+.25*sin(t*7-1.04))
@@ -92,6 +100,7 @@ function keepWatch(dt){
   }
  }else{
   const item=['青鳞','松枝','风羽','星砂'][Math.floor(Math.random()*4)]
+  s.last=item
   journal.cargo[item]=min(99999,journal.cargo[item]+1);markJournal()
   if(!encounter&&!mail&&!wonder)showLine('乌尾燕捎回了'+item,2)
  }

@@ -30,6 +30,7 @@ function frame(now){
   updateCamera(dt)
   if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
   plotGoal()
+  traceBreeze(0)
   const a=uniforms.air.value
   const signature=[resizeCount,first,az,el,lens.lookLag,lens.flightPitch,orbit.toFixed(5),lens.distance.toFixed(5),a.x.toFixed(4),a.y.toFixed(4),uniforms.dawn.value.toFixed(4),uniforms.climate.value.x.toFixed(4),uniforms.sun.value.y.toFixed(4)].join(',')
   if(frozenImage!==signature){
@@ -51,13 +52,13 @@ function frame(now){
  const skimmingBank=skim*(1-coast.fold)*(Math.abs(bank)+.31*gale)
  let boost=(keys.KeyW||throttle.held)&&!throttle.braking&&!groundMode()
  let urge=max(boost?1:0,min(1,max(0,aero.lean*2)), min(1,max(0,tilt*3.5)),.055+.84*Math.pow(max(0,cos(t*1.09-2.45)),2),.38*Math.abs(bank))
- urge*=1-.974*aero.glide
+ urge*=1-.974*max(aero.glide,min(.96,windTrip.bonus/18))
  if(opening.active)urge=0
  effort+=(urge-effort)*(1-exp(-5*dt))
  sweep+=(max(0,-tilt*1.85)-sweep)*(1-exp(-4*dt))
  wingLoad+=(effort-wingLoad)*(1-exp(-9*dt));beat+=dt*(5.65+wingLoad*2.84)
  let phase=beat-.21*cos(beat),stroke=sin(phase),recovery=max(0,cos(phase))
- if(liveSound&&acoustics)acoustics.motion(t,flying?speed:6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
+ if(liveSound&&acoustics)acoustics.motion(t,flying?travelSpeed():6,pos.y,bank,wingLoad*(1-coast.fold),phase,az,uniforms.air.value.y)
  rig.rotation.y=yaw
  // Start level at the exact paper pose, then ease into the normal air motion.
  const drift=opening.active?ease01((opening.elapsed-64.6)/1.4):1
@@ -103,6 +104,7 @@ function frame(now){
  afterword()
  if(opening.active)storyCamera()
  else updateCamera(dt)
+ traceBreeze(dt)
  // Flight and collision use the precise heading. Keep the visible plumage
  // and the wingtip trails with the camera through a coalesced mouse burst.
  if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag

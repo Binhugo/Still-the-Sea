@@ -7,7 +7,8 @@ const sightings={
  meteor:['星落','一颗星坠入海中，靠近水面的金色余辉。','星砂',3],
  relic:['沉阙','低飞穿过古石门的缺口，辨认石阶上的刻痕。','星砂',2],
  geese:['归雁','追上迁徙的雁群，在两翼之间同行。','风羽',2],
- glass:['镜海','远处有一片不动的水，飞过它的中央。','',0]
+ glass:['镜海','远处有一片不动的水，飞过它的中央。','',0],
+ ticket:['雨后纸船','雨停后，低飞靠近海面漂来的小船。折缝里有一张旧船票。','',0]
 }
 // Unlike the eight supply signs, these leave only an illustrated page.
 const seaEchoes={liner:1,shoalFish:1}
@@ -15,7 +16,7 @@ const wonderLayer=group(scene),wonderModels={},discoveryIDs=Object.keys(sighting
 let wonder=null,wonderTime=26+Math.random()*15,lastWonder=null,quietPulse=0
 function memoryOfSea(data){
  const safe=(key)=>natural(data?.cargo?.[key],99999)
- return {found:Object.fromEntries(['flotilla','city','drift','cyclone','meteor','relic','geese','glass'].map(k=>[k,natural(data?.found?.[k])])),
+ return {found:Object.fromEntries(['flotilla','city','drift','cyclone','meteor','relic','geese','glass','ticket'].map(k=>[k,natural(data?.found?.[k])])),
  cargo:Object.fromEntries(['青鳞','松枝','风羽','星砂'].map(k=>[k,safe(k)]))}
 }
 function createSign(kind){
@@ -134,6 +135,12 @@ function createSign(kind){
    planes.push([eye?0xa6c7cb:kind==='glass'?0xcce5ec:0xffd889,p(a,height),p(a+.085,height+.2,1),p(a+.38,height+(eye?1.1:.13))])
   }
  }
+ if(kind==='ticket'){
+  const boat=group(root)
+  foldKeepsake('ticket',boat);folded(boat)
+  boat.scale.setScalar(2.16)
+  parts.push(boat)
+ }
  if(planes.length)folded(root,planes,kind==='meteor'?signalStock:paperStock)
  const inks=new Map()
  root.traverse(o=>{
@@ -158,7 +165,7 @@ function clearSeaLane(x,z,pad,dx=0,dz=0){
  for(const dot of shelf.edits)if(blocked(origin.x+dot.x,origin.z+dot.z,10))return false
  return true
 }
-const signRadii={city:54,liner:59,shoalFish:36,geese:44,flotilla:42,drift:7,cyclone:41,meteor:10,relic:38,glass:44}
+const signRadii={city:54,liner:59,shoalFish:36,geese:44,flotilla:42,drift:7,cyclone:41,meteor:10,relic:38,glass:44,ticket:7}
 function roomForSign(kind,p,heading){
  const ahead=kind==='geese'?49:kind==='flotilla'?23:0
  const offset=kind==='liner'?14:kind==='meteor'?71:0
@@ -185,14 +192,16 @@ function eraseWonder(){
 function rememberWonder(a){
  if(a.seen)return
  a.seen=true
+ if(a.kind==='shoalFish')findThread('scale')
  if(seaEchoes[a.kind]){
   keepScrap(a.kind)
   return
  }
  const [name,,material,n]=sightings[a.kind]
  journal.found[a.kind]++
+ const gift=findThread(a.kind)
  if(material)journal.cargo[material]=min(99999,journal.cargo[material]+n)
- if(material||journal.found[a.kind]===1)showLine(name+(material?'　·　'+material+' +'+n:''),3.2)
+ if(material||gift||journal.found[a.kind]===1)showLine(name+(material?'　·　'+material+' +'+n:'')+gift,3.2)
  markJournal()
 }
 function signFloor(x,z){
@@ -207,6 +216,7 @@ function signFloor(x,z){
  const p=a.model.root.position
  const d=Math.hypot(p.x-x,p.z-z)
  if(d>72)return 0
+ if(a.kind==='ticket')return 2.1*bell(d-2.5,12)
  if(a.kind==='drift'||a.kind==='meteor')return 5*bell(d-6,16)
  if(a.kind==='flotilla')return 10.8*bell(d-35,20)
  if(a.kind!=='relic')return 0
@@ -233,7 +243,8 @@ function schooling(a,age,d){
 }
 function nextSign(){
  const night=uniforms.air.value.x>.5
- const choices=discoveryIDs.filter(k=>k!==lastWonder&&(k!=='meteor'||night))
+ if(afterShower>0&&lastWonder!=='ticket'&&(!journal.found.ticket||Math.random()<.46))return 'ticket'
+ const choices=discoveryIDs.filter(k=>k!=='ticket'&&k!==lastWonder&&(k!=='meteor'||night))
  const rare=choices.filter(k=>!journal.found[k])
  const deck=rare.length?rare:choices
  // Give a first sighting a higher chance without replacing the supply deck.
@@ -245,7 +256,12 @@ function nextSign(){
  }
  return deck[Math.floor(Math.random()*deck.length)]
 }
+let afterShower=0,wasRaining=false
 function wonderPass(dt){
+ const wet=uniforms.climate.value.x
+ if(wet>.64)wasRaining=true
+ if(wasRaining&&wet<.18){wasRaining=false;afterShower=118}
+ afterShower=max(0,afterShower-dt)
  if(!journal.eventsOn||mail){if(wonder)eraseWonder();return false}
  if(!wonder){
   if(encounter||boundToCoast()||shelf.mode||guide)return false
@@ -319,6 +335,12 @@ function wonderPass(dt){
   tail.visible=u<1;gem.position.set((1-u)*71,1.6+(1-u)*54+.36*sin(age*3),(u-1)*34)
   if(!tail.visible&&!a.splash){a.splash=true;splashAt(root.position)}
   win=u>=1&&d<15&&low<10
+ }else if(kind==='ticket'){
+  afterShower=0
+  root.position.y=.21+.71*swell(root.position.x,root.position.z)
+  root.rotation.z=.14*sin(age*1.85)
+  parts[0].rotation.y=.43+.17*sin(age*.84)
+  win=d<15&&low<11
  }else if(kind==='glass'){
   uniforms.glass.value.set(root.position.x,root.position.z,alpha)
   win=d<27
@@ -351,14 +373,14 @@ function signArchive(key){
  const [name,tip,m,n]=sightings[key]
  $('art').innerHTML='<i></i>'+paperMark(key)
  $('itemName').textContent=name
- $('rank').textContent=key==='meteor'?'月夜偶遇':'远航偶遇'
+ $('rank').textContent=key==='ticket'?'雨后偶遇':key==='meteor'?'月夜偶遇':'远航偶遇'
  $('itemText').textContent=tip
  $('benefit').textContent=m?m+' × '+n+'　·　行囊已有 '+journal.cargo[m]:'留一笔见闻'
  $('packNote').textContent='自由飞行中偶遇，不必追赶。关闭奇遇也会收起远海见闻。'
  return true
 }
 for(const [index,id] of discoveryIDs.entries()){
- const icons=['whale','vane','sail','wind','tide','hammer','gull','jade']
+ const icons=['whale','vane','sail','wind','tide','hammer','gull','jade','sail']
  const base=patterns[icons[index]]||patterns.sail
  patterns[id]=base.map(([c,p],i)=>[i%4===1?'#c8ab76':c,p])
 }

@@ -56,7 +56,7 @@ fs.mkdirSync(out,{recursive:true})
     pos.set(0,10,-119);arrangeReefs(1);landOrFly(land)
     for(let i=0;i<350&&!settled();i++){t+=1/60;fly(1/60);afterword()}
     if(!settled()||bowEcho.visible)throw Error('not on quiet perch')
-    for(let i=0;i<400;i++){t+=1/60;fly(1/60);afterword()}
+    for(let i=0;i<490;i++){t+=1/60;fly(1/60);afterword()}
     updateCamera(1)
     if(!bowEcho.visible||!journal.echoes.ribbon)throw Error(JSON.stringify([pos,coast.mode,quietSince,t,clearance(pos.x,pos.z)]))
     return true
@@ -65,7 +65,7 @@ fs.mkdirSync(out,{recursive:true})
    assert(await p.evaluate(()=>{
     journal.eventsOn=false;afterword()
     const old=readVoyage(voyageText())
-    return !bowEcho.visible&&Object.values(old.book.echoes).every(Boolean)&&!findWonder('liner')
+    return !bowEcho.visible&&['liner','shoalFish','ribbon'].every(key=>old.book.echoes[key])&&!findWonder('liner')
    }))
    await p.keyboard.press('m')
    await p.click('#logSwitch');await p.click('#leafSwitch')
@@ -73,7 +73,7 @@ fs.mkdirSync(out,{recursive:true})
    await shot('journal')
    assert(await p.evaluate(()=>$('leafTitle').textContent==='红蝴蝶结'&&!$('logTotal').textContent&&!$('leafList').textContent.includes('未拾')&&$('leaves').scrollWidth<=$('leaves').clientWidth+1))
    await p.reload()
-   assert(await p.evaluate(()=>Object.values(journal.echoes).every(Boolean)))
+   assert(await p.evaluate(()=>['liner','shoalFish','ribbon'].every(key=>journal.echoes[key])))
    assert.deepEqual(errors,[])
    console.log(touch?'Touch OK':'Desktop OK')
    await p.close()

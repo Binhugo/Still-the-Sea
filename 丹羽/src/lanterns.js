@@ -39,11 +39,12 @@ const floorGlow=new T.ShaderMaterial({
 })
 function putLamps(reef,lot){
  const tower=lot.key==='tower',pier=lot.key==='pier'
- if(!tower&&!pier&&lot.key!=='lamp')return
- for(const y of (tower?[1.41,3.67,5.93]:[pier?2.27:1.73])){
+ const knot=lot.key==='redKnot'||lot.key==='oldKnot',lodge=lot.key==='lodge'
+ if(!tower&&!pier&&!knot&&!lodge&&lot.key!=='lamp')return
+ for(const y of (tower?[1.41,3.67,5.93]:[knot?2.82:lodge?3.55:pier?2.27:1.73])){
   const lamp=new T.Mesh(haloShape,wickLight)
   lamp.position.y=y
-  lamp.scale.setScalar(tower?8.6:pier?5.3:4.11)
+  lamp.scale.setScalar(knot||lodge?6.8:tower?8.6:pier?5.3:4.11)
   lamp.userData.shared=true
   lamp.userData.halo=true
   lot.model.add(lamp)

@@ -13,6 +13,9 @@ function fly(dt){
  recenterSea()
  traceFlight()
  arrangeReefs(dt)
+ crossWaters()
+ rememberShores()
+ leeWaters(dt)
  if(free&&!boundToCoast())avoidLand(dt,pos.y,oldLift)
  updatePerch(dt)
  refill(dt)
@@ -34,7 +37,7 @@ function adjustSpeed(dt){
  speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
 }
 // Use the same along-track speed for movement and the HUD during glides.
-const travelSpeed=()=>speed+2.1*aero.wind
+const travelSpeed=()=>speed+2.1*aero.wind+windTrip.bonus
 function flyFree(dt){
  // The terrain only adds temporary clearance. A level pass over the pines
  // returns to the same height instead of permanently raising the flight path.
@@ -51,9 +54,10 @@ function flyFree(dt){
  // Blend into level flight only inside the final fraction of a second
  // before the ceiling or water. Avoid a one-frame pitch reset at the limit.
  adjustSpeed(dt)
+ windAssist(dt)
  const floor=1.55+(aero.roll?2.86*bell(aero.roll-.72,.28):0)
  const room=tilt<0?pos.y-floor:64-pos.y
- const slopeLimit=Math.sqrt(max(0,room)*2.9/speed)
+ const slopeLimit=Math.sqrt(max(0,room)*2.9/travelSpeed())
  tilt=Math.sign(tilt)*min(Math.abs(tilt),slopeLimit)
  // Banking is cosmetic. Only fresh input can rotate the flight vector.
  const rate=steer+rollInput*sensitivity/max(.005,dt)
@@ -72,4 +76,5 @@ function flyFree(dt){
  pos.y=min(64,max(1.55,pos.y+sin(tilt)*travel+climb))
  if((pos.y===1.55&&tilt<0)||(pos.y===64&&tilt>0))tilt=0
  tripDistance+=travel
+ if(!shelf.mode)earnThread(cos(tilt)*travel)
 }

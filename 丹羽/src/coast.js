@@ -29,6 +29,8 @@ function freeCoast(){
  homeLook()
 }
 function assignCoast(mode,reef){
+ if(mode!=='leave')endBreeze()
+ windTrip.bonus=0
  clearTouchControls()
  if(shelf.mode){shelf.mode=false;speed=shelf.cruise||16}
  if(settled()){yaw+=stride.facing;az=wrapAngle(az-stride.facing);fixFeet()}
@@ -137,6 +139,7 @@ function guidedFlight(dt){
   if(u>=1){
    c.mode='rest';c.elapsed=c.rested=0;speed=0
    pos.set(c.site.x,floor,c.site.z);fixFeet()
+   touchShore(reef)
    tilt=0
    saveSea()
   }

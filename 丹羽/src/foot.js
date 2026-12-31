@@ -136,7 +136,7 @@ function walkInput(){
 }
 function changeShore(){
  const at=findReef(pos,nearReefs)||shoalOwner(pos)
- if(at&&at!==coast.reef){coast.reef=goal=at;coast.rested=0;saveSea()}
+ if(at&&at!==coast.reef){coast.reef=goal=at;coast.rested=0;touchShore(at);saveSea()}
 }
 // Reserve the last dry footing on the intended line. A dip or narrow
 // stream may pass underneath the arc, but the body must clear the whole path.

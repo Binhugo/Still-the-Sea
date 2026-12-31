@@ -13,7 +13,7 @@ function syncArchive(){
  $('archiveTools').hidden=false
  $('undoSea').hidden=!previousSea()
  $('exportSea').hidden=!isles.length&&!journal.shells&&!journal.throws&&!journal.charges&&journal.dress.color==='cinnabar'
- archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛礁、行囊与航线保存在此浏览器':'投石后可导出进度'
+ archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛屿、家与风路已保存在本机':'投石后可导出进度'
 }
 function inspectVoyage(data){
  if(!data){
@@ -23,7 +23,7 @@ function inspectVoyage(data){
  }
  candidate=data
  const total=data.reefs.reduce((sum,row)=>sum+row[2],0)
- archiveState.textContent='读取 '+data.reefs.length+' 处岛礁、'+total+' 石并重新开始飞行？'+(isles.length?'将替换本地记录，保留上一份。':'')
+ archiveState.textContent='读取 '+data.reefs.length+' 处岛礁、'+total+' 石 · '+archiveLabel(data)+'，重新开始飞行？'+(isles.length?'将替换本地记录，保留上一份。':'')
  $('archiveTools').hidden=true
  $('checkSea').hidden=false
  $('cancelSea').focus()
@@ -53,6 +53,7 @@ $('applySea').onclick=()=>{
  if(!candidate)return
  try{
   const prior=localStorage.getItem(saveKey)
+  if(!validSaveSize(JSON.stringify(candidate)))throw Error('Backup too large')
   if(prior!==lastWritten){
    syncArchive()
    archiveState.textContent='其他窗口已更改进度，请先导出本次记录并刷新'

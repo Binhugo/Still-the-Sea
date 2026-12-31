@@ -46,7 +46,7 @@
 }
 @media(orientation:landscape) and (max-height:375px){
  #fieldBook{height:95vh;row-gap:5px}
- #fieldBook #fieldIndex button{min-height:0;height:14.28%;padding:0}
+ #fieldBook #fieldIndex button{min-height:34px;height:10%;padding:0}
  #fieldPage h3{margin:0 0 5px;font-size:17px}
  #fieldPage p{line-height:1.49;font-size:14px;margin-bottom:6px;gap:8px}
  #fieldBook .fieldTop,#fieldBook .fieldFoot{padding:2px 0}

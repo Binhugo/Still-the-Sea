@@ -12,7 +12,7 @@ function cleanLeaves(data){
  for(const id of ['stone','shoe','bow','jade','branch','lamp'])memories[id]=data?.memories?.[id]===true
  // cleanBook also runs while the world is bootstrapping, before page art exists.
  const echoes={}
- for(const key of ['liner','ribbon','shoalFish'])echoes[key]=data?.echoes?.[key]===true
+ for(const key of ['liner','ribbon','shoalFish','ticket','secondNest','oldThread'])echoes[key]=data?.echoes?.[key]===true
  return {memories,echoes,ending:['fly','stay'].includes(data?.ending)?data.ending:''}
 }
 function collectLeaves(){
@@ -31,7 +31,10 @@ const scraps=[
  ['photo','舷窗里的相片','「妈妈，别把我的手拍进去。」','相片里，纸鸟悬在半空。仔细看，右边的翅膀底下还露着一点指尖。','<circle cx="115" cy="114" r="78" fill="#99bcc3" stroke="#536b7d" stroke-width="9"/><path fill="#e3e3cf" d="M44 89Q83 19 167 63L186 96Z"/><path fill="#344f69" d="M45 125H184V132H45ZM77 129H82V178H77ZM156 129H161V178H156Z"/><path d="M115 108L36 90 62 120 116 131 175 119 198 89Z" fill="#fff2d4"/><path d="M115 108L62 120 116 131 175 119Z" fill="#d1c5b1"/><path d="M101 101L115 111 130 101 115 144Z" fill="#31526a"/><path d="M115 128L97 165 115 145 131 166Z" fill="#c73f35"/>'],
  ['liner','第七扇窗','她和妈妈在码头上数过。从船尾往前，第三排，第七扇。','隔着那么远的海，别的窗子一盏盏暗下去。那扇窗又亮了一小会儿。','<path d="M23 126L207 115 177 154 48 154Z" fill="#42657c"/><path d="M35 125L61 79 170 79 192 115Z" fill="#e8e5d1"/><path fill="#7998a5" d="M43 108L182 104 185 111 39 115ZM50 96H175L178 101H48ZM60 84H171V89H56Z"/><path fill="#fcd479" d="M96 84H103V89H96Z"/><path d="M90 79L78 52H105L119 79Z" fill="#425a70"/><path d="M51 163L186 158 132 165 95 184 64 177 135 168Z" fill="#97bdc7"/>'],
  ['shoalFish','飞鱼','她在甲板上画了一条鱼。妈妈问，鱼怎么有翅膀？','她把纸对折，沿着鱼背压了一道。「你看，这样就有了。」','<path fill="#8fbbbe" d="M26 145L56 110 79 97 194 63 151 116 110 132 63 128 57 156Z"/><path fill="#426079" d="M72 119L194 63 151 116 110 132 63 128Z"/><path fill="#f4e3c2" d="M138 96L63 43 85 93Z"/><path fill="#cbd9d3" d="M138 96L85 93 52 71ZM134 110L66 181 111 163Z"/><path fill="#88acb3" d="M28 181L78 186 190 169 133 190Z"/>'],
- ['ribbon','红蝴蝶结','妈妈总把蝴蝶结别在她左边。照相前，她对着舷窗的倒影，扶正歪了的那一角。','起风了。精卫低下头，用喙理了理左翼上那一小片红。','<path fill="#bc342f" d="M110 111L32 65 53 158 117 122 187 157 201 65Z"/><path fill="#ed6841" d="M110 111L32 65 66 121ZM114 121L187 157 169 110Z"/><path d="M43 103L110 119 53 158ZM118 115L168 109 201 65Z" fill="#8c2931"/><path d="M100 107L124 99 133 125 109 133Z" fill="#efce92"/>']
+ ['ribbon','红蝴蝶结','妈妈总把蝴蝶结别在她左边。照相前，她对着舷窗的倒影，扶正歪了的那一角。','起风了。精卫低下头，用喙理了理左翼上那一小片红。','<path fill="#bc342f" d="M110 111L32 65 53 158 117 122 187 157 201 65Z"/><path fill="#ed6841" d="M110 111L32 65 66 121ZM114 121L187 157 169 110Z"/><path d="M43 103L110 119 53 158ZM118 115L168 109 201 65Z" fill="#8c2931"/><path d="M100 107L124 99 133 125 109 133Z" fill="#efce92"/>'],
+ ['ticket','儿童票','登船那天，妈妈把两张票叠在一起。她抽出短的那张。','「这一张我自己拿。回来的时候还要用的。」','<path fill="#dfbc87" d="m44 138 65-91 82 44-66 101Z"/><path fill="#fbebc8" d="m32 108 65-66 89 90-64 62Z"/><path stroke="#947752" stroke-dasharray="4 3" d="m53 90 87 86"/><path fill="#ac3831" d="m97 78 38 43-42-19 22 2Z"/><path d="m65 112 44 44" stroke="#638797" stroke-width="6"/>'],
+ ['secondNest','多折的一个','「够了，妈妈。只有一只鸟。」','妈妈照着她的样子又折了一个。底没压平，放上桌就往一边歪。','<path fill="#dcc69d" d="m26 103 51 18 50-23-23 54-53-4Z"/><path fill="#fff2d5" d="m26 103 51 18-26 27 40-52 36 2-50 23Z"/><path fill="#b29472" d="m108 126 55-15 46 11-19 42-60 12Z"/><path fill="#ebdab3" d="m108 126 55 9 46-13-34 42-12-29-33 41Z"/><path fill="#e3b35e" d="M54 77h8V31h-8z"/>'],
+ ['oldThread','左边','从前每次出门，妈妈都要叫她回来一下。','一只手扶住她的肩，另一只手把蝴蝶结捋平。好了，去吧。','<path fill="#9e7e70" d="m37 63 78 41 70-57-18 80-46-9 29 68-42-35-24 35 14-58-47 10Z"/><path fill="#d2b097" d="m37 63 50 27-36 48Zm78 41 70-57-35 57Z"/><path fill="#ffebbb" d="m101 96 24-3 4 22-25 4Z"/>']
 ]
 function keepScrap(key){
  if(journal.echoes[key])return
@@ -108,14 +111,16 @@ for(const side of [-1,1]){
 bowEcho.visible=false
 let quietSince=null,perchSeen=false
 function recallBow(){
- bowEcho.visible=false
+ bowEcho.visible=smallFold.visible=false
+ brushWing()
  if(!settled())perchSeen=false
  if(!flying||!settled()||!journal.eventsOn||stride.walking||stride.jump||perchSeen){
   quietSince=null;return
  }
  quietSince??=t
  const age=t-quietSince-5
- if(age<=0)return
+ if(age<=0||t<lineEnd+.35||t<shellUntil+.22)return
+ if(shoreStory(age))return
  if(age>=5.5){perchSeen=true;return}
  const side=-1.05+.23*sin(age*1.51),forward=.98+.4*cos(age)
  const x=pos.x+side*cos(yaw)-forward*sin(yaw),z=pos.z-side*sin(yaw)-forward*cos(yaw)

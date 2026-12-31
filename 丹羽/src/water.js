@@ -2,7 +2,8 @@
 function swell(x,z,clock=t){
  const phase=uniforms.swellShift.value
  const g=uniforms.glass.value
- const calm=g.z*(1-ease01((Math.hypot(x-g.x,z-g.y)-29)/19))
+ let calm=g.z*(1-ease01((Math.hypot(x-g.x,z-g.y)-29)/19))
+ for(const u of uniforms.lee.value)if(u.w>.001)calm=max(calm,u.w*bell(Math.hypot(x-u.x,z-u.y)-u.z*.36,u.z*.64))
  return (1-.994*calm)*(uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
   +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w))
 }

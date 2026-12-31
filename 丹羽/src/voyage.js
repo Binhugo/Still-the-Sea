@@ -1,11 +1,12 @@
 // Local free-flight progress. Never overwrite a save just for viewing the title.
-const saveKey='danyu.reef.1'
+const legacyKey='danyu.reef.1',saveKey='danyu.reef.3'
+const validSaveSize=s=>s.length<=2000000&&(s.length<=660000||new TextEncoder().encode(s).length<=2000000)
 let saved=null,maySave=true
 function readVoyage(raw){
- if(!raw||raw.length>2000000)return null
+ if(!raw||!validSaveSize(raw))return null
  try{
   const v=JSON.parse(raw)
-  if(![1,2].includes(v?.version)||!Array.isArray(v.reefs)||(v.version===1&&!v.reefs.length)||v.reefs.length>12000)return null
+  if(![1,2,3].includes(v?.version)||!Array.isArray(v.reefs)||(v.version===1&&!v.reefs.length)||v.reefs.length>12000)return null
   if(!Number.isSafeInteger(v.last)||v.last<(v.reefs.length?0:-1)||v.last>=v.reefs.length)return null
   if(!Number.isSafeInteger(v.distance)||v.distance<0)return null
   const cells=new Map()
@@ -23,18 +24,28 @@ function readVoyage(raw){
    if(!/^\d+$/.test(key)||+key>=v.reefs.length||!Array.isArray(row)||row.length!==8||!row.every(k=>Number.isInteger(k)&&k>=0&&k<=1e8))return null
    rim[key]=row
   }
-  if(v.version===2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
-  const book=cleanBook(v.version===2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
+  if(v.version>=2&&(!v.book||typeof v.book!=='object'||Array.isArray(v.book)))return null
+  const book=cleanBook(v.version>=2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
   if(book.stay&&book.stay.id>=v.reefs.length)book.stay=null
  const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
-  return {version:2,timeOfDay:Number.isFinite(v.timeOfDay)&&v.timeOfDay>=0&&v.timeOfDay<720?v.timeOfDay:96,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
+  return {version:3,hearth:readHearth(v),timeOfDay:Number.isFinite(v.timeOfDay)&&v.timeOfDay>=0&&v.timeOfDay<720?v.timeOfDay:96,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
 function loadSea(){
  try{
   lastWritten=localStorage.getItem(saveKey)
-  return readVoyage(lastWritten)
+  if(lastWritten===null){
+   const original=localStorage.getItem(legacyKey)
+   if(original&&readVoyage(original)){
+    // Keep the original untouched for the previous client. A migration cannot discard it.
+    try{localStorage.setItem(saveKey,original);lastWritten=original}
+    catch{maySave=false;return readVoyage(original)}
+   }
+  }
+  const data=readVoyage(lastWritten)
+  if(lastWritten&&!data)maySave=false
+  return data
  }catch{return null}
 }
 function saveIslands(){
@@ -49,7 +60,7 @@ function saveIslands(){
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:2,timeOfDay:almanac,...packShoals(),links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:3,hearth,timeOfDay:almanac,...packShoals(),links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
@@ -62,11 +73,17 @@ function saveSea(){
    showLine('另一窗口已更新进度。本次可从海图单独导出。',6)
    return
   }
-  const next=voyageText()
+  let next=voyageText()
   const changed=next!==lastWritten
+  if(changed&&flying){
+   hearth.written=Date.now()
+   next=voyageText()
+   if(!validSaveSize(next))throw Error('Storage limit')
+  }
   if(changed)localStorage.setItem(saveKey,next)
   lastWritten=next; journalDirty=false
   if(changed&&document.documentElement.hasAttribute('data-taptap'))window.dispatchEvent(new Event('sea-saved'))
+  return true
  }catch{
   maySave=false
   showLine('此窗口无法自动保存，可从海图导出进度',5)
@@ -74,8 +91,11 @@ function saveSea(){
 }
 function restoreSea(){
  if(!saved)return
+ hearth=saved.hearth
+ previousFinds()
  if(!saved.reefs.length){saved=null;return}
  routes=saved.links
+ connectPorts(hearth)
  const visited=new Set(saved.visits)
  for(const [x,z,n,seed] of saved.reefs){
   isles.push({x,z,n,seed,time:-10,name:saved.names[isles.length]||'',decor:(saved.places[isles.length]||[]).map(decodeLot),rim:saved.rim[isles.length],visited:visited.has(isles.length)});count+=n
@@ -108,6 +128,7 @@ function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
  saveSea()
 }
 function toggleGuide(){
+ if(windTrip.to){endBreeze();showLine('已离开风路',1.5);return}
  if(mail){
   mail.direct=!mail.direct
   showLine(mail.direct?'径直前往'+siteName(mail.to):'沿途拾灯',1.9)
@@ -177,8 +198,8 @@ function hud(){
  label('velocity',String(Math.round(velocity)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
- $('guideBtn').hidden=!goal||!flying
- label('guideBtn',mail?(mail.direct?'拾灯':'直达'):guide?'收起航标':'寻礁')
+ $('guideBtn').hidden=(!goal&&!windTrip.to)||!flying
+ label('guideBtn',windTrip.to?'离风':mail?(mail.direct?'拾灯':'直达'):guide?'收起航标':'寻礁')
 }
 saved=loadSea()
 if(saved)journal=saved.book

@@ -29,6 +29,8 @@ function canPlace(land,slot,key,anchor,items=land.decor||[]){
  if(key!=='deck'&&overWater(land,pt.x,pt.z,r*.54))return '请避开山涧和湖水'
  if(d<r+turnRoom)return '请留出中央的落脚处'
  if(d+r>coastRadius(land,Math.atan2(pt.x,pt.z))*.87||pt.y<1.18)return '离水太近，再往岛上挪一点'
+ for(const lot of land.lots||[])if(lot.slot>=8&&lot.slot!==slot&&metersTo(pt,lot)<r+lot.r+.25)
+  return lot.key==='lodge'?'请给驿站留些位置':'请避开系结处'
  for(const item of items)if(item.slot!==slot){
   const other=lotAt(land,item.slot,item)
   if(metersTo(pt,other)<r+structures[item.key].r*other.scale+.25)return '离其他建筑太近'
@@ -79,6 +81,7 @@ function suggestLot(){
  $('packNote').textContent='已预选一处平地，确认后生效。'
 }
 function plantAnchor(px,py){
+ if(portDraft.tab&&portDraft.tab!=='lodge')return
  if(!yard.land||yard.detail||yard.moving||studio?.kind!=='island')return
  const box=studio.surface.getBoundingClientRect(),ray=new T.Raycaster()
  ray.setFromCamera(new T.Vector2((px-box.left)*2/box.width-1,1-(py-box.top)*2/box.height),studio.camera)
@@ -86,6 +89,7 @@ function plantAnchor(px,py){
  if(!hit)return
  const d=reefSize(yard.land.n),p=hit.point
  const anchor=[Math.round(p.x/d*10000)/10000,Math.round(p.z/d*10000)/10000,yard.anchor?.[2]||1]
+ if(portDraft.tab==='lodge')return stationAnchor(anchor)
  const warning=canPlace(yard.land,yard.slot,packState.key,anchor)
  if(warning){$('packNote').textContent=warning;return}
  yard.anchor=anchor

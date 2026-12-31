@@ -38,7 +38,8 @@ for(const w of wings){
 const wingPoint=V()
 function setTrailInk(key){
  const color=uniforms.plumeInk.value
- if(journal.ending==='fly')color.set(.99,.793,.41)
+ if(key==='argent')color.set(.887,.94,1)
+ else if(!key&&journal.ending==='fly')color.set(.99,.793,.41)
  else if(key==='star')color.set(1,.778,.376)
  else if(key==='foam')color.set(.48,.94,.93)
  else color.set(.827,.90,.933)

@@ -3,6 +3,7 @@ function lotSide(slot,anchor){
  return placeNames[anchor?(Math.round(Math.atan2(anchor[0],-anchor[1])*4/PI)+8)%8:slot]+'面'
 }
 function yardStart(){
+ resetPortDraft()
  const land=settled()?coast.reef:null
  yard.moving=false;yard.detail=false
  if(land!==yard.land){yard.land=land;yard.slot=0}
@@ -39,7 +40,7 @@ function saveLayout(land,items){
  markJournal()
 }
 function buildHere(key,slot,turn,remove=false){
- if(!settled()||!Object.hasOwn(structures,key)||!Number.isInteger(slot)||slot<0||slot>7||!Number.isInteger(turn)||turn<0||turn>7)return false
+ if(!settled()||!placeIDs.includes(key)||!Number.isInteger(slot)||slot<0||slot>7||!Number.isInteger(turn)||turn<0||turn>7)return false
  const land=coast.reef
  const {old,due,block}=checkSite(land,slot,key)
  const items=(land.decor||[]).filter(v=>v.slot!==slot)
@@ -84,7 +85,7 @@ function showPlot(land,key){
  const placing=land.n>=structures[key].min&&!yard.moving&&
   !(structures[key].single&&land.decor?.some(v=>v.slot!==yard.slot&&v.key===key))
  const decor=placing?(land.decor||[]).filter(v=>v.slot!==yard.slot&&(!structures[key].single||v.key!==key)).concat([{key,slot:yard.slot,turn:yard.turn,anchor:yard.anchor}]):land.decor
- const copy={n:land.n,x:0,z:0,seed:land.seed,rim:land.rim,decor}
+ const copy={portID:shoreIndex(land),n:land.n,x:0,z:0,seed:land.seed,rim:land.rim,decor}
  const model=reefMesh(copy,true)
  yard.display=model
  const pins=[]

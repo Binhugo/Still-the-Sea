@@ -16,7 +16,9 @@ const trimmings={
  star:{name:'流金',place:'trail',label:'翼迹',event:'tide',blurb:'翼尖沾了金色潮沫，滑翔和急转时留下两缕金线。',tint:'#ffdf81'},
  plume:{name:'云簪',place:'crown',label:'冠',event:'wind',blurb:'将风门的三片白羽收在冠后，配一粒天青色的玉珠。',tint:'#ccedf8'},
  skiff:{name:'纸舟',place:'back',label:'背',price:12,blurb:'半张船票折成的小船。两道折痕之间，留着一线朱红。',tint:'#efd8ac'},
- foam:{name:'潮光',place:'trail',label:'翼迹',price:20,blurb:'翼尖拖着两缕浅青的海光，掠过夜海时最清楚。',tint:'#8dece9'}
+ foam:{name:'潮光',place:'trail',label:'翼迹',price:20,blurb:'翼尖拖着两缕浅青的海光，掠过夜海时最清楚。',tint:'#8dece9'},
+ pinion:{name:'雁书',place:'back',label:'背',find:'geese',blurb:'雁群落下的一片长羽。用一小截红线缚住，向着海风。',tint:'#f0e7d0'},
+ argent:{name:'月痕',place:'trail',label:'翼迹',find:'glass',blurb:'掠过镜海，翅尖留下一线淡银。',tint:'#daeaff'}
 }
 const dressSlots={crown:null,tail:null,back:null,trail:null}
 function cleanWardrobe(record){
@@ -31,14 +33,14 @@ function cleanWardrobe(record){
 }
 function hasDress(key){
  const spec=garments[key]||trimmings[key]
- return !!journal.dress.owned[key]||!!(spec?.event&&journal.records[spec.event]>0)
+ return !!journal.dress.owned[key]||!!(spec?.find&&journal.found[spec.find])||!!(spec?.event&&journal.records[spec.event]>0)
 }
 function wearDress(key){
  const cloth=Object.hasOwn(garments,key)
  if(!cloth&&!Object.hasOwn(trimmings,key))return false
  const spec=cloth?garments[key]:trimmings[key]
  const look=journal.dress
- if(!hasDress(key)&&!spend(spec.price))return false
+ if(!hasDress(key)&&(spec.find||!spend(spec.price)))return false
  look.owned[key]=true
  if(cloth)look.color=key
  else look.slots[spec.place]=look.slots[spec.place]===key?null:key

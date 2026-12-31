@@ -24,18 +24,19 @@ for(const [name,width,height,touch] of [['desktop',1366,768,false],['mobile',390
  await snap('flying')
  if(touch){
   const session=await p.context().newCDPSession(p)
-  const point=await p.locator('#peek').boundingBox()
-  const start=[{x:point.x+15,y:point.y+20,id:1}],pos={x:80,y:190,id:2}
+  const point=await p.locator('#stickKnob').boundingBox()
+  const finger={x:Math.floor(width*.69),y:Math.floor(height*.36),id:1}
+  const start=[finger],pos={x:point.x+point.width/2,y:point.y+point.height/2,id:2}
   async function send(type,touchPoints){await session.send('Input.dispatchTouchEvent',{type,touchPoints})}
   await send('touchStart',start)
   await p.waitForFunction(()=>lens.held)
-  await send('touchStart',[...start,pos])
-  await send('touchMove',[...start,{...pos,x:218}])
+  await send('touchMove',[{...finger,x:finger.x-128}])
   await p.waitForFunction(()=>Math.abs(az)>.45&&lens.held&&yaw===0)
   await send('touchEnd',[])
   await p.waitForFunction(()=>!lens.held&&!lens.home&&az===0)
-  await send('touchStart',[pos]);await send('touchMove',[{...pos,x:184}]);await send('touchEnd',[])
+  await send('touchStart',[pos]);await send('touchMove',[{...pos,x:pos.x+50}])
   await p.waitForFunction(()=>yaw<-.1)
+  await send('touchEnd',[])
   await run('#drop')
   await p.waitForFunction(()=>count===1,null,{timeout:12000})
   await run('#pause')

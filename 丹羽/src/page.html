@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
+<meta name="application-version" content="4.0.0-test.1">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>海未平 · Still the Sea</title>
 <style>/* @styles */</style></head>
@@ -43,6 +44,7 @@
 <div id="line" role="status"></div>
 <aside id="firstWind" hidden><span id="windNote" role="status"></span><button id="windSkip" aria-label="关闭新手提示">×</button></aside>
 <div id="beacon" hidden><i></i><span id="range"></span></div>
+<div id="airMark" hidden><i></i><span></span></div>
 <div id="aim" hidden></div>
 <div id="encounter" hidden>
  <div><b id="eventName"></b><span id="eventMeter"></span></div>
@@ -169,6 +171,7 @@
   <div id="oceanMap">
    <svg id="track" aria-label="精卫的位置、近期航迹与岛礁分布"></svg>
    <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
+   <div id="portTools"><button id="homeMap" hidden>家</button><button id="portMap" hidden>驿站</button></div>
    <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="localMap">附近</button><button id="whole">全图</button></div>
   </div>
   <div id="destination"><div id="site"><div id="siteLine"><strong id="siteTitle"></strong>
@@ -179,7 +182,7 @@
     </form>
    </div><div id="siteText"></div></div>
   <div id="waypoints"><button id="previous" title="上一处" aria-label="上一处">‹</button><button id="next" title="下一处" aria-label="下一处">›</button><button id="mark">设为航标</button></div></div>
-  <div id="journey" hidden><span id="routeText"></span><button id="startMail" hidden>传灯出发</button></div>
+  <div id="journey" hidden><span id="routeText"></span><button id="rideWind" hidden>归航</button><button id="startMail" hidden>传灯出发</button></div>
   <div id="mapExtras">
   <div id="mapExtrasHeading"><span id="mapStats"></span><button id="mapLess" aria-label="收起更多">收起</button></div>
   <div id="archive">

@@ -74,6 +74,21 @@ function makeTrims(model,crown){
  bead(jadeNode,0,.137,.019,.143,.081,.229,0x76cbb5,0x197177)
  folded(jadeNode)
  parts.jadePin={node:jadeNode}
+ const feather=group(model,0,.29,.054)
+ const shaft=q=>[.14*(q-.44),.113-.08*q+.085*q*q,q*.875-.177]
+ for(const side of [-1,1])for(let j=0;j<8;j++){
+  const u=.11+.092*j,v=u+.092
+  const fan=w=>{
+   const [x,y,z]=shaft(w)
+   return [x+.125*side*sin(w*PI),y-.042,z+.119+(side>0?.038:0)]
+  }
+  const c=j>5?0x4b6480:side<0?0xf2edd6:0xb9cdd2
+  paper(feather,[[c,shaft(u),fan(u),shaft(v)],[j>5?0x27364a:side<0?0xfff5de:0x91acbc,fan(u),fan(v),shaft(v)]])
+ }
+ paper(feather,[[0xfcce83,shaft(0),[-.026,.132,-.032],shaft(1)]])
+ bead(feather,-.027,.113,-.008,.084,.041,.041,0xe1452c,0x982134)
+ folded(feather)
+ parts.pinion={node:feather,animate(time,turn,fold){feather.rotation.x=.102*fold+.037*sin(time*3.3);feather.rotation.y=.06*turn}}
  // The keel follows the slope of the mantle. Keep both gunwales inside
  // the shoulder joints even when the primaries fold back for landing.
  const skiff=group(model,0,.226,.254)
@@ -208,7 +223,7 @@ function drawCloset(key,cloth){
  const wearing=id=>cloth?look.color===id:look.slots[options[id].place]===id
  for(const [id,spec] of Object.entries(options)){
   const active=wearing(id)
-  let state=active?'使用中':hasDress(id)?'已收下':spec.event?'完成「'+encounters[spec.event].name+'」':spec.price+' 海贝'
+  let state=active?'使用中':hasDress(id)?'已收下':spec.find?'遇见'+sightings[spec.find][0]:spec.event?'完成「'+encounters[spec.event].name+'」':spec.price+' 海贝'
   if(!cloth)state=spec.label+' · '+state
   packRow(id,spec.name,state,active,plumageMark(id))
  }
@@ -222,8 +237,8 @@ function drawCloset(key,cloth){
   thread.visible=!!slots.trail
   if(!thread.visible)continue
   const colors=thread.children[0].geometry.attributes.color
-  const primary=new T.Color(slots.trail==='foam'?0x92fff5:0xffeab8)
-  const shade=new T.Color(slots.trail==='foam'?0x37969d:0xebb056)
+  const primary=new T.Color(slots.trail==='argent'?0xf2f7ff:slots.trail==='foam'?0x92fff5:0xffeab8)
+  const shade=new T.Color(slots.trail==='argent'?0xafc6e5:slots.trail==='foam'?0x37969d:0xebb056)
   for(let i=0;i<colors.count;i++){
    const c=i<3?primary:shade
    colors.setXYZ(i,c.r,c.g,c.b)
@@ -235,7 +250,11 @@ function drawCloset(key,cloth){
  $('itemText').textContent=data.blurb
  $('benefit').textContent=cloth?'拖动旋转　·　双击回正':data.place==='trail'?'翼迹　·　飞行时可见':(data.place==='crown'?'头冠':data.label+'部')+'　·　同一位置可选一件'
  $('packNote').textContent=cloth?'羽衣只改变外观，换下的羽衣会留在行囊中。':'冠、背、尾、翼迹可分别搭配。拖动模型查看细节。'
- if(!unlocked&&data.event){
+ if(!unlocked&&data.find){
+  smallButton('查看「'+sightings[data.find][0]+'」',()=>{
+   packState.tab='records';packState.key=data.find;drawPack()
+  },$('applyRow'),'wear')
+ }else if(!unlocked&&data.event){
   smallButton('完成「'+encounters[data.event].name+'」解锁　›',()=>{
    packState.tab='records';packState.key=data.event;drawPack()
   },$('applyRow'),'wear')
@@ -246,4 +265,9 @@ function drawCloset(key,cloth){
   tradeButton(label,fee,()=>wearDress(key))
  }
  showModel(portrait.model,'bird')
+ if(key==='pinion'&&studio&&studio.object===portrait.model){
+  studio.yaw=.36;studio.pitch=1.14;studio.zoom=1
+  studio.flip.textContent='看正面'
+  studio.draw()
+ }
 }

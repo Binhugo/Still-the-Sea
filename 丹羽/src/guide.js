@@ -33,10 +33,14 @@ function teachFlight(dt){
  // and an inapplicable hint gives way immediately without marking it read.
  let key='',text=''
  if(settled()){
-  if(!seen.has('walk')){key='walk';text=touch?'摇杆走动，点跳跃跨过矮石':'WASD 走动，空格跳跃，Shift 快走'}
+  if(wicks()&&!houseCount()&&!seen.has('wick')){key='wick';text='首送所得的灯芯，能在八石岛的「营造」里建驿站'}
+  else if(hearth.home<0&&!seen.has('tie')){key='tie';text=(touch?'点顶部屋檐':'按 I 营造')+'，在「安家」里系下第一枚红结'}
+  else if(!seen.has('walk')){key='walk';text=touch?'摇杆走动，点跳跃跨过矮石':'WASD 走动，空格跳跃，Shift 快走'}
   else if(coast.reef.n<3){
    if(!seen.has('grow')){key='grow';text=touch?'点绕岛，按住投石。筑到三石就能营造':'按 Q 绕岛，按住空格。筑到三石就能营造'}
   }else if(!seen.has('build')){key='build';text=touch?'点上方屋檐进入营造，寻址能帮你找平地':'按 I 营造，选好建筑后可用「寻址」找平地'}
+ }else if(windTrip.to){
+  if(!seen.has('return')){key='return';text='对准风痕就能借风。可以随时转向，靠近时记得栖息'}
  }else if(shelf.mode){
   if(!seen.has('bank')){key='bank';text=touch?'点米数移动白圈，沿岸按住投石铺路':'滚轮移动白圈，沿岸按住空格铺路'}
  }else if(coast.mode==='circle'){
@@ -97,6 +101,18 @@ function fieldChapters(){
    ['赴约','海上有动静时，顺着指示靠近。遇见飞鱼群，降到 12 米以下，'+(touch?'按住滑翔':'按住 Shift')+'掠过鱼群，能带回两枚青鳞。'],
    ['潮石','带着奇遇收获的潮石飞近岛岸，'+(touch?'点「散投」':'按 X 散投')+'，一次投出五颗石头。行囊的「奇遇」里可查看记录或关闭奇遇。'],
    ['拾遗','偶尔回到去过的岸上，或安静看一会儿海。旅途中遇见的片段，会留在海图的「航记」里。']]],
+  ['安家','打一个认得回来的结',[
+   ['系结',(touch?'在岛上点顶部的屋檐':'在岛上按 I 营造')+'，选「安家」。哪怕只有一块礁石，也能免费系下红结。海图上只会有一个家。'],
+   ['归航','打开海图，点红结「家」再选「归航」。迎着标记向家飞，风会托着你。靠近岛岸后风渐弱。转向可随时离开。'],
+   ['搬家','飞行八公里攒一束红线。归雁、镜海、雨后的纸船都可能捎来线头，最多抵一半。在另一座岛的「迁居」里确认。']]],
+  ['驿站','一条路，来回多飞几次',[
+   ['灯芯','上岛后打开海图，选另一座岛，点「传灯出发」。抵达后栖息。每两岛间首次传灯得一枚灯芯，来回算同一条。'],
+   ['营造','八石岛上，用一枚灯芯建驿站。点岛面选址，调整檐纸、栖杆和风幡。八石岛越多，可建的站越多。收回会退灯芯。'],
+   ['风路','家和驿站之间，传过灯便能乘风，飞得越多风越强。新旧家自动连通。旧家保留褪色结和已有风路，升级才占名额、开新路。']]],
+  ['重访','岸上悄悄变了些',[
+   ['离岛','在岛上落过脚再飞远些。下次回来，看看堤后的水、岸边的芦苇。常去的岛，也许有鸟在等你。'],
+   ['留守','在岛上请白翎鸥或乌尾燕留下。白翎鸥为岛添石，乌尾燕拾来用料。回到行囊可以随时召回。一位留守，一位随飞。'],
+   ['陈列','在「营造」里点「陈列」，把海上带回的小物放到驿站或藏珍架上。每座岛记住自己的选择。海图的「航记」里还有「拾遗」。']]],
   ['海图','找回曾经的岛',[
    ['返航',(touch?'点海图':'按 M 打开海图')+'，用「附近」看脚下，「全图」看远方。选中岛屿，设为航标，循白菱飞回。'+(touch?'也可点「寻礁」。':'按 G 可开关航标。')],
    ['留影',touch?'上方相机可拍下不带界面的画面。天色可选流转或固定。画面吃力时，打开操作，画质选「流畅」。':'K 保存无界面画面，H 收起界面，J 开关流转，B 切换天色。操作里可调画质和灵敏度。'],
@@ -107,7 +123,7 @@ function readField(index){
  const pages=fieldChapters()
  fieldPageIndex=(index+pages.length)%pages.length
  const [,title,lines]=pages[fieldPageIndex]
- $('fieldCounter').textContent='0'+(fieldPageIndex+1)+' / 0'+pages.length
+ $('fieldCounter').textContent=String(fieldPageIndex+1).padStart(2,'0')+' / '+String(pages.length).padStart(2,'0')
  const nav=$('fieldIndex')
  if(!nav.children.length)pages.forEach(([name],i)=>{
   const b=document.createElement('button')

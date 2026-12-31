@@ -92,7 +92,7 @@ function drawChart(){
   const radius=contour?reefRadius(island)*scale:touch?(selected?10:6):min(18,max(4+Math.sqrt(island.n),size))
   const edge=max(22,radius+3)
   if(u<-edge||u>w+edge||v<-edge||v>h+edge)continue
-  chartView.visible.push({u,v,island,radius,contour})
+  chartView.visible.push({u,v,island,radius,contour,index:i})
   if(contour){
    // Match the actual island outline, including additions along individual edges.
    if(!island.radii)shapeCoast(island)
@@ -105,6 +105,7 @@ function drawChart(){
    <path transform="scale(${radius*.1})" d="M-8 3L-2 -5L1 -1L5 -6L9 4L2 6Z" fill="${shade}"/>
    <circle r="16" fill="transparent"/></g>`)
  }
+ mapPortSymbols(track,X,Z)
  track.push(`<g transform="translate(${x} ${z}) rotate(${-yaw*180/PI})"><path d="M0 -13 L10 9 L0 5 L-10 9 Z" stroke="#ffcbb2" fill="#eb5a40"/><path d="M0 -12L0 5L-10 9Z" fill="#9f3030"/></g>
  <g transform="translate(25 34)"><path d="M0 -12L6 4L0 1L-6 4Z" fill="#c4d9de"/><text x="0" y="-16" text-anchor="middle">北</text></g>
  <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${distanceText(meters)}</text>`)
@@ -123,6 +124,7 @@ function drawChart(){
   $('siteTitle').textContent='海上尚无岛礁'
   $('siteText').textContent='飞行时投下一颗石，它的位置会记在海图上。'
  }
+ portMapActions()
 }
 function openMap(){
  showLeaves(false)
@@ -206,6 +208,10 @@ chartEl.onpointerup=e=>{
  let closest=Infinity
  for(const v of chartView.visible){
   const dx=e.clientX-b.left-v.u,dz=e.clientY-b.top-v.v,r=Math.hypot(dx,dz)
+  if(v.pin){
+   const pd=Math.hypot(e.clientX-b.left-v.pin.x,e.clientY-b.top-v.pin.y)
+   if(pd<16&&pd<closest){closest=pd;chartView.chosen=v.island}
+  }
   if(r>=closest||r>max(18,v.radius+3))continue
   const limit=v.contour?coastRadius(v.island,Math.atan2(dx,dz))*chartView.scale+3:v.radius
   if(r<=max(18,limit)){closest=r;chartView.chosen=v.island}
@@ -222,6 +228,7 @@ $('previous').onclick=()=>chooseReef(-1)
 $('next').onclick=()=>chooseReef(1)
 $('mark').onclick=()=>{
  if(!chartView.chosen||mail)return
+ endBreeze()
  const off=guide&&chartView.chosen===goal
  goal=chartView.chosen
  guide=off
