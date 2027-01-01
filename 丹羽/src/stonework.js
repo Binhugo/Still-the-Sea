@@ -30,6 +30,7 @@ function effectiveCore(reef){
  return max(1,reef.n-loose)
 }
 function tideCore(reef){
+ if(reef.previewCore)return reef.previewCore
  if(!reef.tidal)return reef.n
  const id=shoreIndex(reef)
  return max(effectiveCore(reef),hearth.stations[id]?8:1,...(reef.decor||[]).map(o=>structures[o.key].min))
@@ -161,9 +162,10 @@ function moveProposal(m,dest){
   to=lastStone?id:v.reefs.length
   v.reefs[to]=[dest.x,dest.z,0,lastStone?land.seed:(dx*1597+dz*83)|0]
   a.spits=a.spits.filter(i=>i!==to)
-  if(nearTidalBed(dest))a.spits.push(to)
+  a.spits.push(to)
   if(lastStone)delete v.rim[id]
  }
+ if(!a.spits.includes(to)&&!v.shoals.some(row=>row[0]===to))a.spits.push(to)
  v.reefs[to][2]++
  const dot=v.shoals.find(r=>r[0]===to&&(r[1]-dx)**2+(r[2]-dz)**2<1.56)
  if(dot)dot[3]++
@@ -212,6 +214,16 @@ function finishMove(dest){
  lastWritten=raw;hearth=v.hearth;routes=v.links
  if(journal.stay)journal.stay.id=v.book.stay.id
  ocean=v.ocean
+ // Rebind live, unaffected coves to the committed snapshot after an atomic move.
+ for(const tile of estuary.tiles.values())for(const c of tile.coves){
+  const next=ocean.bays.find(b=>b.x===c.bay.x&&b.z===c.bay.z)
+  if(next)c.bay=next
+ }
+ for(const w of estuary.watch.values())w.bay=ocean.bays.find(b=>b.x===w.bay.x&&b.z===w.bay.z)||w.bay
+ const origin=seaPoint(m)
+ disturbWater(origin.x,origin.z)
+ disturbWater(dest.x,dest.z)
+ disturbWater(old.x,old.z,reefRadius(old)*1.3+6)
  const changed=new Set()
  for(let i=0;i<v.reefs.length;i++){
   const [x,z,n,seed]=v.reefs[i]
@@ -223,6 +235,7 @@ function finishMove(dest){
  rebuildShelves(v)
  for(const r of changed){
   r.tidal=v.ocean.spits.includes(shoreIndex(r))
+  disturbWater(r.x,r.z,reefRadius(r)*1.3+6)
   if(metersTo(r,pos)<280)rebuildLand(r,was)
   else {detachLand(r);shapeCoast(r)}
  }

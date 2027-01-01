@@ -1,7 +1,8 @@
 // Tap SDK contract test only. Isolated file origins with an in-memory cloud and no network.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
 const url=require('node:url').pathToFileURL(path.resolve('.taptap/h5/index.html')).href
-const out=path.resolve('测试记录/v400/cloud')
+const edition=fs.readFileSync('src/page.html','utf8').match(/application-version" content="([^"]+)"/)[1]
+const out=path.resolve('测试记录','v'+edition.split('-')[0].replaceAll('.',''),'cloud')
 fs.mkdirSync(out,{recursive:true})
 ;(async()=>{
  const b=await chromium.launch({channel:process.argv[2]||'msedge',args:['--enable-unsafe-swiftshader']})
@@ -15,20 +16,26 @@ fs.mkdirSync(out,{recursive:true})
   journal.bonds.gull=true;journal.rests=4;journal.stamps.build=true
   isles[0].name='青岬';isles[1].name='松屿'
   hearth.home=0;hearth.miles=4420
+  // Same total and same last mark. Only a comparison of the actual locations
+  // distinguishes these two opposite edits.
+  pave(V(211,0,-7),1);pave(V(194,0,-16),1)
   const local=voyageText()
+  const one=ocean.marks.find(m=>m[1]===211)
+  one[1]=198
+  shelf.edits.find(m=>m.x===211).x=198
   hearth.home=1
   return {local,remote:voyageText()}
  })
  await a.close()
  const errors=[]
- for(const mode of ['keep','restore','legacy','newer','quota','offline']){
+ for(const mode of ['keep','restore','legacy','prior','newer','quota','offline']){
   const p=await b.newPage({offline:true,hasTouch:true,isMobile:true,viewport:{width:740,height:332}})
   p.on('pageerror',e=>errors.push(e.message))
   p.setDefaultTimeout(5000)
   await p.addInitScript(({local,remote,mode})=>{
    const raf=requestAnimationFrame
    window.requestAnimationFrame=f=>f.name==='frame'?0:raf(f)
-   const key='danyu.reef.5'
+   const key='danyu.reef.6'
    if(!localStorage.getItem(key))localStorage.setItem(key,local)
    if(mode==='legacy')localStorage.setItem('danyu.reef.1',local)
    if(mode==='quota'){
@@ -39,7 +46,7 @@ fs.mkdirSync(out,{recursive:true})
     }
    }
    const state=window.fake={remote,updates:[],sent:[],calls:0,copied:false,revision:'file-b'}
-   const object=()=>({uuid:'voyage',name:mode==='legacy'?'still_the_sea':'still_the_sea_v5',fileId:state.revision})
+   const object=()=>({uuid:'voyage',name:mode==='legacy'?'still_the_sea':mode==='prior'?'still_the_sea_v5':'still_the_sea_v6',fileId:state.revision})
    function write(args,name){
     state.updates.push([name,args.archiveMetaData.name,args.archiveUUID])
     state.remote=state.raw
@@ -74,6 +81,8 @@ fs.mkdirSync(out,{recursive:true})
    await p.evaluate(()=>$('titleCloud').click())
    const copy=await p.textContent('#seaCompare')
    assert.match(copy,/青岬/);assert.match(copy,/松屿/)
+   assert(copy.includes('211,-7')&&copy.includes('198,-7'),copy)
+   assert(await p.evaluate(()=>document.querySelector('#seaCompare').scrollWidth<=document.querySelector('#seaCompare').clientWidth+1))
    if(mode==='keep'){
     await p.screenshot({path:path.join(out,'compare.jpg'),quality:93})
     await p.tap('#seaCompare button:nth-of-type(3)')
@@ -95,7 +104,7 @@ fs.mkdirSync(out,{recursive:true})
     }else{
      assert.equal(res.prev,1)
      assert.equal(res.cloud,0)
-     assert.deepEqual(res.updates.map(row=>row.slice(0,2)),[[mode==='legacy'?'create':'update','still_the_sea_v5']])
+     assert.deepEqual(res.updates.map(row=>row.slice(0,2)),[[mode==='legacy'||mode==='prior'?'create':'update','still_the_sea_v6']])
      if(mode==='legacy')assert.equal(await p.evaluate(()=>localStorage.getItem(legacyKey)),fixture.local)
     }
    }

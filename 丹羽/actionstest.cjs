@@ -98,7 +98,7 @@ function inspect({actions,show,inactive,primary,slotLabel,reference,stick,panned
    await page.setViewportSize({width:844,height:390})
   }
   const near=['landButton','orbitButton']
-  const shore=['touchBank','touchBrake',...near]
+  const shore=['touchBank','touchBrake','touchSail',...near]
   const empty={inactive:['drop']}
   await check('open sea',['touchBank','touchSail','touchBrake'])
   const cdp=await page.context().newCDPSession(page)

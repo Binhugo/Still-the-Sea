@@ -262,11 +262,15 @@ function impact(point,preferred=null,amount=1,source='player',precise=false){
  }
  const was=reef.n
  reef.n+=amount
- if(!was&&intertidal&&precise)reef.tidal=true
- const dot=precise?markCauseway(point,shoreIndex(reef),amount):null
- if(!dot&&!was)reef.tidal=false
+ // New hand-laid causeways keep their own footprint out at sea as well.
+ // Existing aggregate shelves retain the profile they had in the old save.
+ const id=precise?shoreIndex(reef):-1
+ const shaped=precise&&!reef.tidal&&(!was||!shelf.edits.some(p=>p.id===id))
+ if(shaped)reef.tidal=true
+ const dot=precise?markCauseway(point,id,amount):null
+ if(!dot&&shaped)reef.tidal=false
  storeLanding(reef,dot?{x:dot.x+shelf.root.position.x,z:dot.z+shelf.root.position.z}:point,amount,!!dot,source)
- if(was&&metersTo(point,reef)>.1){
+ if(was&&source!=='friend'&&metersTo(point,reef)>.1){
   const sector=(Math.round(Math.atan2(point.x-reef.x,point.z-reef.z)*4/PI)+8)%8
   if(!reef.rim)reef.rim=Array(8).fill(0)
   reef.rim[sector]+=amount
@@ -274,6 +278,8 @@ function impact(point,preferred=null,amount=1,source='player',precise=false){
  const onLand=was>0&&landY(reef,point.x,point.z)>max(.1,swell(point.x,point.z))
  reef.time=t
  rebuildLand(reef,was)
+ disturbWater(reef.x,reef.z,reefRadius(reef)*1.3+6)
+ if(dot)disturbWater(point.x,point.z)
  // An in-flight landing request is resolved by finishThrow in this very
  // frame, after arrangeReefs has run. Let the foot and camera samplers see
  // the new island before they reserve the first perch.

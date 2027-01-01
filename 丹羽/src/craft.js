@@ -89,15 +89,9 @@ function keepWatch(dt){
   }
  }
  if(s.age<period)return
- s.age-=period
+ s.age%=period
  if(gull){
-  if(worker.visible)tossFrom(worker.position.clone(),3,target,'friend',.04)
-  else{
-   target.n+=3;count+=3;journal.assists+=3
-   if(target.mesh)rebuildLand(target,target.n-3)
-   else shapeCoast(target)
-   markJournal()
-  }
+  gullCarry(worker.visible?worker.position.clone():null,target,3,.04)
  }else{
   const item=['青鳞','松枝','风羽','星砂'][Math.floor(Math.random()*4)]
   s.last=item
@@ -110,6 +104,6 @@ function signalFlock(land){
  if(!level('bell')||!journal.friend||t<bellDue)return
  bellDue=t+4
  const from=follow.ready?flock.position.clone():pos.clone()
- for(let i=-1;i<=1;i++)tossFrom(from.clone(),2,land,'friend',i*.19)
+ for(let i=-1;i<=1;i++)gullCarry(from.clone(),land,2,i*.19)
  follow.lastDrop=t
 }

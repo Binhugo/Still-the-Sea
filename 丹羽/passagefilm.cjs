@@ -8,6 +8,10 @@ const ffmpeg=process.env.FFMPEG_PATH||'ffmpeg'
 const sceneName=process.argv[4]||'two-tides'
 const rate=20
 const shots={
+ 'shore-turn':{
+  duration:7.8,
+  setup:require('./bendtest.cjs').followArc
+ },
  'two-tides':{
   duration:24,
   setup(){
@@ -68,5 +72,6 @@ run(async({p,width,height,out,assert})=>{
  const audit={sceneName,width,height,written,proof,size:fs.statSync(file).size}
  console.log(audit)
  fs.writeFileSync(file+'.json',JSON.stringify(audit))
+ if(sceneName==='shore-turn')assert.ok(proof.exit>2.8&&proof.finished===1&&proof.diff<.0001)
  if(sceneName==='two-tides')assert.ok(proof.dry>24&&!proof.damp&&!proof.leave&&proof.returned)
 },process.env.SEA_FILM_TOUCH?[[844,390,true]]:[[960,540,false]]).catch(e=>{console.error(e);process.exitCode=1})

@@ -8,8 +8,9 @@ fs.mkdirSync(out,{recursive:true})
 const plan=[['build'],['test'],['stress'],['mouse'],['locktest'],['banktest'],['flight'],['previewtest','chrome'],['archivetest'],['layouttest'],['qualitytest'],['recoverytest'],['coasttest','岛岸'],['packtest','行囊'],['encountertest','奇遇'],['wardrobetest','羽衣'],['placetest','营造'],['relaytest','传灯'],['logtest','航记'],['skiptest','掠海'],['touchtest','触摸'],['charttest','海图'],['reeftest','筑岛'],['soundtest'],['musictest'],['cycletest'],['longflight','长途'],['screencheck','界面'],['cadencetest'],['soartest'],['causewaytest'],['hoptest'],['seamtest'],['jumptest'],['groundtest'],['sweepstest'],['pitchtest'],['climatetest'],['wondertest'],['crafttest'],['habittest'],['storytest'],['clearancetest'],['plumetest'],['arctest']]
 // The published TapTap artifact is built separately with private constants.
 const coastSuites=['tidetest','walkshoretest','movestonetest','emptyseatest','crosswindtest','seaguardtest','crossingtest']
-const devices=['hometest','returntest','windtest','mobileviewtest','mobilemaptest','fieldtest','friendtest','buildshoretest','stickrolltest','stonechargetest','echotest','cloudtest']
-const suites={base:plan,sea:coastSuites.map(x=>[x,'sea']),devices:devices.map(x=>[x,'device']),history:[['compatibility','device']]}
+const currentSuites=['inlettest','historytest','bendtest','confluencetest','baytraveltest']
+const devices=['actionstest','hometest','returntest','windtest','mobileviewtest','mobilemaptest','fieldtest','friendtest','buildshoretest','stickrolltest','stonechargetest','echotest','cloudtest']
+const suites={base:plan,inlets:currentSuites.map(x=>[x,'sea']),sea:coastSuites.map(x=>[x,'sea']),devices:devices.map(x=>[x,'device']),history:[['compatibility','device']]}
 const names=process.argv.slice(2)
 const requested=names.length?names:['base']
 const selected=requested.flatMap(n=>suites[n]||Object.values(suites).flat().filter(v=>v[0]===n))

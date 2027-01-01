@@ -43,6 +43,7 @@ function buildTidalDetails(q,rand){
    pillar(x,z,1,r,r*.84,h,x*.07,[0x314c56,0x52666e,0x7e9487]);solid(x,z,r*1.27,1+h)
   }
  }
+ ancientRoost(q,shape,point,solid)
  // Slender rock fans and bleached grasses follow the contour.
  for(let i=0;i<(q.kind===2?135:48);i++){
   const u=(rand()-.5)*85,v=(rand()-.5)*(q.kind===2?47:23)

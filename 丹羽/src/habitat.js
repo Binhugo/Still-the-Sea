@@ -151,6 +151,7 @@ function wakingShore(dt){
   const roost=land.lots.find(o=>o.key==='nest')||land.wildNest
   const perch=land.lots.find(o=>o.key==='lodge'&&o.add&2)
   const n=min(4,(land.n>=12?1+Math.floor(land.n/84):0)+(roost?1:0)+(perch?1:0))
+  for(const unit of residents)if(unit.site===land&&unit.index>=n)unit.site=null
   for(let j=0;j<n;j++){
    const unit=residents.find(o=>o.site===land&&o.index===j)||residents.find(o=>!o.site)||rockBird()
    if(unit.site!==land){unit.site=land;unit.index=j;unit.alarm=0;unit.until=0}
@@ -160,6 +161,8 @@ function wakingShore(dt){
    const d=coastRadius(land,a)*(.33+.061*j)
    const pole=perch&&j===n-1
    const anchor=pole?perch:j===0?roost:null
+   const seat=[land.seed,shoreIndex(land),anchor?.slot??-1,j].join('/')
+   if(unit.seat!==seat){unit.seat=seat;unit.alarm=0;unit.until=0}
    const yaw0=pole?perch.model.rotation.y:0
    const dx=anchor?anchor.x-(pole?1.59*sin(yaw0)*perch.scale:0):sin(a)*d
    const dz=anchor?anchor.z-(pole?1.59*cos(yaw0)*perch.scale:0):cos(a)*d
@@ -175,7 +178,10 @@ function wakingShore(dt){
   const bx=x+4.33*cos(angle)*travel,bz=z+4.33*sin(angle)*travel
   const up=y+.135+.023*sin(t*2.1+j)+(max(5,overflight(bx,bz)+.85-y)+.43*sin(angle))*lift
   const away=bell(Math.hypot(pos.x-bx,pos.z-bz)-3.7,2.6)
-  bird.position.set(bx,max(up,crowded?clearance(bx,bz)+.6:0,y+3.7*away*bell(pos.y-y-3,4)),bz)
+  const avoidBird=(o,r)=>o.visible?(o.position.y+r)*bell(Math.hypot(bx-o.position.x,bz-o.position.z)-r,r+2)*bell(o.position.y-up-1.4,4):0
+  const other=max(avoidBird(flock,2.8),avoidBird(worker,2.65))
+  bird.position.set(bx,max(up,other,crowded?clearance(bx,bz)+.6:0,away*(pos.y+3.36)*bell(pos.y-y-3,4)),bz)
+  nearLens(unit,bird.position)
   bird.rotation.set(-.08*sin(angle),a+wrapAngle(-angle+PI-a)*lift,.22*lift,'YXZ')
   for(const {side,w,hand} of leftRight){
    w.rotation.order='YXZ'
@@ -187,7 +193,7 @@ function wakingShore(dt){
  }
  }
  companionShoal(dt)
- fishSchool.visible=!!(close&&i.n>=5)
+ fishSchool.visible=!!(close&&i.n>=5&&!i.tidal&&!estuary.rings.some(c=>c.d<46))
  if(fishSchool.visible)fishSchool.children.forEach((fish,k)=>{
   const a=i.seed*.04+1.07*k
   const r=coastRadius(i,a)+5.4

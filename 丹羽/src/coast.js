@@ -237,7 +237,7 @@ function coastHud(){
  const layout=onLand?'land':shelf.mode?'build':c.mode
  if($('touch').dataset.mode!==layout)$('touch').dataset.mode=layout
  const landing=active||preparing
- const sail=free&&!landing&&!shelf.mode
+ const sail=free&&!shelf.mode
  if(!sail)touchReleases.get('touchSail')()
  touchAction('touchBank',free&&!seaMoment.move,shelf.mode?'收堤':'筑堤')
  if($('touchBank').ariaPressed!==String(shelf.mode))$('touchBank').ariaPressed=String(shelf.mode)

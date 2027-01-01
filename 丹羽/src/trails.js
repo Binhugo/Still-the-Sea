@@ -110,6 +110,7 @@ function recenterSea(){
  }
  for(const r of wake){r.x-=x;r.y-=z}
  const u=uniforms.ripple.value;u.x-=x;u.y-=z
+ const h=uniforms.haven.value;h.x-=x;h.y-=z
  for(const track of plumes)for(const s of track.stamps)shift(s.point)
  const phase=uniforms.swellShift.value
  phase.x=wrapAngle(phase.x+.126*x+.28*z)

@@ -51,7 +51,7 @@ function tuneResolution(dt,moving){
  if(Math.abs(r.getPixelRatio()-ratio)>.0001){r.setPixelRatio(ratio);resizeCount++}
 }
 const uniforms={
- tide:{value:new T.Vector4(1e5,1e5,0,0)},sidewind:{value:new T.Vector4(0,1,0,0)},windRead:{value:0},
+ haven:{value:new T.Vector4(1e5,1e5,1,0)},tide:{value:new T.Vector4(1e5,1e5,0,0)},sidewind:{value:new T.Vector4(0,1,0,0)},windRead:{value:0},
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
  lee:{value:[new T.Vector4(0,0,1,0),new T.Vector4(0,0,1,0)]},
@@ -64,7 +64,7 @@ const common=`
 uniform vec4 swims[3];
 uniform vec2 fin;
 uniform float windRead;
-uniform vec4 sidewind,tide,guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9], lee[2];
+uniform vec4 haven,sidewind,tide,guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9], lee[2];
 uniform vec2 air;
 #define night air.x
 #define flurry air.y
@@ -96,6 +96,7 @@ float wave(vec2 p){
  }
  float shore=1.-smoothstep(64.,96.,distance(p,tide.xy));
  calm=max(calm,shore*.988);
+ if(haven.w>.001)calm=max(calm,haven.w*(1.-smoothstep(haven.z*.46,haven.z,distance(p,haven.xy))));
  return shore*tide.z+(1.-.994*calm)*(climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w));
 }
 vec3 skyTop(){
@@ -227,6 +228,10 @@ const firstTile=surface(1,waterTile(0,0),`
   vec3 tint=mix(vec3(.115,.267,.335),vec3(.33,.55,.59),l);
   tint+=vec3(.16,.132,.076)*sand+vec3(.062,.076,.079)*lightBand;
   col=mix(col,tint*(1.-.6*night),shoal*.67);
+ }
+ if(haven.w>.001){
+  float shelter=haven.w*(1.-smoothstep(haven.z*.47,haven.z,distance(p,haven.xy)));
+  col=mix(col,vec3(.114,.267,.301)*(1.-.55*night)+.036*l,shelter*.62);
  }
  // Light slides along the creases, pointing downwind even with sound muted.
  if(windRead>.01 && dist<131.){

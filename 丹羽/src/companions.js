@@ -122,8 +122,7 @@ function assistPlayer(reef){
   journal.gullBeat=(journal.gullBeat+1)%3
   if(journal.gullBeat===0){
    const origin=follow.ready?flock.localToWorld(V(0,.056,-.48)):pos.clone().add(V(2,1.1,-2))
-   tossFrom(origin,3,reef,'friend',.35)
-   follow.lastDrop=t
+   if(gullCarry(origin,reef,3,.35))follow.lastDrop=t
   }
  }else if(kind==='swift'){
   journal.swiftBeat=(journal.swiftBeat+1)%2

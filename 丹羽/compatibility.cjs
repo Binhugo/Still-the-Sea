@@ -12,7 +12,7 @@ function retains(actual,expected,tag){
   for(const [key,value] of Object.entries(expected))retains(actual?.[key],value,tag+'.'+key)
  }else assert.deepEqual(actual,expected,tag)
 }
-const versions=['1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','1.5.0','1.6.0','1.7.0','1.8.0','1.8.1','1.9.0','2.0.0','2.1.0','2.2.0','2.3.0','2.4.0','2.5.0','2.6.0','3.0.0','3.0.1','3.1.0','3.2.0','3.3.0','3.3.1','3.3.2','3.3.3','3.5.0-test.6','3.6.0-test.1','4.0.0-test.1']
+const versions=['1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','1.5.0','1.6.0','1.7.0','1.8.0','1.8.1','1.9.0','2.0.0','2.1.0','2.2.0','2.3.0','2.4.0','2.5.0','2.6.0','3.0.0','3.0.1','3.1.0','3.2.0','3.3.0','3.3.1','3.3.2','3.3.3','3.5.0-test.6','3.6.0-test.1','4.0.0-test.1','5.0.0-test.1']
 ;(async()=>{
  const b=await chromium.launch({channel:process.argv[2]||'chrome',args:['--enable-unsafe-swiftshader']})
  try{

@@ -1,8 +1,8 @@
 // Sea coordinates follow the original shoal datum across world-origin shifts.
 // Persist facts only. Meshes, moving water, local hints and held input are transient.
-const voyageFormat=4, seaEdition='5.0.0-test.1', tidePeriod=240
+const voyageFormat=5, seaEdition='6.0.0-test.1', tidePeriod=240
 function quietOcean(){
- return {clock:218,known:[],last:null,spits:[],marks:[],flights:[0,0,0],herd:{met:0,away:false,level:0,miles:0,place:null},trace:0,revision:0}
+ return {clock:218,known:[],last:null,bays:[],spits:[],marks:[],flights:[0,0,0],herd:{met:0,away:false,level:0,miles:0,place:null},trace:0,revision:0}
 }
 let ocean=quietOcean()
 const seaMoment={nextScan:0,saveAt:9,near:null,cell:'',points:[],visit:null,move:null,trail:null,forecast:null,escape:null,
@@ -49,7 +49,7 @@ function oceanRecord(v){
  ok(a.herd&&nat(a.herd.met)&&typeof a.herd.away==='boolean'&&nat(a.herd.level,3)&&nat(a.trace,255))
  ok(a.herd.place==null||valid(a.herd.place,4)&&a.herd.place[3]>=0)
  ok(a.herd.miles==null||nat(a.herd.miles,Number.MAX_SAFE_INTEGER))
- return {clock:a.clock,known:a.known,last:a.last,spits:a.spits,marks:a.marks,flights:a.flights,
+ return {clock:a.clock,known:a.known,last:a.last,bays:readBayRecord(v,ok,nat,valid),spits:a.spits,marks:a.marks,flights:a.flights,
   herd:{met:a.herd.met,away:a.herd.away,level:a.herd.level,miles:a.herd.miles||0,place:a.herd.place||null},trace:a.trace,revision:a.revision}
 }
 function oceanData(){
@@ -59,6 +59,7 @@ function oceanData(){
 function oceanPlayed(){return !!(ocean.known.length||ocean.herd.met||ocean.flights.some(Boolean)||ocean.revision||tripDistance>45)}
 function wakeOcean(record){
  ocean=record.ocean||quietOcean()
+ resetInlets()
  seaMoment.cell=''
  seaMoment.nextScan=0
 }

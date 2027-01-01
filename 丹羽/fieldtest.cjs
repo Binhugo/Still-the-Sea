@@ -35,7 +35,7 @@ fs.mkdirSync(out,{recursive:true})
    await snap('book')
    const sizes=[]
    const chapters=await p.evaluate(()=>fieldChapters().length)
-   assert.equal(chapters,11)
+   assert.equal(chapters,12)
    for(let i=0;i<chapters;i++){
     const data=await p.evaluate(()=>[paused,fieldPageIndex,$('fieldBook').scrollWidth-$('fieldBook').clientWidth,$('fieldPage').scrollWidth-$('fieldPage').clientWidth,$('fieldPage').scrollHeight-$('fieldPage').clientHeight])
     assert.deepEqual(data.slice(0,4),[true,i,0,0])

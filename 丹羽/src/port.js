@@ -10,6 +10,7 @@ function stationPlot(land,station){
   const r=foot*p.scale,d=Math.hypot(p.x,p.z)
   if(p.y<1.18||d<r+turnRoom||d+r>coastRadius(land,Math.atan2(p.x,p.z))*.87||overWater(land,p.x,p.z,.54*r))return false
   if(land.lots.some(l=>metersTo(p,l)<r+l.r+.25))return false
+  if(land.tidal&&springFooting(land,p,.8*r,8))return false
   for(let j=0;j<8;j++){
    const y=landY(land,land.x+p.x+.8*r*sin(j*PI/4),land.z+p.z+.8*r*cos(j*PI/4))-p.y
    if(y>.38*p.scale||y<-.66*p.scale)return false
@@ -39,12 +40,12 @@ function planPorts(land){
  if(i!==hearth.home&&!legacyStation(i))return
  // Tie to a little float beside bare rocks. It leaves room to take off even at one stone.
  const key=i===hearth.home?'redKnot':'oldKnot'
- const small=land.n<3,scale=small?.58:min(1,reefSize(land.n)/10)
+ const small=tideCore(land)<3,scale=small?.58:min(1,reefSize(tideCore(land))/10)
  let best=-Infinity,pick
  for(let j=0;j<32;j++){
   const a=(j+13)*shoreStep,d=small?max(3.5,coastRadius(land,a)+1.1):coastRadius(land,a)*.695
   const x=sin(a)*d,z=cos(a)*d,r=.81*scale
-  const y=small?.32:landY(land,land.x+x,land.z+z)
+  const y=small?max(.32,1.27*tideFactor(land.x+x,land.z+z)):landY(land,land.x+x,land.z+z)
   let score=small?4:min(d-r-turnRoom,y-.66)
   if(!small&&overWater(land,x,z,r))score-=4
   for(const l of land.lots)score=min(score,Math.hypot(l.x-x,l.z-z)-l.r-r)
@@ -165,7 +166,7 @@ function findHarbour(land,prior=null){
  for(const k of [1,.75])for(const d of [.52,.43,.61,.34,.67,.26])for(let j=0;j<48;j++){
   const a=(j+16)*PI/24,x=d*sin(a),z=d*cos(a)
   const anchor=[Math.round(x*10000)/10000,Math.round(z*10000)/10000,k]
-  if(prior&&Math.hypot(x-prior[0],z-prior[1])*reefSize(land.n)<2)continue
+  if(prior&&Math.hypot(x-prior[0],z-prior[1])*reefSize(tideCore(land))<2)continue
   if(!canPlace(land,8,'lodge',anchor))return anchor
  }
  return null
@@ -238,7 +239,7 @@ function stationEditor(land,i){
   smallButton(detail?'看全岛':'看驿站',()=>tune(()=>portDraft.detail=!detail),bar)
  }
  if(detail||!land)return portModel(stationSkin(s))
- const copy={n:land.n,x:0,z:0,seed:land.seed,rim:land.rim,decor:land.decor,portID:i,previewStation:s}
+ const copy={n:land.n,tidal:land.tidal,previewCore:tideCore(land),offsetX:land.x,offsetZ:land.z,x:0,z:0,seed:land.seed,rim:land.rim,decor:land.decor,portID:i,previewStation:s}
  yard.display=reefMesh(copy,true)
  showModel(yard.display,'island')
  if(studio?.object!==yard.display)return

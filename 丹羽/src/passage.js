@@ -23,7 +23,7 @@ function newPassage(x,z,dir,age=0){
  })
  root.rotation.y=dir
  family.pod={root,members,age,bearing:dir,dir,dive:1,seen:false,pause:0,probe:0,
-  width:26,lastTurn:0,exposure:0,anchor:[x-shelf.root.position.x,z-shelf.root.position.z]}
+  width:26,lastTurn:0,exposure:0,turn:0,shy:0,rate:1,chart:estuary.changed,anchor:[x-shelf.root.position.x,z-shelf.root.position.z]}
  return family.pod
 }
 function endPassage(){
@@ -52,6 +52,17 @@ function whaleBodySpace(x,z){
 function familyLane(x,z,a,pad=19,length=86){
  const dx=-length*sin(a),dz=-length*cos(a)
  if(!clearSeaLane(x,z,pad,dx,dz))return false
+ // A safe line also needs a turning pocket for the calf and a deep exit.
+ const ox=shelf.root.position.x,oz=shelf.root.position.z
+ for(const c of estuary.rings){
+  if(c.d>124)continue
+  for(let j=0;j<=8;j++){
+   const xx=x+dx*j/8-ox,zz=z+dz*j/8-oz
+   if(Math.hypot(xx-c.bay.x,zz-c.bay.z)>c.size+pad)continue
+   const g=c.grid,k=inletIndex(g,xx,zz)
+   if(k>=0&&(g.rank[k]<4||g.width[k]*g.step<150))return false
+  }
+ }
  const q=seaMoment.near
  if(q)for(let i=0;i<=6;i++)if(Math.hypot(x+dx*i/6-q.x,z+dz*i/6-q.z)<62+pad)return false
  return true
@@ -63,6 +74,7 @@ function pickPassage(){
  const log=h.place
  if(log&&!h.away){
   if(Math.hypot(log[0]-x,log[1]-z)<214){
+   if(!familyLane(log[0]+datum.x,log[1]+datum.z,log[2],22,26))return
    const a=newPassage(log[0]+datum.x,log[1]+datum.z,log[2],log[3])
    a.seen=true;a.dive=.67
    return
@@ -93,16 +105,28 @@ function trackPassage(dt){
  }
  const p=a.root.position,dist=metersTo(pos,p)
  if(dist>290){endPassage();return}
- const step=dt*4.14
  a.age+=dt
- if(t>a.probe){
-  a.probe=t+.41
-  a.blocked=!familyLane(p.x,p.z,a.dir,22,58)
-  if(a.blocked)for(const off of [.44,-.44,1.12,-1.12,1.9,-1.9]){
-   if(familyLane(p.x,p.z,a.dir+off,22,64)){a.bearing=a.dir+off;break}
+ if(t>=a.probe||a.chart!==estuary.changed){
+  a.chart=estuary.changed
+  a.probe=t+.38
+  const blocked=!familyLane(p.x,p.z,a.dir,24,42)
+  const danger=blocked||!familyLane(p.x,p.z,a.bearing,26,104)
+  if(danger){
+   const side=a.lastTurn||1
+   let escape=false
+   for(const d of [.4,-.4,.82,-.82,1.22,-1.22,1.8,-1.8,2.42,-2.42,3]){
+    const off=side*d
+    if(!familyLane(p.x,p.z,a.dir+off,26,108))continue
+    a.bearing=a.dir+off;a.lastTurn=Math.sign(off);escape=true;break
+   }
+   if(!escape||blocked)a.shy=t+2.6
   }
+  a.blocked=blocked||t<a.shy
  }
- a.dir+=clamp(wrapAngle(a.bearing-a.dir))*.48*dt
+ a.turn+=(clamp(wrapAngle(a.bearing-a.dir)*1.3)*.32-a.turn)*(1-exp(-dt*2.4))
+ a.dir+=a.turn*dt
+ a.rate+=((a.blocked?.53:1)-a.rate)*(1-exp(-dt*1.65))
+ const step=dt*4.14*a.rate
  a.root.rotation.y=a.dir
  const sink=a.blocked||encounter||wonder||smallFold.visible
  a.dive+=((sink?1:0)-a.dive)*(1-exp(-dt*(sink?1.2:.88)))

@@ -7,7 +7,7 @@
 #seaCompare::backdrop{background:#06162799}
 #seaCompare h2{font:normal 26px STKaiti,KaiTi,serif;letter-spacing:.14em;margin:0 0 10px}
 #seaCompare p{font-size:15px;line-height:1.6;color:var(--tint);margin:8px 0 14px}
-#seaCompare button{display:flex;width:100%;border:1px solid var(--hair);padding:10px;margin:7px 0;-webkit-tap-highlight-color:transparent}
+#seaCompare button{display:block;white-space:pre-line;overflow-wrap:anywhere;text-align:left;line-height:1.42;font-size:15px;width:100%;border:1px solid var(--hair);padding:10px;margin:7px 0;-webkit-tap-highlight-color:transparent}
 #seaCompare button:nth-of-type(1){background:#30596b73}
 #seaCompare button:last-child{border:0;margin:0;font-size:15px}
-@media(max-height:420px){#seaCompare{padding:12px 20px}#seaCompare button{padding:6px}#seaCompare p{margin:6px 0}}
+@media(max-height:420px){#seaCompare{padding:10px 18px;width:min(89vw,548px)}#seaCompare h2{font-size:21px;margin-bottom:3px}#seaCompare p,#seaCompare button{font-size:14px}#seaCompare button{padding:6px}#seaCompare p{margin:6px 0}}

@@ -105,7 +105,7 @@ function shoalOwner(point,dist=14){
 }
 function pave(point,n,source='player'){
  const owner=findReef(point)||shoalOwner(point,20)
- return impact(point,owner,n,source,!!owner||!!nearTidalBed(point))
+ return impact(point,owner,n,source,true)
 }
 function stampShoal(p,field=shelf.heights){
  const d=shelf.spacing,rad=5.28+min(3.4,Math.log2(p.n)*.81)
@@ -133,14 +133,27 @@ function shoalFloor(x,z,at=shelfAt){
  return a+b<1?at(i,j)*(1-a-b)+at(i+1,j)*a+at(i,j+1)*b:
   at(i+1,j+1)*(a+b-1)+at(i+1,j)*(1-b)+at(i,j+1)*(1-a)
 }
+// Damp paper changes colour all the way up to the current tide mark.
+const strandStock=reefStock.clone()
+strandStock.onBeforeCompile=shader=>{
+ shader.uniforms.tidalDatum=uniforms.tide
+ shader.vertexShader='varying vec3 beach;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n beach=(modelMatrix*vec4(position,1.)).xyz;')
+ shader.fragmentShader='varying vec3 beach; uniform vec4 tidalDatum;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  float edge=1.-smoothstep(64.,96.,distance(beach.xz,tidalDatum.xy));
+  float level=beach.y-edge*tidalDatum.z;
+  float foam=(1.-smoothstep(.017,.095,abs(level-.032)))*(.69+.27*sin(beach.x*1.24+beach.z*1.79));
+  diffuseColor.rgb*=mix(vec3(.26,.51,.6),vec3(1.),smoothstep(.08,.31,level));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.9,.83),edge*foam*.64);`)
+}
 function drawShoalTile(key){
  const [u,v]=key.split(',').map(Number)
  const positions=[],colors=[],d=shelf.spacing
  function tri(a,b,c){
   if(max(a[1],b[1],c[1])<-1.22)return
   const y=min(a[1],b[1],c[1])
-  const rgb=new T.Color(y>.9?0x839586:y>-.6?0x798187:0x455765)
-  rgb.multiplyScalar(1+.13*sin(a[0]*5.19+b[2]*8.54))
+  const d=sin(a[0]*3.36+b[2]*7.13+c[0]+c[2]*3.88)
+  const rgb=new T.Color(y>1.4?d>.61?0xb2b597:d<-.7?0x61897b:0x889f87:y>.9?d<0?0x858d79:0x81948b:y>-.6?0x70818a:0x455765)
+  rgb.multiplyScalar(.94+.19*d)
   for(const p of [a,b,c]){positions.push(...p);colors.push(rgb.r,rgb.g,rgb.b)}
  }
  for(let i=u*16;i<(u+1)*16;i++)for(let j=v*16;j<(v+1)*16;j++){
@@ -154,7 +167,7 @@ function drawShoalTile(key){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
- const mesh=new T.Mesh(geo,reefStock);shelf.root.add(mesh);shelf.chunks.set(key,mesh)
+ const mesh=new T.Mesh(geo,strandStock);shelf.root.add(mesh);shelf.chunks.set(key,mesh)
 }
 function streamShoals(){
  if(!shelf.edits.length)return

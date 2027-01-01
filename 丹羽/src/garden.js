@@ -6,7 +6,7 @@ function lotCode(d){
 function lotAt(reef,slot,holder){
  const item=holder||reef.decor?.find(v=>v.slot===slot)
  if(!item?.anchor)return plotCoords(reef,slot)
- const [a,b,k]=item.anchor,rad=reefSize(reef.n),x=a*rad,z=b*rad
+ const [a,b,k]=item.anchor,rad=reefSize(tideCore(reef)),x=a*rad,z=b*rad
  return {x,z,y:landY(reef,reef.x+x,reef.z+z),scale:k*min(1,max(.61,rad/12))}
 }
 function blocksWalker(land,site,key){
@@ -18,6 +18,23 @@ function blocksWalker(land,site,key){
   if(hit({x:from.x+f*u,z:from.z+f*v}))return true
  }
  return hit(pos)||!!(stride.step&&hit(stride.step.to))
+}
+// Test the foundation at spring tide and leave a way around the building.
+function springFooting(land,pt,r,slot,occupied=land.lots||[]){
+ const issue='满潮会漫过地基，再向里挪一点'
+ const dry=(x,z)=>landY(land,x,z)>max(1.07,1.08*tideFactor(x+(land.offsetX||0),z+(land.offsetZ||0))+.14)
+ const cx=pt.x+land.x,cz=pt.z+land.z
+ if(!dry(cx,cz))return issue
+ let wide=0
+ for(let j=0;j<12;j++){
+  const s=sin(j*PI/6),c=cos(j*PI/6)
+  if(!dry(cx+r*s,cz+r*c))return issue
+  const x=cx+(r+turnRoom)*s,z=cz+(r+turnRoom)*c
+  if(!dry(x,z)||overWater(land,x-land.x,z-land.z,.38))continue
+  if(occupied.some(l=>l.slot!==slot&&Math.hypot(x-l.x-land.x,z-l.z-land.z)<l.r+turnRoom*.73))continue
+  wide++
+ }
+ return wide<3?'给精卫留一段能走过的干岸':''
 }
 // Preview, build, resizing and both halves of a swap share this test.
 function canPlace(land,slot,key,anchor,items=land.decor||[]){
@@ -37,6 +54,13 @@ function canPlace(land,slot,key,anchor,items=land.decor||[]){
  }
  // Check the bearing surface, including high ridges above the terrace.
  const base=r*(key==='plum'||key==='vane'?.26:key==='mill'?.42:.8)
+ const occupied=(land.lots||[]).filter(l=>l.slot>=8)
+ for(const item of items)if(item.slot!==slot){
+  const q=lotAt(land,item.slot,item)
+  occupied.push({...q,slot:item.slot,r:structures[item.key].r*q.scale})
+ }
+ const problem=springFooting(land,pt,base,slot,occupied)
+ if(problem)return problem
  for(let j=0;j<8;j++){
   const x=pt.x+sin(j*PI/4)*base,z=pt.z+cos(j*PI/4)*base
   const h=landY(land,land.x+x,land.z+z)-pt.y
@@ -60,7 +84,7 @@ function pairedLot(land,key,slot){
 function suggestLot(){
  const {land,slot}=yard,key=packState.key
  const partner=pairedLot(land,key,slot),start=lotAt(land,slot,{anchor:yard.anchor})
- const k=yard.anchor?.[2]||1,rad=reefSize(land.n)
+ const k=yard.anchor?.[2]||1,rad=reefSize(tideCore(land))
  let found,best=Infinity
  const consider=(x,z)=>{
   const a=[Math.round(x/rad*10000)/10000,Math.round(z/rad*10000)/10000,k]
@@ -87,7 +111,7 @@ function plantAnchor(px,py){
  ray.setFromCamera(new T.Vector2((px-box.left)*2/box.width-1,1-(py-box.top)*2/box.height),studio.camera)
  const hit=ray.intersectObject(studio.object,false)[0]
  if(!hit)return
- const d=reefSize(yard.land.n),p=hit.point
+ const d=reefSize(tideCore(yard.land)),p=hit.point
  const anchor=[Math.round(p.x/d*10000)/10000,Math.round(p.z/d*10000)/10000,yard.anchor?.[2]||1]
  if(portDraft.tab==='lodge')return stationAnchor(anchor)
  const warning=canPlace(yard.land,yard.slot,packState.key,anchor)
@@ -99,7 +123,7 @@ function plantAnchor(px,py){
 function sizeAnchor(){
  const land=yard.land,slot=yard.slot
  if(!land)return
- const a=plotCoords(land,slot),size=reefSize(land.n)
+ const a=plotCoords(land,slot),size=reefSize(tideCore(land))
  const [x,z,k]=yard.anchor||[a.x/size,a.z/size,1]
  yard.anchor=[x,z,k===1?1.2:k===1.2?.75:1]
  drawPack()

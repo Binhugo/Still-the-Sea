@@ -19,6 +19,7 @@ function fly(dt){
  crossWaters()
  rememberShores()
  leeWaters(dt)
+ flowingWater(dt)
  if(free&&!boundToCoast())avoidLand(dt,pos.y,oldLift)
  updatePerch(dt)
  refill(dt)

@@ -4,6 +4,8 @@ function swell(x,z,clock=t){
  const g=uniforms.glass.value
  let calm=g.z*(1-ease01((Math.hypot(x-g.x,z-g.y)-29)/19))
  for(const u of uniforms.lee.value)if(u.w>.001)calm=max(calm,u.w*bell(Math.hypot(x-u.x,z-u.y)-u.z*.36,u.z*.64))
+ const cove=uniforms.haven.value
+ if(cove.w>.001)calm=max(calm,cove.w*bell(Math.hypot(x-cove.x,z-cove.y)-cove.z*.46,cove.z*.54))
  const shore=tideFactor(x,z)
  calm=max(calm,shore*.988)
  return (shore?shore*tidalLevel(clock-t):0)+(1-.994*calm)*(uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
@@ -228,7 +230,7 @@ function advanceStones(dt){
     continue
    }
    if(f.base&&!reef&&!findReef(p)&&!shoalOwner(p,20))f.amount+=7
-   const land=f.manual?pave(p,f.amount,source):impact(p,reef,f.amount,source)
+   const land=f.guard&&(!gullTerrace(reef,f.amount)||landBlocked(p))?null:f.manual?pave(p,f.amount,source):impact(p,reef,f.amount,source)
    scene.remove(o);o.geometry.dispose();o.material.dispose()
    falls.splice(i,1)
    if(land)finishThrow(f,land)

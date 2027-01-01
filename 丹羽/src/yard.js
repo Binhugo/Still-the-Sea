@@ -85,7 +85,7 @@ function showPlot(land,key){
  const placing=land.n>=structures[key].min&&!yard.moving&&
   !(structures[key].single&&land.decor?.some(v=>v.slot!==yard.slot&&v.key===key))
  const decor=placing?(land.decor||[]).filter(v=>v.slot!==yard.slot&&(!structures[key].single||v.key!==key)).concat([{key,slot:yard.slot,turn:yard.turn,anchor:yard.anchor}]):land.decor
- const copy={portID:shoreIndex(land),n:land.n,x:0,z:0,seed:land.seed,rim:land.rim,decor}
+ const copy={portID:shoreIndex(land),n:land.n,tidal:land.tidal,previewCore:tideCore(land),offsetX:land.x,offsetZ:land.z,x:0,z:0,seed:land.seed,rim:land.rim,decor}
  const model=reefMesh(copy,true)
  yard.display=model
  const pins=[]

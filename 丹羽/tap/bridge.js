@@ -40,7 +40,7 @@
  }
  if(!canSync)return
 
- const archive='still_the_sea_v5',olderSlots=['still_the_sea_v4','still_the_sea'],linkKey=saveKey+'.tap.revision',clockKey=saveKey+'.tap.next'
+ const archive='still_the_sea_v6',olderSlots=['still_the_sea_v5','still_the_sea_v4','still_the_sea'],linkKey=saveKey+'.tap.revision',clockKey=saveKey+'.tap.next'
  function invoke(m,key,args={}){
   let timer
   return new Promise((success,fail)=>{
@@ -62,20 +62,43 @@
  const [note,restore,keep,cancel]=[...dialog.children].slice(1)
  cancel.onclick=()=>dialog.close()
  let busy=false,timer,choice=null,baseline=null
+ function compareStone(v,other){
+  if(!v||!other)return ''
+  const marks=v.ocean.marks,seen=new Map(other.ocean.marks.map(p=>[p.join(','),1]))
+  const mark=marks.find(p=>!seen.has(p.join(',')))
+  if(mark)return '落点 '+mark[1]+','+mark[2]+' · '+mark[3]+' 石'
+  const previous=new Map(other.ocean.bays.map(r=>[[r.x,r.z].join(),r]))
+  const bay=v.ocean.bays.find(b=>{
+   const o=previous.get([b.x,b.z].join())
+   return !o||b.marks!==o.marks||b.open!==o.open||b.roots!==o.roots||b.shoal!==o.shoal
+  })
+  if(bay)return [bay.x,bay.z].join(',')+' · '+(!bay.open?'合拢的海湾':bay.marks&2?'重开的水口':'开放的水口')
+  return ''
+ }
+ function previewSave(v,other){
+  if(!v)return '尚无进度'
+  const mark=compareStone(v,other)
+  const total=v.reefs.reduce((n,row)=>n+row[2],0)
+  const detail=mark||seaLabel(v).replace(/^ · /,'')
+  return total+' 石　'+archiveLabel(v)+'\n'+detail
+ }
  function showChoice(){
   if(!choice||busy||!maySave)return
   const current=readVoyage(lastWritten)
   note.textContent='读取云端会重新开始飞行。保留本机将更新云端。另一份进度可在海图的「上份进度」找回。'
-  restore.textContent='读取云端　'+describe(choice.data)
+  restore.textContent='读取云端　'+previewSave(choice.data,current)
   keep.hidden=!current
-  keep.textContent='保留本机　'+describe(current)
+  keep.textContent='保留本机　'+previewSave(current,choice.data)
   dialog.showModal()
  }
  function changedElsewhere(){return !maySave||localStorage.getItem(saveKey)!==lastWritten}
  restore.onclick=()=>{
   try{
    if(!choice||changedElsewhere())throw Error()
-   if(readVoyage(lastWritten))localStorage.setItem(previousKey,lastWritten)
+   if(readVoyage(lastWritten)){
+    localStorage.setItem(previousKey,lastWritten)
+    if(localStorage.getItem(previousKey)!==lastWritten)throw Error()
+   }
    localStorage.setItem(saveKey,choice.raw)
    maySave=false
    localStorage.setItem(linkKey,choice.revision)
