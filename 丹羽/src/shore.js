@@ -24,7 +24,7 @@ function seeded(seed){
  return function(){x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
 }
 function shapeCoast(reef){
- const rand=seeded(reef.seed),rad=reefSize(reef.n),h=reefHeight(reef.n)
+ const rand=seeded(reef.seed),rad=reefSize(tideCore(reef)),h=reefHeight(tideCore(reef))
  const a=rand()*6.28,b=rand()*6.28
  reef.radii=[]
  for(let i=0;i<shoreAngles;i++){
@@ -59,7 +59,7 @@ function landY(reef,x,z){
 }
 function reefMesh(reef,display=false){
  shapeCoast(reef)
- const {n,x,z}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
+ const {x,z}=reef,n=tideCore(reef),rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
  const points=[],colors=[]
  reef.obstacles=[];reef.boulders=[]
  terrainFeatures(reef)
@@ -228,9 +228,9 @@ function rebuildLand(reef,oldN){
  // Beyond the last habitat change tiny additions would regenerate tens of
  // thousands of vertices. Grow the existing shore in XZ, including its props,
  // until the next full contour. Directed fills are a separate, exact surface.
- const next=reefSize(reef.n),growth=next/reef.baseSize
+ const next=reefSize(tideCore(reef)),growth=next/reef.baseSize
  const prior=reef.mesh?.scale
- if(prior&&oldN>=500&&reef.n>oldN&&growth<=1.012&&prior.y===1){
+ if(!reef.tidal&&prior&&oldN>=500&&reef.n>oldN&&growth<=1.012&&prior.y===1){
   prior.set(growth,1,growth)
   const lace=reef.mesh.userData.foam
   if(lace)lace.scale.copy(prior)
@@ -240,7 +240,7 @@ function rebuildLand(reef,oldN){
  detachLand(reef)
  reef.mesh=reefMesh(reef)
  if(oldN===0)reef.mesh.scale.setScalar(.035)
- else if(oldN>0&&oldN<reef.n)reef.mesh.scale.setScalar(start*max(.88,reefSize(oldN)/next))
+ else if(!reef.tidal&&oldN>0&&oldN<reef.n)reef.mesh.scale.setScalar(start*max(.88,reefSize(oldN)/next))
 }
 function findReef(point,items=isles){
  let found=null,best=Infinity
@@ -250,8 +250,11 @@ function findReef(point,items=isles){
  }
  return found
 }
-function impact(point,preferred=null,amount=1,source='player'){
- let reef=preferred||findReef(point)
+function impact(point,preferred=null,amount=1,source='player',precise=false){
+ if(preferred?.wild||landBlocked(point))return null
+ const intertidal=nearTidalBed(point)
+ if(intertidal&&!preferred)precise=true
+ let reef=preferred||findReef(point)||(precise?shoalOwner(point,20):null)
  count+=amount
  if(!reef){
   reef={x:point.x,z:point.z,n:0,seed:(Math.floor(point.x*271)+Math.floor(point.z*83)+count*991)|0}
@@ -259,6 +262,10 @@ function impact(point,preferred=null,amount=1,source='player'){
  }
  const was=reef.n
  reef.n+=amount
+ if(!was&&intertidal&&precise)reef.tidal=true
+ const dot=precise?markCauseway(point,shoreIndex(reef),amount):null
+ if(!dot&&!was)reef.tidal=false
+ storeLanding(reef,dot?{x:dot.x+shelf.root.position.x,z:dot.z+shelf.root.position.z}:point,amount,!!dot,source)
  if(was&&metersTo(point,reef)>.1){
   const sector=(Math.round(Math.atan2(point.x-reef.x,point.z-reef.z)*4/PI)+8)%8
   if(!reef.rim)reef.rim=Array(8).fill(0)
@@ -295,12 +302,12 @@ function arrangeReefs(dt){
  }
 }
 function groundSurface(x,z){
- let floor=max(0,shoalFloor(x,z))
+ let floor=max(0,shoalFloor(x,z),tidelandY(x,z))
  for(const reef of nearReefs)floor=max(floor,landY(reef,x,z))
  return floor
 }
 function clearance(x,z){
- let floor=max(0,shoalFloor(x,z))
+ let floor=max(0,shoalFloor(x,z),tidelandY(x,z),tideAt(x,z),rockyHeight(x,z,1.75),whaleBodySpace(x,z))
  for(const reef of nearReefs){
   if(!reef.mesh)continue
   const s=reef.mesh.scale.x,dx=x-reef.x,dz=z-reef.z

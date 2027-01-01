@@ -10,7 +10,8 @@ const stepTurns=[0,.36,-.36,.72,-.72,1.07,-1.07,1.32,-1.32].map(a=>{
 })
 function safeFoot(x,z,pad=turnRoom,escape=false,airborne=false){
  const y=groundSurface(x,z)
- if(!airborne&&y<1.21)return false
+ if(obstacleAtSea(x,z,min(1.48,pad*.74)))return false
+ if(!airborne&&!safeShoreY(x,z,y,.22))return false
  for(const r of nearReefs){
   const s=r.mesh.scale.x,h=r.mesh.scale.y,dx=x-r.x,dz=z-r.z
   if(dx*dx+dz*dz>(reefRadius(r)+9)**2)continue
@@ -42,7 +43,9 @@ function roomToTurn(x,z){
  if(dx*dx+dz*dz>.47)return false
  for(const [c,s] of footRays){
   const grade=(c*dx+s*dz)/.9
-  if(groundSurface(x+c*.5,z+s*.5)<1.03)return false
+  const px=x+c*.5,pz=z+s*.5
+  const edge=groundSurface(px,pz)
+  if(edge<1.03&&!safeShoreY(px,pz,edge,.22))return false
   const shoulder=groundSurface(x+c*1.12,z+s*1.12)-y
   const tail=groundSurface(x+c*2.02,z+s*2.02)-y
   if(shoulder>max(.46,.235+grade*1.03)||tail>max(.71,.43+grade*1.85))return false
@@ -50,6 +53,7 @@ function roomToTurn(x,z){
  return true
 }
 function choosePerch(reef){
+ if(reef.wild)return patchPerch(reef)
  // A freshly created island begins as a 3.5% scale mesh. Landing takes
  // longer than the rise, so reserve a point on its full-sized coast.
  const scale=reef.mesh?.scale
@@ -131,12 +135,14 @@ function walkInput(){
  if(walking){along=stick.y;side=stick.x}
  if(f.press&&t>f.press.until)f.press=null
  if(f.press&&!along&&!side){along=f.press.z;side=f.press.x}
+ if(along||side)seaMoment.escape=null
+ else if(seaMoment.escape)return escapeStep()
  return {moving:!!(along||side),dir:cam.rotation.y-Math.atan2(side,along),
   fast:!!(keys.ShiftLeft||keys.ShiftRight||f.press?.long||(walking&&Math.hypot(side,along)>.75))}
 }
 function changeShore(){
- const at=findReef(pos,nearReefs)||shoalOwner(pos)
- if(at&&at!==coast.reef){coast.reef=goal=at;coast.rested=0;touchShore(at);saveSea()}
+ const at=footingAt(pos.x,pos.z)
+ if(at&&at!==coast.reef){coast.reef=at;coast.rested=0;if(!at.wild){if(!seaMoment.escape)goal=at;touchShore(at)}saveSea()}
 }
 // Reserve the last dry footing on the intended line. A dip or narrow
 // stream may pass underneath the arc, but the body must clear the whole path.

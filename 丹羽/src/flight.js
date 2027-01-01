@@ -1,6 +1,9 @@
 const clamp=x=>min(1,max(-1,x)),pos=rig.position
 let terrainLift=0
 function fly(dt){
+ tickSea(dt)
+ findWater()
+ trackPassage(dt)
  const oldLift=terrainLift,free=!boundToCoast()
  if(coast.mode==='circle'&&!look?.free&&(stick.x||stick.y)){
   if(lens.home){lens.home=null;document.body.classList.remove('observing')}
@@ -22,7 +25,7 @@ function fly(dt){
  advanceStones(dt)
 }
 function adjustSpeed(dt){
- if(shelf.mode){const request=keys.KeyS?1.5:keys.KeyW?12:3.55;speed+=(request-speed)*(1-exp(-dt*3.8));return}
+ if(shelf.mode||seaMoment.move){const request=keys.KeyS?1.5:keys.KeyW?12:3.55;speed+=(request-speed)*(1-exp(-dt*3.8));return}
  // If both controls are pressed, slow down until the brake is released.
  if(throttle.braking){speed=max(5,speed-16*dt);return}
  if(throttle.held){speed=min(36,speed+18*dt);return}

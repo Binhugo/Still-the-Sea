@@ -3,7 +3,8 @@ let pebble=rock(head,.088,0x97acba);pebble.position.set(0,.027,-.757)
 let flying=false,paused=false,first=false,keys={},yaw=0,tilt=0,bank=0,t=0,beat=0,speed=16,count=0,low=0,falls=[],isles=[],notice=0
 rig.position.y=8
 const center=$('center'),msg=$('msg'),start=$('start'),state=$('state')
-const isTouch=()=>matchMedia('(pointer:coarse)').matches
+const controlMedia=matchMedia('(pointer:coarse)')
+const isTouch=()=>controlMedia.matches
 msg.textContent=isTouch()?'左手摇杆控向　·　右侧滑动环视':'点击后锁定鼠标　·　Esc 释放'
 let hintUntil=0
 function pageMode(mode){
@@ -41,6 +42,7 @@ function view(){
 }
 function drop(){
  if(!flying)return play()
+ if(seaMoment.move)return
  if(paused||pending)return
  if(groundMode()){
   if(settled())showLine(isTouch()?'轻触起飞或绕岛，继续筑岛':'F 起飞　·　Q 环飞筑岛',1.9)
@@ -50,6 +52,13 @@ function drop(){
  if(!pebble.visible){
   if(!isTouch()&&!falls.length&&!shorelineSupply()&&!level('jade'))showLine(journal.friend==='fisher'?'按住 Shift 滑翔，翠鸟会为你补石':'贴海低飞，或靠近岛岸补石',2.2)
   return
+ }
+ if(seaMoment.near){
+  const target=shelf.mode&&!boundToCoast()?aimShoal():shotPlan(pebble.getWorldPosition(V()),V()).point
+  if(landBlocked(target)){
+   if(!cargo.denied||t>cargo.denied){showLine('留一段原来的海岸　·　请向外海投石',2);cargo.denied=t+2.4}
+   return
+  }
  }
  storeStones(carryCount()-1)
  if(cargo.delivery){
@@ -123,6 +132,8 @@ onkeydown=e=>{
   if(!flying||paused||pending)keys.Space=false
   drop()
  }
+ if(e.code==='KeyY')liftOrPlace()
+ if(e.code==='KeyO')putBack()
  if(e.code==='KeyT')toggleShaping()
  if(e.code==='KeyZ')startRoll()
  if(e.code==='KeyX')useTide()

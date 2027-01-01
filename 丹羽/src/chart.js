@@ -24,7 +24,7 @@ function fitChart(all){
   chartView.scale=min(8,min(chartEl.clientWidth,chartEl.clientHeight)/max(144,reachOf(reef)*2.9))
   return drawChart()
  }
- const points=all?[...isles,...logPath,...shelf.edits.map(p=>({x:p.x+shelf.root.position.x,z:p.z+shelf.root.position.z}))]:[chartView.chosen]
+ const points=all?[...isles,...visitedSeas(),...logPath,...shelf.edits.map(p=>({x:p.x+shelf.root.position.x,z:p.z+shelf.root.position.z}))]:[chartView.chosen]
  let x0=pos.x,x1=pos.x,z0=pos.z,z1=pos.z
  for(const v of points){
   if(!v)continue
@@ -50,10 +50,10 @@ function nearbyChart(){
  chartView.mode='local'
  chartJourney()
  const span=min(chartEl.clientWidth,chartEl.clientHeight)
- const gap=reef?metersTo(reef,pos):0
- const extent=reef?reachOf(reef):0
- // Even out on open water keep the closest land in frame.
- const center=reef||pos
+ const close=reef&&metersTo(reef,pos)<max(182,reachOf(reef)*1.6)
+ const gap=close?metersTo(reef,pos):0
+ const extent=close?reachOf(reef):0
+ const center=close?reef:pos
  chartView.x=(pos.x+center.x)/2;chartView.z=(pos.z+center.z)/2
  chartView.scale=min(8,span/max(225,(gap+extent*2)*1.27))
  drawChart()
@@ -76,6 +76,7 @@ function drawChart(){
  <rect width="${w}" height="${h}" fill="url(#seaGrid)"/>
  <circle r="${span*2}" cx="${x}" cy="${z}" fill="none" stroke="#b3d1de" stroke-opacity=".21"/>
  <polyline points="${path} ${x},${z}" stroke="#d7e9ef" stroke-linecap="round" stroke-width="1.5" stroke-opacity=".67" stroke-dasharray="3 6" fill="none"/>`]
+ mapTide(track,X,Z,w,h,scale)
  traceShoals(track,X,Z,scale)
  if(chosen){
   const cx=X(chosen.x),cz=Z(chosen.z)
@@ -87,8 +88,8 @@ function drawChart(){
  for(let i=0;i<isles.length;i++){
   const island=isles[i],u=X(island.x),v=Z(island.z)
   const selected=chosen===island,shade=selected?'#ffeab0':island.n>=5?'#8bbfad':'#a1b9c4'
-  const size=reefSize(island.n)*scale
-  const contour=touch&&size>=8
+  const size=reefSize(tideCore(island))*scale
+  const contour=(touch||island.tidal)&&size>=8
   const radius=contour?reefRadius(island)*scale:touch?(selected?10:6):min(18,max(4+Math.sqrt(island.n),size))
   const edge=max(22,radius+3)
   if(u<-edge||u>w+edge||v<-edge||v>h+edge)continue
@@ -108,7 +109,7 @@ function drawChart(){
  mapPortSymbols(track,X,Z)
  track.push(`<g transform="translate(${x} ${z}) rotate(${-yaw*180/PI})"><path d="M0 -13 L10 9 L0 5 L-10 9 Z" stroke="#ffcbb2" fill="#eb5a40"/><path d="M0 -12L0 5L-10 9Z" fill="#9f3030"/></g>
  <g transform="translate(25 34)"><path d="M0 -12L6 4L0 1L-6 4Z" fill="#c4d9de"/><text x="0" y="-16" text-anchor="middle">北</text></g>
- <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${distanceText(meters)}</text>`)
+ <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${tidalPhase()} · ${distanceText(meters)}</text>`)
  chartEl.setAttribute('viewBox','0 0 '+w+' '+h)
  chartEl.innerHTML=track.join('')
  islandLabels(w,h,x,z)
@@ -121,8 +122,8 @@ function drawChart(){
   $('siteText').textContent='已筑 '+n+' 石　·　'+(chosen.decor?.length?chosen.decor.length+' 处营造　·　':'')+progress
   $('mark').textContent=chosen===goal&&guide?'收起航标':'设为航标'
  }else{
-  $('siteTitle').textContent='海上尚无岛礁'
-  $('siteText').textContent='飞行时投下一颗石，它的位置会记在海图上。'
+  $('siteTitle').textContent=ocean.known.length?'沿途记下 '+ocean.known.length+' 片海':'海上尚无岛礁'
+  $('siteText').textContent=ocean.known.length?'点海域名称，再从左上角选择方向。':'海上飞过的浅滩和投下的石头都会记在这里。'
  }
  portMapActions()
 }
@@ -138,13 +139,14 @@ function openMap(){
  $('chart').classList.remove('showLog')
  $('logSwitch').textContent='航记'
  $('logSwitch').setAttribute('aria-pressed',false)
+ chartView.sea=null
  $('chartHeading').textContent='东海图'
  $('waypoints').hidden=!isles.length
  $('previous').hidden=$('next').hidden=isles.length<2
  chartView.chosen=mail?.to||goal||nearestReef
  endEdit()
  $('foldMap').focus()
- if(isTouch())nearbyChart()
+ if(isTouch()||ocean.known.length)nearbyChart()
  else fitChart(true)
 }
 function chooseReef(direction){
@@ -216,6 +218,7 @@ chartEl.onpointerup=e=>{
   const limit=v.contour?coastRadius(v.island,Math.atan2(dx,dz))*chartView.scale+3:v.radius
   if(r<=max(18,limit)){closest=r;chartView.chosen=v.island}
  }
+ tapWater(e.clientX-b.left,e.clientY-b.top,closest)
  drawChart()
 }
 chartEl.onpointercancel=chartEl.onlostpointercapture=e=>mapTouches.delete(e.pointerId)

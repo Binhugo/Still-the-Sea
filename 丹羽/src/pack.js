@@ -172,6 +172,7 @@ function fillPack(){
  }
 }
 function selectTab(tab){
+ if(tab==='build'&&coast.reef?.wild)tab='tools'
  packState.tab=tab
  if(tab==='tools')packState.key=journal.tool||'basket'
  else if(tab==='colors')packState.key=journal.dress.color
@@ -182,6 +183,7 @@ function selectTab(tab){
  drawPack()
 }
 function openBuild(){
+ if(settled()&&coast.reef.wild)return showLine('在自己筑起的岸上才能营造',2)
  if(!settled())return showLine('先在岛上栖息，再开始营造',2)
  openPack('build')
 }

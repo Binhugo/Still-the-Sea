@@ -44,7 +44,7 @@ function paperBoat(parent){
                  [0xb67431,[1.9,-.17,.04],[1.49,-.63,-.15],[.84,-.61,-.21]]],signalStock)
  return {vessel,pennant}
 }
-function blueWhale(parent){
+function blueWhale(parent,notch=false){
  // The tail stock and the back bend as one continuous sheet. Each point
  // stores its own undeformed paper coordinates to avoid accumulated drift.
  const whale=group(parent)
@@ -71,7 +71,11 @@ function blueWhale(parent){
   const point=(x,y,z)=>[x*s,y,z]
   const a=point(0,.48,16.12),b=point(2.43,1.09,16.66),c=point(6.2,1.34,20.5)
   const d=point(3.01,.32,19.1),e=point(0,.51,18.22),f=point(2.55,1.57,17.38)
-  faces.push([0x275269,a,b,f],[0x3a6f83,b,c,f],[0x5892a0,f,d,c],[0x416d7c,a,f,d],
+  if(notch&&s===1){
+   const notch1=point(4.83,.94,19.88),inner=point(4.09,1.35,18.17),notch2=point(3.75,.56,19.41)
+   faces.push([0x275269,a,b,f],[0x3a6f83,b,c,f],[0xb8cfcb,c,notch1,inner],[0x5d91a1,c,inner,f],
+    [0xeae1bb,f,inner,notch2],[0x5892a0,notch2,d,f],[0x416d7c,a,f,d],[0x325164,d,a,e],[0xa6c5c5,a,d,e])
+  }else faces.push([0x275269,a,b,f],[0x3a6f83,b,c,f],[0x5892a0,f,d,c],[0x416d7c,a,f,d],
     [0x325164,d,a,e],[0x8bafba,a,b,c,d],[0xa6c5c5,a,d,e])
   const g=point(2.66,.07,-5.21),h=point(6.63,-.26,-2.16),i=point(9.24,-3.56,3.42)
   const j=point(6.04,-1.72,1.51),l=point(2.63,-.96,-1.44),m=point(4.89,.01,-1.63)

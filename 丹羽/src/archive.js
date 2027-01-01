@@ -12,8 +12,8 @@ function syncArchive(){
  $('checkSea').hidden=true
  $('archiveTools').hidden=false
  $('undoSea').hidden=!previousSea()
- $('exportSea').hidden=!isles.length&&!journal.shells&&!journal.throws&&!journal.charges&&journal.dress.color==='cinnabar'
- archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛屿、家与风路已保存在本机':'投石后可导出进度'
+ $('exportSea').hidden=!isles.length&&!oceanPlayed()&&!journal.shells&&!journal.throws&&!journal.charges&&journal.dress.color==='cinnabar'
+ archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛屿、家与风路已保存在本机':oceanPlayed()?'走过的海域已留在本机':'飞过的海域可以留在这里'
 }
 function inspectVoyage(data){
  if(!data){
@@ -23,7 +23,7 @@ function inspectVoyage(data){
  }
  candidate=data
  const total=data.reefs.reduce((sum,row)=>sum+row[2],0)
- archiveState.textContent='读取 '+data.reefs.length+' 处岛礁、'+total+' 石 · '+archiveLabel(data)+'，重新开始飞行？'+(isles.length?'将替换本地记录，保留上一份。':'')
+ archiveState.textContent='读取 '+data.reefs.length+' 处岛礁、'+total+' 石 · '+archiveLabel(data)+seaLabel(data)+'，重新开始飞行？'+(isles.length?'将替换本地记录，保留上一份。':'')
  $('archiveTools').hidden=true
  $('checkSea').hidden=false
  $('cancelSea').focus()

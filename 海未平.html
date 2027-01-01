@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
-<meta name="application-version" content="4.0.0-test.1">
+<meta name="application-version" content="5.0.0-test.1">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>海未平 · Still the Sea</title>
 <style>*{box-sizing:border-box;user-select:none;touch-action:none}
@@ -329,6 +329,10 @@ body.title header{top:max(11%,56px)}
 @media(max-height:400px){
  body.title header{top:max(14%,47px)}
 }
+
+#edition{display:none}.title #edition{display:block;position:fixed;bottom:max(14px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));font-size:12px;letter-spacing:.10em;opacity:.69;color:#e2e5de;pointer-events:none;text-shadow:0 1px 6px #092130}
+#strand{position:fixed;left:50%;bottom:4.6vh;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-size:clamp(13px,1.7vh,18px);letter-spacing:.12em;color:#fff4cf;text-shadow:0 1px 5px #031625,0 1px 12px #061a26}
+body:not(.flying) #strand,.observing #strand,.paused #strand,body:has(#strand:not([hidden])) #hint{display:none}
 
 @media(pointer:coarse) and (max-width:670px){
  .flying #closeToLand{bottom:auto;top:18.5%}
@@ -873,6 +877,9 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  .flying #currentCharge{--x:.92;--y:1.18}
  .flying #recenterView{--x:.82;--y:2.39}
  .flying #touchBrake{--x:2.48;--y:3.18}
+ .flying #liftStone{--x:3.93;--y:2.72}
+ .flying #returnStone{--x:5.11;--y:1.80}
+ .flying #touch #liftStone.ready{color:#ffedbf;border-color:#f1cf94de;background:#162f40a6}
  .flying #touchSail,.flying #landButton{--x:.73;--y:5.05}
  .flying #orbitButton{--x:2.32;--y:4.69}
  .flying #touch:is([data-mode=build],[data-mode=land]) #orbitButton{--x:2.54;--y:3.75}
@@ -1266,6 +1273,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  <div class="roman" lang="en">Still the Sea</div>
  <svg class="seal" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 2H34V34H2Z M6 8l10 11 1 9-5-4M16 19l8-11 5-1-6 8-4 2-2 11M16 19l-9-6M22 25h8m-9 4h6"/></svg>
 </header>
+<small id="edition">潮痕　5.0.0-test.1</small>
 <nav aria-label="飞行选项">
  <button id="skyDial" aria-expanded="false" aria-controls="season" title="天色 (J / B)">
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1313,6 +1321,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  <div id="meters"><div><small>高度</small><span id="height">8</span> m</div></div>
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
+<div id="strand" hidden></div>
 <div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
 <div id="flightStick" role="group" aria-label="方向摇杆，左右转弯，上下升降，落地后行走">
  <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -1324,6 +1333,8 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
 <div id="touch" role="group" aria-label="触屏操作">
  <button id="drop">投石</button>
  <button id="touchBank" aria-label="切换定点筑堤">筑堤</button>
+ <button id="liftStone" hidden>衔起</button>
+ <button id="returnStone" hidden>放回</button>
  <button id="touchRange" hidden>17米</button>
  <button id="touchSpeed" aria-label="按住加速，松开恢复巡航">加速</button>
  <button id="touchSail" aria-label="按住滑翔">滑翔</button>
@@ -1425,7 +1436,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
   <div id="oceanMap">
    <svg id="track" aria-label="精卫的位置、近期航迹与岛礁分布"></svg>
    <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
-   <div id="portTools"><button id="homeMap" hidden>家</button><button id="portMap" hidden>驿站</button></div>
+   <div id="portTools"><button id="markTide" hidden>指向雾汀</button><button id="homeMap" hidden>家</button><button id="portMap" hidden>驿站</button></div>
    <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="localMap">附近</button><button id="whole">全图</button></div>
   </div>
   <div id="destination"><div id="site"><div id="siteLine"><strong id="siteTitle"></strong>
@@ -1514,15 +1525,20 @@ function tuneResolution(dt,moving){
  if(Math.abs(r.getPixelRatio()-ratio)>.0001){r.setPixelRatio(ratio);resizeCount++}
 }
 const uniforms={
+ tide:{value:new T.Vector4(1e5,1e5,0,0)},sidewind:{value:new T.Vector4(0,1,0,0)},windRead:{value:0},
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
  lee:{value:[new T.Vector4(0,0,1,0),new T.Vector4(0,0,1,0)]},
+ swims:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,0))},fin:{value:new T.Vector2()},
  glass:{value:V()},climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
  guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
 const common=`
-uniform vec4 guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9], lee[2];
+uniform vec4 swims[3];
+uniform vec2 fin;
+uniform float windRead;
+uniform vec4 sidewind,tide,guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9], lee[2];
 uniform vec2 air;
 #define night air.x
 #define flurry air.y
@@ -1552,7 +1568,9 @@ float wave(vec2 p){
   float influence=1.-smoothstep(lee[k].z*.36,lee[k].z,distance(p,lee[k].xy));
   calm=max(calm,lee[k].w*influence);
  }
- return (1.-.994*calm)*(climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w));
+ float shore=1.-smoothstep(64.,96.,distance(p,tide.xy));
+ calm=max(calm,shore*.988);
+ return shore*tide.z+(1.-.994*calm)*(climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w));
 }
 vec3 skyTop(){
  vec3 deep=mix(vec3(.072,.136,.214),vec3(.116,.147,.255),dawn);
@@ -1654,7 +1672,10 @@ const firstTile=surface(1,waterTile(0,0),`
  vec2 p=wp.xz;
  float dist=length(wp-cameraPosition);
  vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));if(n.y<0.)n=-n;
- float l=clamp(.395+.176*wp.y+.97*n.z+.59*n.x,0.,1.);
+ float shoalDistance=distance(p,tide.xy);
+ float shoal=1.-smoothstep(64.,96.,shoalDistance);
+ float waveY=wp.y-shoal*tide.z;
+ float l=clamp(.395+.176*waveY+.97*n.z+.59*n.x,0.,1.);
  col=mix(vec3(.035,.088,.15),vec3(.326,.483,.557),l);
  col=mix(col,vec3(.026,.055,.095)+vec3(.13,.196,.248)*l,night);
  col=mix(col,vec3(.226,.294,.355)+vec3(.26,.31,.327)*l,flurry*.67);
@@ -1668,10 +1689,32 @@ const firstTile=surface(1,waterTile(0,0),`
   +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
  col+=vec3(.22,.115,.055)*climate.z*path*(.46+rippleLight);
  if(glass.z>.001){vec3 mirror=reflect(d,vec3(0.,1.,0.));vec3 tint=mix(horizon(mirror),skyTop(),1.-exp(-4.02*max(0.,mirror.y)));tint+=.66*pow(max(0.,dot(mirror,sun)),222.);col=mix(col,tint,.9*glass.z*(1.-smoothstep(28.,44.,distance(p,glass.xy))));}
- float edge=smoothstep(.72,.79,wp.y+.091*rippleLight);
- float breaks=smoothstep(.53,.8,wp.y+(.45*rippleLight)-.29);
+ float edge=smoothstep(.72,.79,waveY+.091*rippleLight);
+ float breaks=smoothstep(.53,.8,waveY+(.45*rippleLight)-.29);
  col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);
- col+=vec3(.281,.29,.286)*smoothstep(.936,.985,wp.y+.046*rippleLight);
+ col+=vec3(.281,.29,.286)*smoothstep(.936,.985,waveY+.046*rippleLight);
+ if(shoal>0.){
+  vec2 b=p-tide.xy;
+  float seam=abs(b.y-.32*b.x+4.7*sin(b.x*.083));
+  float sand=(1.-smoothstep(6.,19.,seam+pow(abs(b.x)*.033,2.)*6.))*(1.-step(1.5,tide.w));
+  float lightBand=smoothstep(.49,.88,rippleLight+.075*sin(.4*b.y+.17*b.x));
+  vec3 tint=mix(vec3(.115,.267,.335),vec3(.33,.55,.59),l);
+  tint+=vec3(.16,.132,.076)*sand+vec3(.062,.076,.079)*lightBand;
+  col=mix(col,tint*(1.-.6*night),shoal*.67);
+ }
+ // Light slides along the creases, pointing downwind even with sound muted.
+ if(windRead>.01 && dist<131.){
+  float along=dot(p,sidewind.xy)+sidewind.w+4.6*t;
+  float across=dot(p,vec2(sidewind.y,-sidewind.x))+sidewind.z;
+  float a=fract(along/47.);
+  float b=fract(across/31.);
+  float u=fract(a*3.+floor(b*5.)*.37);
+  float v=abs(fract(b*5.+.07*sin(a*12.56637))-.5);
+  float reach=smoothstep(.05,.69,u)*(1.-smoothstep(.71,.84,u));
+  float band=(1.-smoothstep(.004,.016+.018*reach,v))*reach;
+  band+=.39*(1.-smoothstep(.002,.014,abs(v-.056)))*reach*reach;
+  col+=vec3(.74,.89,.91)*windRead*band*(1.-smoothstep(65.,131.,dist))*smoothstep(5.,16.,dist);
+ }
  // Wing-shaped shadow and twin paper-thin wakes, driven by actual speed.
  vec2 delta=p-bird.xz;
  vec2 local=vec2(dot(delta,vec2(glide.y,-glide.x)),dot(delta,glide.xy));
@@ -1707,6 +1750,24 @@ const firstTile=surface(1,waterTile(0,0),`
   col+=vec3(.22,.257,.275)*wind*(.48+rippleLight);
  }
  // Foamy bow wash around the paper boat and the surfacing whale.
+ if(swims[0].z>.001&&dist<195.){
+  for(int i=0;i<3;i++){
+   vec4 a=swims[i];vec2 rel=p-a.xy;
+   if(a.w>.005 && dot(rel,rel)<939.){
+    vec2 localFin=vec2(dot(rel,fin),dot(rel,vec2(-fin.y,fin.x)))/max(.18,a.z);
+    float v=localFin.x;
+    float sideFin=abs(localFin.y);
+    float rad=length(vec2((v+3.)/13.8,sideFin/3.69));
+    float arch=abs(rad-.93+.057*wp.y+.024*sin(v*.93+t*1.91));
+    float tr=1.-smoothstep(.2,1.3,rad);
+    float washFin=1.-smoothstep(.033,.142,arch);
+    float bow=1.-smoothstep(.062,.7,abs(sideFin-3.46-.24*v-.16*sin(.9*v-3.5*t)));
+    float stern=bow*smoothstep(-.6,4.7,v)*(1.-smoothstep(9.,26.,v));
+    col=mix(col,vec3(.059,.178,.231)*(1.-.74*night),.58*a.w*tr);
+    col+=vec3(.65,.774,.751)*a.w*(.59+.41*rippleLight)*(.63*washFin+.48*stern)*(1.-.69*night);
+   }
+  }
+ }
  if(guest.w>.001){
   vec2 toward=p-guest.xy;
   if(dot(toward,toward)<1350.){
@@ -1923,7 +1984,8 @@ let pebble=rock(head,.088,0x97acba);pebble.position.set(0,.027,-.757)
 let flying=false,paused=false,first=false,keys={},yaw=0,tilt=0,bank=0,t=0,beat=0,speed=16,count=0,low=0,falls=[],isles=[],notice=0
 rig.position.y=8
 const center=$('center'),msg=$('msg'),start=$('start'),state=$('state')
-const isTouch=()=>matchMedia('(pointer:coarse)').matches
+const controlMedia=matchMedia('(pointer:coarse)')
+const isTouch=()=>controlMedia.matches
 msg.textContent=isTouch()?'左手摇杆控向　·　右侧滑动环视':'点击后锁定鼠标　·　Esc 释放'
 let hintUntil=0
 function pageMode(mode){
@@ -1961,6 +2023,7 @@ function view(){
 }
 function drop(){
  if(!flying)return play()
+ if(seaMoment.move)return
  if(paused||pending)return
  if(groundMode()){
   if(settled())showLine(isTouch()?'轻触起飞或绕岛，继续筑岛':'F 起飞　·　Q 环飞筑岛',1.9)
@@ -1970,6 +2033,13 @@ function drop(){
  if(!pebble.visible){
   if(!isTouch()&&!falls.length&&!shorelineSupply()&&!level('jade'))showLine(journal.friend==='fisher'?'按住 Shift 滑翔，翠鸟会为你补石':'贴海低飞，或靠近岛岸补石',2.2)
   return
+ }
+ if(seaMoment.near){
+  const target=shelf.mode&&!boundToCoast()?aimShoal():shotPlan(pebble.getWorldPosition(V()),V()).point
+  if(landBlocked(target)){
+   if(!cargo.denied||t>cargo.denied){showLine('留一段原来的海岸　·　请向外海投石',2);cargo.denied=t+2.4}
+   return
+  }
  }
  storeStones(carryCount()-1)
  if(cargo.delivery){
@@ -2043,6 +2113,8 @@ onkeydown=e=>{
   if(!flying||paused||pending)keys.Space=false
   drop()
  }
+ if(e.code==='KeyY')liftOrPlace()
+ if(e.code==='KeyO')putBack()
  if(e.code==='KeyT')toggleShaping()
  if(e.code==='KeyZ')startRoll()
  if(e.code==='KeyX')useTide()
@@ -2273,7 +2345,7 @@ document.addEventListener('mousedown',e=>{
 document.addEventListener('mouseup',e=>{if(e.button===0&&!touchInput)endLook()})
 canvas.onwheel=e=>{
  if(opening.active)return
- if(shelf.mode&&!paused){e.preventDefault();shelf.range=max(5,min(57,shelf.range-e.deltaY*(e.deltaMode?.8:.024)));return}
+ if((shelf.mode||seaMoment.move)&&!paused){e.preventDefault();shelf.range=max(5,min(57,shelf.range-e.deltaY*(e.deltaMode?.8:.024)));return}
  if(first)return
  e.preventDefault()
  zoom=min(2.4,max(.63,zoom*Math.exp(e.deltaY*(e.deltaMode ? .035 : .001))))
@@ -2426,10 +2498,11 @@ bindHold('flightStick',e=>{
 // finger on each. Only the last release ends a continuous throw.
 function syncThrow(){
  const wasHeld=cargo.held
- cargo.held=!groundMode()&&(throttle.throwing||$('drop').classList.contains('pressed'))
+ cargo.held=!seaMoment.move&&!groundMode()&&(throttle.throwing||$('drop').classList.contains('pressed'))
  if(cargo.held&&!wasHeld)drop()
 }
 function slideThrow(active){
+ if(seaMoment.move)active=false
  if(throttle.throwing===active)return
  throttle.throwing=active
  $('drop').classList.toggle('sliding',active)
@@ -2439,8 +2512,10 @@ bindHold('drop',()=>settled()?jumpFromGround():syncThrow(),syncThrow)
 $('drop').onclick=e=>{if(e.detail===0&&$('drop').getAttribute('aria-disabled')!=='true')settled()?jumpFromGround():drop()}
 $('touchBank').onclick=()=>{toggleShaping();coastHud()}
 bindHold('touchSail',()=>{keys.ShiftRight=true},()=>{keys.ShiftRight=false})
+$('liftStone').onclick=()=>{liftOrPlace();coastHud()}
+$('returnStone').onclick=()=>{putBack();coastHud()}
 $('touchRange').onclick=()=>{
- if(!flying||paused||pending||!shelf.mode)return
+ if(!flying||paused||pending||!shelf.mode&&!seaMoment.move)return
  shelf.range=[6,12,17,25,37,49,57].find(r=>r>shelf.range+.4)||6
  coastHud()
 }
@@ -2464,6 +2539,9 @@ bindHold('touchSpeed',()=>startThrottle('held'),()=>{
 const clamp=x=>min(1,max(-1,x)),pos=rig.position
 let terrainLift=0
 function fly(dt){
+ tickSea(dt)
+ findWater()
+ trackPassage(dt)
  const oldLift=terrainLift,free=!boundToCoast()
  if(coast.mode==='circle'&&!look?.free&&(stick.x||stick.y)){
   if(lens.home){lens.home=null;document.body.classList.remove('observing')}
@@ -2485,7 +2563,7 @@ function fly(dt){
  advanceStones(dt)
 }
 function adjustSpeed(dt){
- if(shelf.mode){const request=keys.KeyS?1.5:keys.KeyW?12:3.55;speed+=(request-speed)*(1-exp(-dt*3.8));return}
+ if(shelf.mode||seaMoment.move){const request=keys.KeyS?1.5:keys.KeyW?12:3.55;speed+=(request-speed)*(1-exp(-dt*3.8));return}
  // If both controls are pressed, slow down until the brake is released.
  if(throttle.braking){speed=max(5,speed-16*dt);return}
  if(throttle.held){speed=min(36,speed+18*dt);return}
@@ -2794,7 +2872,7 @@ function seeded(seed){
  return function(){x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
 }
 function shapeCoast(reef){
- const rand=seeded(reef.seed),rad=reefSize(reef.n),h=reefHeight(reef.n)
+ const rand=seeded(reef.seed),rad=reefSize(tideCore(reef)),h=reefHeight(tideCore(reef))
  const a=rand()*6.28,b=rand()*6.28
  reef.radii=[]
  for(let i=0;i<shoreAngles;i++){
@@ -2829,7 +2907,7 @@ function landY(reef,x,z){
 }
 function reefMesh(reef,display=false){
  shapeCoast(reef)
- const {n,x,z}=reef,rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
+ const {x,z}=reef,n=tideCore(reef),rad=reefSize(n),h=reefHeight(n),rnd=seeded(reef.seed^5713)
  const points=[],colors=[]
  reef.obstacles=[];reef.boulders=[]
  terrainFeatures(reef)
@@ -2998,9 +3076,9 @@ function rebuildLand(reef,oldN){
  // Beyond the last habitat change tiny additions would regenerate tens of
  // thousands of vertices. Grow the existing shore in XZ, including its props,
  // until the next full contour. Directed fills are a separate, exact surface.
- const next=reefSize(reef.n),growth=next/reef.baseSize
+ const next=reefSize(tideCore(reef)),growth=next/reef.baseSize
  const prior=reef.mesh?.scale
- if(prior&&oldN>=500&&reef.n>oldN&&growth<=1.012&&prior.y===1){
+ if(!reef.tidal&&prior&&oldN>=500&&reef.n>oldN&&growth<=1.012&&prior.y===1){
   prior.set(growth,1,growth)
   const lace=reef.mesh.userData.foam
   if(lace)lace.scale.copy(prior)
@@ -3010,7 +3088,7 @@ function rebuildLand(reef,oldN){
  detachLand(reef)
  reef.mesh=reefMesh(reef)
  if(oldN===0)reef.mesh.scale.setScalar(.035)
- else if(oldN>0&&oldN<reef.n)reef.mesh.scale.setScalar(start*max(.88,reefSize(oldN)/next))
+ else if(!reef.tidal&&oldN>0&&oldN<reef.n)reef.mesh.scale.setScalar(start*max(.88,reefSize(oldN)/next))
 }
 function findReef(point,items=isles){
  let found=null,best=Infinity
@@ -3020,8 +3098,11 @@ function findReef(point,items=isles){
  }
  return found
 }
-function impact(point,preferred=null,amount=1,source='player'){
- let reef=preferred||findReef(point)
+function impact(point,preferred=null,amount=1,source='player',precise=false){
+ if(preferred?.wild||landBlocked(point))return null
+ const intertidal=nearTidalBed(point)
+ if(intertidal&&!preferred)precise=true
+ let reef=preferred||findReef(point)||(precise?shoalOwner(point,20):null)
  count+=amount
  if(!reef){
   reef={x:point.x,z:point.z,n:0,seed:(Math.floor(point.x*271)+Math.floor(point.z*83)+count*991)|0}
@@ -3029,6 +3110,10 @@ function impact(point,preferred=null,amount=1,source='player'){
  }
  const was=reef.n
  reef.n+=amount
+ if(!was&&intertidal&&precise)reef.tidal=true
+ const dot=precise?markCauseway(point,shoreIndex(reef),amount):null
+ if(!dot&&!was)reef.tidal=false
+ storeLanding(reef,dot?{x:dot.x+shelf.root.position.x,z:dot.z+shelf.root.position.z}:point,amount,!!dot,source)
  if(was&&metersTo(point,reef)>.1){
   const sector=(Math.round(Math.atan2(point.x-reef.x,point.z-reef.z)*4/PI)+8)%8
   if(!reef.rim)reef.rim=Array(8).fill(0)
@@ -3065,12 +3150,12 @@ function arrangeReefs(dt){
  }
 }
 function groundSurface(x,z){
- let floor=max(0,shoalFloor(x,z))
+ let floor=max(0,shoalFloor(x,z),tidelandY(x,z))
  for(const reef of nearReefs)floor=max(floor,landY(reef,x,z))
  return floor
 }
 function clearance(x,z){
- let floor=max(0,shoalFloor(x,z))
+ let floor=max(0,shoalFloor(x,z),tidelandY(x,z),tideAt(x,z),rockyHeight(x,z,1.75),whaleBodySpace(x,z))
  for(const reef of nearReefs){
   if(!reef.mesh)continue
   const s=reef.mesh.scale.x,dx=x-reef.x,dz=z-reef.z
@@ -3104,7 +3189,7 @@ function localReef(){
  if(coast.reef)return coast.reef
  if(shoalFloor(pos.x,pos.z)>1.21){const owner=shoalOwner(pos);if(owner)return owner}
  if(guide&&goal&&metersTo(pos,goal)<=approachOf(goal))return goal
- return nearestReef&&metersTo(pos,nearestReef)<=approachOf(nearestReef)?nearestReef:null
+ return nearestReef&&metersTo(pos,nearestReef)<=approachOf(nearestReef)?nearestReef:closePatch()
 }
 function shorelineSupply(){
  if(coast.reef)return coast.reef
@@ -3115,7 +3200,7 @@ function shorelineSupply(){
 }
 function freeCoast(){
  clearTouchControls()
- coast.reef=null;coast.mode='free'
+ coast.reef=null;coast.mode='free';seaMoment.escape=null
  coast.rested=0;coast.turn=0
  terrainLift=max(0,pos.y-64);speed=max(5,speed)
  homeLook()
@@ -3133,7 +3218,7 @@ function assignCoast(mode,reef){
  coast.startYaw=yaw;coast.startTilt=tilt
  coast.turn=bank
  rollInput=0;rollVelocity=0;terrainLift=0
- if(!lens.held)homeLook()
+ if(!lens.held&&!(manualView()&&lens.kept))homeLook()
 }
 function perchY(reef){
  const s=coast.site
@@ -3160,10 +3245,11 @@ function landOrFly(selected=null){
  cargo.held=false
  keys.Space=false
  coast.rested=0
- if(!guide)goal=reef
+ if(!guide&&!reef.wild)goal=reef
  $('line').classList.remove('show')
 }
 function riseFromLand(){
+ seaMoment.escape=null
  const reef=coast.reef
  assignCoast('leave',reef)
  coast.roof=wingRoof(pos)
@@ -3173,12 +3259,14 @@ function riseFromLand(){
  keys.Space=false;cargo.held=false
 }
 function circleIsland(selected=null){
+ if(seaMoment.move)return showLine('先放下衔着的石头',1.6)
  if(!flying||pending||paused)return
  if(coast.mode==='circle'){freeCoast();showLine('离开环飞',1.4);return}
  if(groundMode()&&!settled())return
  const reef=selected||localReef()
  if(!reef&&requestApproach('circle'))return
  if(!reef)return showLine('靠近岛岸后可环飞',2.2)
+ if(reef.wild)return showLine('这里适合歇脚，绕岛需靠近自筑岛',2)
  const start=settled()
  coast.lifting=start
  assignCoast('circle',reef)
@@ -3190,7 +3278,7 @@ function circleIsland(selected=null){
  coast.sign=across<0?-1:1
  coast.targetHeight=reefHeight(reef.n)+5.8
  speed=start?min(15,coast.cruise):speed
- if(!guide)goal=reef
+ if(!guide&&!reef.wild)goal=reef
  showLine(isTouch()?'按住投石连续扩建，轻触「离开」结束环飞':'按住空格连续扩建　·　Q 离开环飞',3.2)
 }
 function guidedFlight(dt){
@@ -3231,17 +3319,18 @@ function guidedFlight(dt){
   if(u>=1){
    c.mode='rest';c.elapsed=c.rested=0;speed=0
    pos.set(c.site.x,floor,c.site.z);fixFeet()
-   touchShore(reef)
+   if(!reef.wild)touchShore(reef)
    tilt=0
    saveSea()
   }
  }else if(c.mode==='rest'){
+  if(avoidTide())return
   walkMove(dt)
   speed=0;tilt=0
   if(!stride.walking)c.rested+=dt
-  if(!stride.walking&&c.rested>=3&&c.rested-dt<3){
-   c.boost=hasPlace(reef,'pier')||hasPlace(reef,'nest')?5:3
-   restedAt(reef)
+  if(!c.reef.wild&&!stride.walking&&c.rested>=3&&c.rested-dt<3){
+   c.boost=hasPlace(c.reef,'pier')||hasPlace(c.reef,'nest')?5:3
+   restedAt(c.reef)
    saveSea()
   }
  }else if(c.mode==='leave'){
@@ -3264,7 +3353,7 @@ function guidedFlight(dt){
 // Check eaves and canopies beyond the folded footprint. A tower beside
 // the landing site can be taller than the first few metres of the climb.
 function wingRoof(site){
- let top=0
+ let top=rockyHeight(site.x,site.z,2)
  for(const r of nearReefs){
   const size=max(1,r.mesh.scale.x)
   for(const o of r.obstacles){
@@ -3285,6 +3374,7 @@ function updatePerch(dt){
  if(coast.fold<.0005&&target===0)coast.fold=0
 }
 function refill(dt){
+ if(seaMoment.move)return
  chargeSkim(dt)
  resupply(dt,shorelineSupply(),pos.y<2.85)
  if((keys.Space||cargo.held)&&pebble.visible&&t>=cargo.cooldown&&!groundMode())drop()
@@ -3293,7 +3383,7 @@ function stoneButton(airborne){
  const button=$('drop')
  const land=settled()
  const canThrow=pebble.visible&&t>=cargo.cooldown
- const enabled=land?!stride.jump:airborne
+ const enabled=land?!stride.jump:airborne&&!seaMoment.move
  // Empty is still pressable, so holding through the last part of a charge
  // can release the stone immediately, even after a slide from boost.
  touchAction('drop',true,land?'跳跃':'投石',enabled,enabled&&(land||canThrow))
@@ -3326,23 +3416,25 @@ function coastHud(){
  const landing=active||preparing
  const sail=free&&!landing&&!shelf.mode
  if(!sail)touchReleases.get('touchSail')()
- touchAction('touchBank',free,shelf.mode?'收堤':'筑堤')
+ touchAction('touchBank',free&&!seaMoment.move,shelf.mode?'收堤':'筑堤')
  if($('touchBank').ariaPressed!==String(shelf.mode))$('touchBank').ariaPressed=String(shelf.mode)
- touchAction('touchRange',free&&shelf.mode,Math.round(shelf.range)+'米')
+ updateStoneHandle(moving)
+ touchAction('touchRange',free&&(shelf.mode||!!seaMoment.move),Math.round(shelf.range)+'米')
  touchAction('touchSail',sail)
  // Both thumb positions stay occupied through all flight and landing phases.
  // The upper slot exits construction, cancels landing or starts takeoff.
  touchAction('touchSpeed',!onLand&&!shelf.mode,null,airborne)
  touchAction('touchBrake',airborne&&!shelf.mode)
  touchAction('recenterView',manualView()&&lens.kept&&!lens.held&&!lens.home)
- if($('buildBtn').hidden===settled())$('buildBtn').hidden=!settled()
+ $('buildBtn').hidden=!onMadeLand()
  pad.hidden=!moving
  stoneButton(airborne)
  touchAction('landButton',landing&&c.mode!=='leave',settled()?'起飞':c.mode==='approach'?'取消':'栖息')
- touchAction('orbitButton',landing&&moving,c.mode==='circle'?'离开':'绕岛')
+ touchAction('orbitButton',landing&&moving&&!reef?.wild&&!seaMoment.move,c.mode==='circle'?'离开':'绕岛')
  $('closeToLand').hidden=!active
  document.body.classList.toggle('resting',settled())
  if(!active)return
+ if(reef.wild&&reef.notice&&$('line').textContent===reef.notice)$('line').classList.remove('show')
  const circle=c.mode==='circle'
  const f=settled()?'起飞':c.mode==='approach'?'取消':'栖息'
  const q=circle?'离开':'绕岛'
@@ -3353,8 +3445,8 @@ function coastHud(){
   else line=c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'
  }
  const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
- label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
- const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 I 营造':''):'')
+ label('landName',siteName(reef)+'　·　'+(reef.wild?(reef.kind===2?'天然孤岛':tidalPhase()):reef.n+' 石')+(line?'　'+line:''))
+ const caption=isTouch()?'':reef.wild?(settled()?'F 起飞　WASD 步行　空格 跳跃':'F 栖息'):c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 I 营造':''):'')
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }
@@ -4158,7 +4250,9 @@ function swell(x,z,clock=t){
  const g=uniforms.glass.value
  let calm=g.z*(1-ease01((Math.hypot(x-g.x,z-g.y)-29)/19))
  for(const u of uniforms.lee.value)if(u.w>.001)calm=max(calm,u.w*bell(Math.hypot(x-u.x,z-u.y)-u.z*.36,u.z*.64))
- return (1-.994*calm)*(uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
+ const shore=tideFactor(x,z)
+ calm=max(calm,shore*.988)
+ return (shore?shore*tidalLevel(clock-t):0)+(1-.994*calm)*(uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
   +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w))
 }
 const sprayShape=new T.OctahedronGeometry(1)
@@ -4247,6 +4341,7 @@ function stoneTarget(from,land){
  // A player above an island can always add to its coast, even at the
  // altitude ceiling. In open water the original forward throw is unchanged.
  if(coast.mode==='circle')return coast.reef
+ if(nearTidalBed(land)||isProtectedSea(land))return null
  if(guide&&goal&&metersTo(from,goal)<reachOf(goal))return goal
  const here=findReef(from,nearReefs)
  if(here)return here
@@ -4373,7 +4468,7 @@ function advanceStones(dt){
    f.left-=step
    remaining-=step
    if(f.left>1e-10)break
-   if(f.skips>0&&!reef&&!findReef(p)){
+   if(f.skips>0&&!reef&&!findReef(p)&&!nearTidalBed(p)&&!landBlocked(p)){
     bounceAt(f,t-remaining)
     f.skipped=(f.skipped||0)+1
     continue
@@ -4382,7 +4477,11 @@ function advanceStones(dt){
    const land=f.manual?pave(p,f.amount,source):impact(p,reef,f.amount,source)
    scene.remove(o);o.geometry.dispose();o.material.dispose()
    falls.splice(i,1)
-   finishThrow(f,land)
+   if(land)finishThrow(f,land)
+   else if(source==='player'){
+    storeStones(min(capacity(),carryCount()+1))
+    showLine('这里留给原来的海岸，石头已放回',2)
+   }
    break
   }
  }
@@ -4682,16 +4781,114 @@ function archiveLabel(data){
  return name+' · '+houseCount(h)+' 站 · 红线 '+Math.floor(ropeValue(h)/80)+'%'+(date?' · '+date:'')
 }
 
+// ocean
+// Sea coordinates follow the original shoal datum across world-origin shifts.
+// Persist facts only. Meshes, moving water, local hints and held input are transient.
+const voyageFormat=4, seaEdition='5.0.0-test.1', tidePeriod=240
+function quietOcean(){
+ return {clock:218,known:[],last:null,spits:[],marks:[],flights:[0,0,0],herd:{met:0,away:false,level:0,miles:0,place:null},trace:0,revision:0}
+}
+let ocean=quietOcean()
+const seaMoment={nextScan:0,saveAt:9,near:null,cell:'',points:[],visit:null,move:null,trail:null,forecast:null,escape:null,
+ steer:0,gust:0,practice:0,breakTime:0,showWind:0,shoreCode:'',lastFeet:0,correction:0}
+function oceanRecord(v){
+ if(v.version<4){
+  const result=quietOcean()
+  // Only old causeways have explicit ownership and coordinates.
+  if(Array.isArray(v.shoals)&&v.shoals.length<=21000)result.marks=v.shoals.map(r=>[...r,1,2])
+  return result
+ }
+ const a=v.ocean,ok=(q)=>{if(!q)throw Error('海域记录不完整')}
+ const nat=(n,lim=1e9)=>Number.isSafeInteger(n)&&n>=0&&n<=lim
+ const valid=(p,n)=>Array.isArray(p)&&p.length===n&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<2.1e9)
+ ok(a&&Number.isFinite(a.clock)&&a.clock>=0&&a.clock<tidePeriod&&nat(a.revision,Number.MAX_SAFE_INTEGER))
+ ok(a.last===null||valid(a.last,3))
+ ok(Array.isArray(a.known)&&a.known.length<=11000)
+ const ids=new Set()
+ for(const s of a.known){
+  ok(valid(s,3)&&s.every(Number.isSafeInteger)&&Math.abs(s[0])<=1e6&&Math.abs(s[1])<=1e6&&nat(s[2],255))
+  const k=s[0]+','+s[1];ok(!ids.has(k));ids.add(k)
+ }
+ ok(Array.isArray(a.spits)&&a.spits.length<=v.reefs.length&&a.spits.every(i=>nat(i)&&v.reefs[i]))
+ const precise=new Map()
+ for(const [id,x,z,n] of v.shoals||[]){
+  const k=[id,x,z].join()
+  precise.set(k,(precise.get(k)||0)+n)
+ }
+ ok(Array.isArray(a.marks)&&a.marks.length<=30000)
+ const sum=new Map()
+ for(const row of a.marks){
+  ok(valid(row,6)&&nat(row[5],2))
+  const [id,x,z,n,kind]=row
+  ok(nat(id)&&v.reefs[id]&&nat(n)&&n>0&&nat(kind,1))
+  if(kind){
+   const k=[id,x,z].join()
+   ok(precise.get(k)>=n)
+   precise.set(k,precise.get(k)-n)
+  }
+  sum.set(id,(sum.get(id)||0)+n)
+  ok(sum.get(id)<=v.reefs[id][2])
+ }
+ ok(valid(a.flights,3)&&a.flights.every(x=>nat(x)))
+ ok(a.herd&&nat(a.herd.met)&&typeof a.herd.away==='boolean'&&nat(a.herd.level,3)&&nat(a.trace,255))
+ ok(a.herd.place==null||valid(a.herd.place,4)&&a.herd.place[3]>=0)
+ ok(a.herd.miles==null||nat(a.herd.miles,Number.MAX_SAFE_INTEGER))
+ return {clock:a.clock,known:a.known,last:a.last,spits:a.spits,marks:a.marks,flights:a.flights,
+  herd:{met:a.herd.met,away:a.herd.away,level:a.herd.level,miles:a.herd.miles||0,place:a.herd.place||null},trace:a.trace,revision:a.revision}
+}
+function oceanData(){
+ const last=[pos.x-shelf.root.position.x,pos.z-shelf.root.position.z,wrapAngle(yaw)].map(x=>Math.round(x*1000)/1000)
+ return {...ocean,last,spits:isles.flatMap((r,i)=>r.tidal?[i]:[])}
+}
+function oceanPlayed(){return !!(ocean.known.length||ocean.herd.met||ocean.flights.some(Boolean)||ocean.revision||tripDistance>45)}
+function wakeOcean(record){
+ ocean=record.ocean||quietOcean()
+ seaMoment.cell=''
+ seaMoment.nextScan=0
+}
+function lostAtSea(){
+ if(!ocean.last)return
+ const [x,z,angle]=ocean.last
+ pos.set(x+shelf.root.position.x,11,z+shelf.root.position.z)
+ yaw=angle;tilt=0
+}
+function seaLabel(record){
+ const a=record?.ocean
+ if(!a)return ''
+ const p=a.last||[0,0],m=a.marks?.at(-1)
+ const where=m?' · 落石 '+Math.round(m[1])+','+Math.round(m[2]):''
+ return ' · '+a.known.length+' 片海 · '+Math.round(p[0])+','+Math.round(p[1])+where+' · '+a.revision+' 次变动'
+}
+function seaTime(seconds=0){
+ return (ocean.clock+seconds)%tidePeriod
+}
+function tidalLevel(seconds=0){
+ return .53-.55*cos(seaTime(seconds)*2*PI/tidePeriod)
+}
+function tidalPhase(){
+ const p=seaTime()
+ return p<23||p>217?'低潮':p<98?'涨潮':p<142?'满潮':'退潮'
+}
+function atEbb(){return seaTime()>=142||seaTime()<=23}
+function tickSea(dt){
+ if(!flying||opening.active||paused||pending)return
+ ocean.clock=seaTime(dt)
+ if(t>=seaMoment.saveAt){
+  seaMoment.saveAt=t+18
+  if(oceanPlayed()&&!seaMoment.move)saveSea()
+ }
+}
+
 // voyage
 // Local free-flight progress. Never overwrite a save just for viewing the title.
-const legacyKey='danyu.reef.1',saveKey='danyu.reef.3'
+const legacyKey='danyu.reef.1',saveKey='danyu.reef.5',olderKeys=['danyu.reef.3',legacyKey]
 const validSaveSize=s=>s.length<=2000000&&(s.length<=660000||new TextEncoder().encode(s).length<=2000000)
 let saved=null,maySave=true
 function readVoyage(raw){
  if(!raw||!validSaveSize(raw))return null
  try{
   const v=JSON.parse(raw)
-  if(![1,2,3].includes(v?.version)||!Array.isArray(v.reefs)||(v.version===1&&!v.reefs.length)||v.reefs.length>12000)return null
+  if((!Number.isInteger(v?.version)||v.version<1||v.version>voyageFormat)||!Array.isArray(v.reefs)||(v.version===1&&!v.reefs.length)||v.reefs.length>12000)return null
   if(!Number.isSafeInteger(v.last)||v.last<(v.reefs.length?0:-1)||v.last>=v.reefs.length)return null
   if(!Number.isSafeInteger(v.distance)||v.distance<0)return null
   const cells=new Map()
@@ -4713,7 +4910,7 @@ function readVoyage(raw){
   const book=cleanBook(v.version>=2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
   if(book.stay&&book.stay.id>=v.reefs.length)book.stay=null
  const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
-  return {version:3,hearth:readHearth(v),timeOfDay:Number.isFinite(v.timeOfDay)&&v.timeOfDay>=0&&v.timeOfDay<720?v.timeOfDay:96,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
+  return {version:voyageFormat,ocean:oceanRecord(v),hearth:readHearth(v),timeOfDay:Number.isFinite(v.timeOfDay)&&v.timeOfDay>=0&&v.timeOfDay<720?v.timeOfDay:96,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -4721,7 +4918,13 @@ function loadSea(){
  try{
   lastWritten=localStorage.getItem(saveKey)
   if(lastWritten===null){
-   const original=localStorage.getItem(legacyKey)
+   const sources=olderKeys.map(k=>localStorage.getItem(k)).filter(Boolean)
+   // Never treat a newer format in the most recent slot as a missing save.
+   if(sources.length){
+    try{if(JSON.parse(sources[0])?.version>voyageFormat){maySave=false;return null}}catch{}
+   }
+   const original=sources.find(raw=>readVoyage(raw))
+   if(sources.length&&!original)maySave=false
    if(original&&readVoyage(original)){
     // Keep the original untouched for the previous client. A migration cannot discard it.
     try{localStorage.setItem(saveKey,original);lastWritten=original}
@@ -4731,7 +4934,7 @@ function loadSea(){
   const data=readVoyage(lastWritten)
   if(lastWritten&&!data)maySave=false
   return data
- }catch{return null}
+ }catch{maySave=false;return null}
 }
 function saveIslands(){
  // When saving between the five impacts of a paid scatter, include the
@@ -4745,13 +4948,13 @@ function saveIslands(){
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:3,hearth,timeOfDay:almanac,...packShoals(),links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:voyageFormat,ocean:oceanData(),hearth,timeOfDay:almanac,...packShoals(),links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
  collectStamps()
  collectLeaves()
- if(!maySave||((!isles.length||!flying)&&!journalDirty))return
+ if(!maySave||((!flying||(!isles.length&&!oceanPlayed()))&&!journalDirty))return false
  try{
   if(localStorage.getItem(saveKey)!==lastWritten){
    maySave=false
@@ -4778,7 +4981,8 @@ function restoreSea(){
  if(!saved)return
  hearth=saved.hearth
  previousFinds()
- if(!saved.reefs.length){saved=null;return}
+ wakeOcean(saved)
+ if(!saved.reefs.length){loadShoals(saved);keptDistance=saved.distance;lostAtSea();saved=null;return}
  routes=saved.links
  connectPorts(hearth)
  const visited=new Set(saved.visits)
@@ -4813,6 +5017,7 @@ function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
  saveSea()
 }
 function toggleGuide(){
+ if(seaMoment.way&&!guide){seaMoment.way=null;showLine('航标已收起',1.4);return}
  if(windTrip.to){endBreeze();showLine('已离开风路',1.5);return}
  if(mail){
   mail.direct=!mail.direct
@@ -4836,12 +5041,13 @@ function inRange(){
  return stoneTarget(forecast,projected)===goal
 }
 function plotGoal(){
- const hidden=!flying||paused||pending||!goal||!guide||mail&&mail.active>=0&&!mail.direct||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
+ const sea=bearingSea(),target=sea||goal
+ const hidden=!flying||paused||pending||!target||!guide&&!sea||mail&&mail.active>=0&&!mail.direct||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
  beacon.hidden=hidden
  if(hidden)return
- const d=metersTo(pos,goal)
+ const d=metersTo(pos,target)
  cam.updateMatrixWorld()
- projected.set(goal.x,reefHeight(goal.n)+1.35,goal.z).applyMatrix4(cam.matrixWorldInverse)
+ projected.set(target.x,sea?2:reefHeight(goal.n)+1.35,target.z).applyMatrix4(cam.matrixWorldInverse)
  const z=-projected.z
  let px=projected.x*cam.projectionMatrix.elements[0],py=-projected.y*cam.projectionMatrix.elements[5]
  const limitX=min(.86,1-138/innerWidth),limitY=.63
@@ -4858,9 +5064,9 @@ function plotGoal(){
  beacon.style.top=top+'%'
  beacon.classList.toggle('edge',outside)
  beacon.style.setProperty('--angle',Math.atan2(py,px*cam.aspect)+'rad')
- const aim=inRange()
+ const aim=!sea&&inRange()
  beacon.classList.toggle('in-range',aim)
- const info=aim?'可投石':reefName(goal.n)+' · '+(d>999?(d/1000).toFixed(1)+' km':Math.round(d)+' m')
+ const info=aim?'可投石':(sea?sea.name:reefName(goal.n))+' · '+(d>999?(d/1000).toFixed(1)+' km':Math.round(d)+' m')
  if($('range').textContent!==info)$('range').textContent=info
 }
 function hud(){
@@ -4875,7 +5081,7 @@ function hud(){
   const node=$(id)
   if(node.textContent!==value)node.textContent=value
  }
- const carried=shelf.mode?'筑堤 '+Math.round(shelf.range)+' m　'+carryCount()+' 石':supplyMeter()?'可打水漂':capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
+ const carried=seaMoment.move?'移石　·　'+Math.round(shelf.range)+' m':shelf.mode?'筑堤 '+Math.round(shelf.range)+' m　'+carryCount()+' 石':supplyMeter()?'可打水漂':capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
  label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已筑 '+count+' 石')
  label('height',String(Math.round(pos.y)))
@@ -4883,11 +5089,12 @@ function hud(){
  label('velocity',String(Math.round(velocity)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
- $('guideBtn').hidden=(!goal&&!windTrip.to)||!flying
- label('guideBtn',windTrip.to?'离风':mail?(mail.direct?'拾灯':'直达'):guide?'收起航标':'寻礁')
+ $('guideBtn').hidden=(!goal&&!windTrip.to&&!seaMoment.way)||!flying
+ label('guideBtn',seaMoment.way?'收起航标':windTrip.to?'离风':mail?(mail.direct?'拾灯':'直达'):guide?'收起航标':'寻礁')
 }
 saved=loadSea()
 if(saved)journal=saved.book
+if(saved&&!saved.reefs.length&&saved.ocean?.known.length)msg.textContent='沿上次的潮痕继续飞行'
 if(saved?.reefs.length)msg.textContent='从上次筑起的礁石附近出发'
 refreshFriend()
 window.addEventListener('pagehide',saveSea)
@@ -5316,7 +5523,7 @@ function fitChart(all){
   chartView.scale=min(8,min(chartEl.clientWidth,chartEl.clientHeight)/max(144,reachOf(reef)*2.9))
   return drawChart()
  }
- const points=all?[...isles,...logPath,...shelf.edits.map(p=>({x:p.x+shelf.root.position.x,z:p.z+shelf.root.position.z}))]:[chartView.chosen]
+ const points=all?[...isles,...visitedSeas(),...logPath,...shelf.edits.map(p=>({x:p.x+shelf.root.position.x,z:p.z+shelf.root.position.z}))]:[chartView.chosen]
  let x0=pos.x,x1=pos.x,z0=pos.z,z1=pos.z
  for(const v of points){
   if(!v)continue
@@ -5342,10 +5549,10 @@ function nearbyChart(){
  chartView.mode='local'
  chartJourney()
  const span=min(chartEl.clientWidth,chartEl.clientHeight)
- const gap=reef?metersTo(reef,pos):0
- const extent=reef?reachOf(reef):0
- // Even out on open water keep the closest land in frame.
- const center=reef||pos
+ const close=reef&&metersTo(reef,pos)<max(182,reachOf(reef)*1.6)
+ const gap=close?metersTo(reef,pos):0
+ const extent=close?reachOf(reef):0
+ const center=close?reef:pos
  chartView.x=(pos.x+center.x)/2;chartView.z=(pos.z+center.z)/2
  chartView.scale=min(8,span/max(225,(gap+extent*2)*1.27))
  drawChart()
@@ -5368,6 +5575,7 @@ function drawChart(){
  <rect width="${w}" height="${h}" fill="url(#seaGrid)"/>
  <circle r="${span*2}" cx="${x}" cy="${z}" fill="none" stroke="#b3d1de" stroke-opacity=".21"/>
  <polyline points="${path} ${x},${z}" stroke="#d7e9ef" stroke-linecap="round" stroke-width="1.5" stroke-opacity=".67" stroke-dasharray="3 6" fill="none"/>`]
+ mapTide(track,X,Z,w,h,scale)
  traceShoals(track,X,Z,scale)
  if(chosen){
   const cx=X(chosen.x),cz=Z(chosen.z)
@@ -5379,8 +5587,8 @@ function drawChart(){
  for(let i=0;i<isles.length;i++){
   const island=isles[i],u=X(island.x),v=Z(island.z)
   const selected=chosen===island,shade=selected?'#ffeab0':island.n>=5?'#8bbfad':'#a1b9c4'
-  const size=reefSize(island.n)*scale
-  const contour=touch&&size>=8
+  const size=reefSize(tideCore(island))*scale
+  const contour=(touch||island.tidal)&&size>=8
   const radius=contour?reefRadius(island)*scale:touch?(selected?10:6):min(18,max(4+Math.sqrt(island.n),size))
   const edge=max(22,radius+3)
   if(u<-edge||u>w+edge||v<-edge||v>h+edge)continue
@@ -5400,7 +5608,7 @@ function drawChart(){
  mapPortSymbols(track,X,Z)
  track.push(`<g transform="translate(${x} ${z}) rotate(${-yaw*180/PI})"><path d="M0 -13 L10 9 L0 5 L-10 9 Z" stroke="#ffcbb2" fill="#eb5a40"/><path d="M0 -12L0 5L-10 9Z" fill="#9f3030"/></g>
  <g transform="translate(25 34)"><path d="M0 -12L6 4L0 1L-6 4Z" fill="#c4d9de"/><text x="0" y="-16" text-anchor="middle">北</text></g>
- <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${distanceText(meters)}</text>`)
+ <path d="M${w-span-20} 17v6h${span}v-6" stroke="#c1d4da" fill="none"/><text x="${w-20}" y="41" text-anchor="end">${tidalPhase()} · ${distanceText(meters)}</text>`)
  chartEl.setAttribute('viewBox','0 0 '+w+' '+h)
  chartEl.innerHTML=track.join('')
  islandLabels(w,h,x,z)
@@ -5413,8 +5621,8 @@ function drawChart(){
   $('siteText').textContent='已筑 '+n+' 石　·　'+(chosen.decor?.length?chosen.decor.length+' 处营造　·　':'')+progress
   $('mark').textContent=chosen===goal&&guide?'收起航标':'设为航标'
  }else{
-  $('siteTitle').textContent='海上尚无岛礁'
-  $('siteText').textContent='飞行时投下一颗石，它的位置会记在海图上。'
+  $('siteTitle').textContent=ocean.known.length?'沿途记下 '+ocean.known.length+' 片海':'海上尚无岛礁'
+  $('siteText').textContent=ocean.known.length?'点海域名称，再从左上角选择方向。':'海上飞过的浅滩和投下的石头都会记在这里。'
  }
  portMapActions()
 }
@@ -5430,13 +5638,14 @@ function openMap(){
  $('chart').classList.remove('showLog')
  $('logSwitch').textContent='航记'
  $('logSwitch').setAttribute('aria-pressed',false)
+ chartView.sea=null
  $('chartHeading').textContent='东海图'
  $('waypoints').hidden=!isles.length
  $('previous').hidden=$('next').hidden=isles.length<2
  chartView.chosen=mail?.to||goal||nearestReef
  endEdit()
  $('foldMap').focus()
- if(isTouch())nearbyChart()
+ if(isTouch()||ocean.known.length)nearbyChart()
  else fitChart(true)
 }
 function chooseReef(direction){
@@ -5508,6 +5717,7 @@ chartEl.onpointerup=e=>{
   const limit=v.contour?coastRadius(v.island,Math.atan2(dx,dz))*chartView.scale+3:v.radius
   if(r<=max(18,limit)){closest=r;chartView.chosen=v.island}
  }
+ tapWater(e.clientX-b.left,e.clientY-b.top,closest)
  drawChart()
 }
 chartEl.onpointercancel=chartEl.onlostpointercapture=e=>mapTouches.delete(e.pointerId)
@@ -5553,8 +5763,8 @@ function syncArchive(){
  $('checkSea').hidden=true
  $('archiveTools').hidden=false
  $('undoSea').hidden=!previousSea()
- $('exportSea').hidden=!isles.length&&!journal.shells&&!journal.throws&&!journal.charges&&journal.dress.color==='cinnabar'
- archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛屿、家与风路已保存在本机':'投石后可导出进度'
+ $('exportSea').hidden=!isles.length&&!oceanPlayed()&&!journal.shells&&!journal.throws&&!journal.charges&&journal.dress.color==='cinnabar'
+ archiveState.textContent=!maySave?'自动保存已停用，请导出本次进度':isles.length?'岛屿、家与风路已保存在本机':oceanPlayed()?'走过的海域已留在本机':'飞过的海域可以留在这里'
 }
 function inspectVoyage(data){
  if(!data){
@@ -5564,7 +5774,7 @@ function inspectVoyage(data){
  }
  candidate=data
  const total=data.reefs.reduce((sum,row)=>sum+row[2],0)
- archiveState.textContent='读取 '+data.reefs.length+' 处岛礁、'+total+' 石 · '+archiveLabel(data)+'，重新开始飞行？'+(isles.length?'将替换本地记录，保留上一份。':'')
+ archiveState.textContent='读取 '+data.reefs.length+' 处岛礁、'+total+' 石 · '+archiveLabel(data)+seaLabel(data)+'，重新开始飞行？'+(isles.length?'将替换本地记录，保留上一份。':'')
  $('archiveTools').hidden=true
  $('checkSea').hidden=false
  $('cancelSea').focus()
@@ -5787,6 +5997,7 @@ function fillPack(){
  }
 }
 function selectTab(tab){
+ if(tab==='build'&&coast.reef?.wild)tab='tools'
  packState.tab=tab
  if(tab==='tools')packState.key=journal.tool||'basket'
  else if(tab==='colors')packState.key=journal.dress.color
@@ -5797,6 +6008,7 @@ function selectTab(tab){
  drawPack()
 }
 function openBuild(){
+ if(settled()&&coast.reef.wild)return showLine('在自己筑起的岸上才能营造',2)
  if(!settled())return showLine('先在岛上栖息，再开始营造',2)
  openPack('build')
 }
@@ -5873,7 +6085,7 @@ function paperBoat(parent){
                  [0xb67431,[1.9,-.17,.04],[1.49,-.63,-.15],[.84,-.61,-.21]]],signalStock)
  return {vessel,pennant}
 }
-function blueWhale(parent){
+function blueWhale(parent,notch=false){
  // The tail stock and the back bend as one continuous sheet. Each point
  // stores its own undeformed paper coordinates to avoid accumulated drift.
  const whale=group(parent)
@@ -5900,7 +6112,11 @@ function blueWhale(parent){
   const point=(x,y,z)=>[x*s,y,z]
   const a=point(0,.48,16.12),b=point(2.43,1.09,16.66),c=point(6.2,1.34,20.5)
   const d=point(3.01,.32,19.1),e=point(0,.51,18.22),f=point(2.55,1.57,17.38)
-  faces.push([0x275269,a,b,f],[0x3a6f83,b,c,f],[0x5892a0,f,d,c],[0x416d7c,a,f,d],
+  if(notch&&s===1){
+   const notch1=point(4.83,.94,19.88),inner=point(4.09,1.35,18.17),notch2=point(3.75,.56,19.41)
+   faces.push([0x275269,a,b,f],[0x3a6f83,b,c,f],[0xb8cfcb,c,notch1,inner],[0x5d91a1,c,inner,f],
+    [0xeae1bb,f,inner,notch2],[0x5892a0,notch2,d,f],[0x416d7c,a,f,d],[0x325164,d,a,e],[0xa6c5c5,a,d,e])
+  }else faces.push([0x275269,a,b,f],[0x3a6f83,b,c,f],[0x5892a0,f,d,c],[0x416d7c,a,f,d],
     [0x325164,d,a,e],[0x8bafba,a,b,c,d],[0xa6c5c5,a,d,e])
   const g=point(2.66,.07,-5.21),h=point(6.63,-.26,-2.16),i=point(9.24,-3.56,3.42)
   const j=point(6.04,-1.72,1.51),l=point(2.63,-.96,-1.44),m=point(4.89,.01,-1.63)
@@ -6085,11 +6301,11 @@ function tideShot(){
  return 3
 }
 function useTide(){
- if(!flying||paused||pending)return
+ if(!flying||paused||pending||seaMoment.move)return
  if(!journal.charges)return showLine('完成奇遇可拾得潮石',2)
  if(groundMode())return showLine('起飞后，可在岛岸上方使用潮石',2.5)
  const land=shorelineSupply()
- if(!land)return showLine('再靠近岛岸一些，便可使用潮石',2.2)
+ if(!land||land.wild)return showLine('再靠近自筑岛岸一些，便可使用潮石',2.2)
  if(cargo.tideUntil>t)return
  cargo.tideUntil=t+1.25
  journal.charges--
@@ -6110,6 +6326,7 @@ function shiftEncounter(shift){
  shift(encounter.root.position);shift(encounter.mark);shift(eventPrev)
 }
 function encounterFrame(dt){
+ if(family.pod&&!wonder&&!encounter&&!mail)return
  if(wonderPass(dt))return
  if(mail)return mailFrame(dt)
  if(!journal.eventsOn||shelf.mode||guide){if(encounter)retireEvent();return}
@@ -6219,7 +6436,7 @@ function encounterFrame(dt){
 function encounterHud(){
  const charges=journal.charges
  const touch=isTouch()
- const shore=!!charges&&!groundMode()&&!!shorelineSupply()
+ const shore=!!charges&&!groundMode()&&!seaMoment.move&&!!shorelineSupply()&&!shorelineSupply().wild
  const canScatter=shore&&!(cargo.tideUntil>t)
  $('currentCharge').hidden=touch?!canScatter:!charges||groundMode()
  touchAction('chargeBtn',touch&&canScatter)
@@ -6369,7 +6586,7 @@ function wayLights(from,to){
  return sorted?targets:targets.reverse()
 }
 function startMail(destination){
- if(!settled()||!destination||destination===coast.reef||!isles.includes(destination)||mail)return false
+ if(!onMadeLand()||!destination||destination===coast.reef||!isles.includes(destination)||mail)return false
  const from=coast.reef,targets=wayLights(from,destination)
  const d=metersTo(from,destination)
  if(!Number.isFinite(d)||d<1)return false
@@ -6552,7 +6769,7 @@ function chartJourney(){
  bar.hidden=!selected
  $('mark').hidden=!!mail
  if(!selected)return
- const ready=settled()&&coast.reef!==selected
+ const ready=onMadeLand()&&coast.reef!==selected
  button.hidden=!mail&&!ready
  if(mail){
   info.textContent='传灯往'+siteName(mail.to)+'　·　'+mail.score+' / '+mail.goals.length+' 盏　·　落地交付'
@@ -7340,6 +7557,8 @@ function recenterSea(){
  if(stride.jump){shift(stride.jump.from);shift(stride.jump.to)}
  if(stride.step)for(const p of [stride.step.from,stride.step.to,stride.step.heel,stride.step.target])shift(p)
  shift(shelf.root.position)
+ shiftPatch(x,z)
+ if(family.pod)shift(family.pod.root.position)
  if(updraft)shift(updraft)
  shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)
  for(const b of bits)shift(b)
@@ -7370,7 +7589,7 @@ const aero={glide:0,wind:0,thermal:0,roll:0,rollSide:1,lean:0,left:0,right:0}
 const ease01=x=>smooth(min(1,max(0,x)))
 const bell=(gap,span)=>1-ease01(gap/span)
 function overflight(x,z,line=false){
- let y=signFloor(x,z),left=0,right=0
+ let y=max(whaleBodySpace(x,z),signFloor(x,z),tideAt(x,z),tidelandY(x,z),rockyHeight(x,z,2)),left=0,right=0
  const sx=sin(yaw),sz=cos(yaw)
  if(shelf.edits.length){
   for(const a of [0,1.571,3.142,4.713])for(const d of [0,4,8,12])y=max(y,(shoalFloor(x+d*sin(a),z+d*cos(a))+1.5)*bell(d-4,11))
@@ -7408,7 +7627,11 @@ function avoidLand(dt,nominal,prior){
  // is temporary and never feeds the stick, heading or nominal altitude.
  const phase=aero.roll?min(1,aero.roll+dt/.86):0
  const guard=ease01(phase/.18)*bell(phase-.81,.19)
- const route=overflight(pos.x,pos.z,true)
+ let route=overflight(pos.x,pos.z,true)
+ if(seaMoment.near&&metersTo(seaMoment.near,pos)<117)for(const d of [3,7,13,19]){
+  const x=pos.x-sin(yaw)*d,z=pos.z-cos(yaw)*d
+  route=max(route,(max(tidelandY(x,z),tideAt(x,z),rockyHeight(x,z,2))+.3*tideFactor(x,z))*bell(d-4,20))
+ }
  const surface=clearance(pos.x,pos.z)
  const hard=surface+1.55+guard*2.86
  const target=max(0,max(route+1.55,hard+.27*guard)-nominal)
@@ -7435,6 +7658,7 @@ function approachProfile(c){
  let crown=0
  const dx=c.site.x-c.entry.x,dz=c.site.z-c.entry.z
  const len=dx*dx+dz*dz
+ if(seaMoment.near)for(let i=0;i<=16;i++)crown=max(crown,rockyHeight(c.entry.x+dx*i/16,c.entry.z+dz*i/16,2)+2.15)
  for(const island of nearReefs){
   for(const o of island.obstacles){
    const x=island.x+o.x-c.entry.x,z=island.z+o.z-c.entry.z
@@ -7489,7 +7713,7 @@ function glideAir(dt){
  windThreads.position.copy(updraft);windThreads.rotation.y=t*.83
  cotton.opacity=.42*aero.glide*bell(d-106,64)
  aero.thermal=bell(d-5,15)*aero.glide*bell(pos.y-20,19)
- aero.wind=(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide*(1+uniforms.climate.value.y*.67)
+ aero.wind=readWind(dt)+(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide*(1+uniforms.climate.value.y*.67)
  if(!keys.KeyW&&!keys.KeyS&&throttle.cruise===null){
   speed=min(36,max(5,speed+dt*(max(0,-sin(tilt)-.12)*15-(.43+max(0,tilt)*3.8)*aero.glide)))
  }
@@ -7538,6 +7762,7 @@ const pip=new T.Mesh(new T.OctahedronGeometry(.25),new T.MeshBasicMaterial({colo
 pip.position.y=.36;pip.renderOrder=8;sounding.add(pip)
 function toggleShaping(){
  if(!flying||paused||pending)return
+ if(seaMoment.move)return showLine('先放下衔着的石头',1.6)
  if(groundMode())return showLine('起飞后可按 T 定点投石')
  if(coast.mode==='circle')freeCoast()
  clearTouchControls()
@@ -7552,9 +7777,20 @@ function aimShoal(){
  return V(x,max(.15,groundSurface(x,z),swell(x,z)),z)
 }
 function drawSounding(){
- sounding.visible=shelf.mode&&!boundToCoast()&&flying&&!lens.held
+ const hold=seaMoment.move,choice=hold?hold.m:seaMoment.choice
+ const live=flying&&!lens.held&&!paused&&!pending
+ sounding.visible=!!(live&&(hold||shelf.mode&&!boundToCoast()||choice))
+ fromStone.visible=!!(live&&hold&&metersTo(seaPoint(choice),pos)<105)
  if(!sounding.visible)return
- const p=aimShoal();sounding.position.copy(p)
+ let p
+ if(hold||!shelf.mode&&choice){
+  const a=seaPoint(choice)
+  p=V(a.x,max(.16,groundSurface(a.x,a.z),swell(a.x,a.z))+.1,a.z)
+  if(hold){fromStone.position.copy(p);p=stoneDestination()}
+ }else p=aimShoal()
+ const blocked=(hold||shelf.mode)&&landBlocked(p)
+ for(const child of sounding.children)child.material.color.setHex(blocked?0xff8760:hold?0xffd990:choice&&!shelf.mode?0xbde6e5:0xf7f4db)
+ sounding.position.copy(p)
  sounding.position.y+=.1
  sounding.rotation.y=t*.45
  sounding.scale.setScalar(.88+.093*sin(t*3)+Math.abs(pos.y-p.y)*.015)
@@ -7595,6 +7831,7 @@ function packShoals(){
  return {shoals:shelf.edits.map(p=>[p.id,p.x,p.z,p.n]),datum:[shelf.root.position.x,shelf.root.position.z]}
 }
 function loadShoals(v){
+ for(const i of v.ocean?.spits||[])if(isles[i])isles[i].tidal=true
  shelf.root.position.set(v.datum[0],0,v.datum[1])
  for(const [id,x,z,n] of v.shoals){
   const p={x,z,n,id}
@@ -7617,39 +7854,33 @@ function shoalOwner(point,dist=14){
 }
 function pave(point,n,source='player'){
  const owner=findReef(point)||shoalOwner(point,20)
- if(!owner)return impact(point,null,n,source)
- const id=isles.indexOf(owner)
- let dot=nearShoal(point,1.25)
- if(dot&&dot.id===id)dot.n+=n
- else if(shelf.edits.length<21000){
-  dot={x:Math.round((point.x-shelf.root.position.x)*100)/100,z:Math.round((point.z-shelf.root.position.z)*100)/100,n,id}
-  shelf.edits.push(dot)
- }else return impact(point,owner,n,source)
- stampShoal(dot);shelf.nextScan=0
- return impact(point,owner,n,source)
+ return impact(point,owner,n,source,!!owner||!!nearTidalBed(point))
 }
-function stampShoal(p){
+function stampShoal(p,field=shelf.heights){
  const d=shelf.spacing,rad=5.28+min(3.4,Math.log2(p.n)*.81)
- const h=1.78+min(1.6,Math.log2(p.n)*.38)
+ const intertidal=!!isles[p.id]?.tidal
+ const h=intertidal?1.62+min(.81,Math.log2(p.n)*.22):1.78+min(1.6,Math.log2(p.n)*.38)
  for(let i=Math.floor((p.x-rad)/d);i<=Math.ceil((p.x+rad)/d);i++){
   for(let j=Math.floor((p.z-rad)/d);j<=Math.ceil((p.z+rad)/d);j++){
    const r=Math.hypot(i*d-p.x,j*d-p.z)/rad
    if(r>=1)continue
    const key=i+','+j
-   const height=h-(h+1.5)*ease01((r-.53)/.47)
-   if((shelf.heights.get(key)??-1.5)>=height)continue
-   shelf.heights.set(key,height)
+   // A folded ramp on a tidal causeway leaves a dry crown and a walkable apron.
+   const height=intertidal?h*(1-ease01((r-.27)/.79)):h-(h+1.5)*ease01((r-.53)/.47)
+   if((field.get(key)??-1.5)>=height)continue
+   field.set(key,height)
+   if(field!==shelf.heights)continue
    for(const u of [i-1,i])for(const v of [j-1,j])shelf.dirty.add(Math.floor(u/16)+','+Math.floor(v/16))
   }
  }
 }
 function shelfAt(i,j){return shelf.heights.get(i+','+j)??-1.5}
-function shoalFloor(x,z){
+function shoalFloor(x,z,at=shelfAt){
  if(!shelf.edits.length)return -1.5
  const X=(x-shelf.root.position.x)/shelf.spacing,Z=(z-shelf.root.position.z)/shelf.spacing
  const i=Math.floor(X),j=Math.floor(Z),a=X-i,b=Z-j
- return a+b<1?shelfAt(i,j)*(1-a-b)+shelfAt(i+1,j)*a+shelfAt(i,j+1)*b:
-  shelfAt(i+1,j+1)*(a+b-1)+shelfAt(i+1,j)*(1-b)+shelfAt(i,j+1)*(1-a)
+ return a+b<1?at(i,j)*(1-a-b)+at(i+1,j)*a+at(i,j+1)*b:
+  at(i+1,j+1)*(a+b-1)+at(i+1,j)*(1-b)+at(i,j+1)*(1-a)
 }
 function drawShoalTile(key){
  const [u,v]=key.split(',').map(Number)
@@ -7707,7 +7938,8 @@ const stepTurns=[0,.36,-.36,.72,-.72,1.07,-1.07,1.32,-1.32].map(a=>{
 })
 function safeFoot(x,z,pad=turnRoom,escape=false,airborne=false){
  const y=groundSurface(x,z)
- if(!airborne&&y<1.21)return false
+ if(obstacleAtSea(x,z,min(1.48,pad*.74)))return false
+ if(!airborne&&!safeShoreY(x,z,y,.22))return false
  for(const r of nearReefs){
   const s=r.mesh.scale.x,h=r.mesh.scale.y,dx=x-r.x,dz=z-r.z
   if(dx*dx+dz*dz>(reefRadius(r)+9)**2)continue
@@ -7739,7 +7971,9 @@ function roomToTurn(x,z){
  if(dx*dx+dz*dz>.47)return false
  for(const [c,s] of footRays){
   const grade=(c*dx+s*dz)/.9
-  if(groundSurface(x+c*.5,z+s*.5)<1.03)return false
+  const px=x+c*.5,pz=z+s*.5
+  const edge=groundSurface(px,pz)
+  if(edge<1.03&&!safeShoreY(px,pz,edge,.22))return false
   const shoulder=groundSurface(x+c*1.12,z+s*1.12)-y
   const tail=groundSurface(x+c*2.02,z+s*2.02)-y
   if(shoulder>max(.46,.235+grade*1.03)||tail>max(.71,.43+grade*1.85))return false
@@ -7747,6 +7981,7 @@ function roomToTurn(x,z){
  return true
 }
 function choosePerch(reef){
+ if(reef.wild)return patchPerch(reef)
  // A freshly created island begins as a 3.5% scale mesh. Landing takes
  // longer than the rise, so reserve a point on its full-sized coast.
  const scale=reef.mesh?.scale
@@ -7828,12 +8063,14 @@ function walkInput(){
  if(walking){along=stick.y;side=stick.x}
  if(f.press&&t>f.press.until)f.press=null
  if(f.press&&!along&&!side){along=f.press.z;side=f.press.x}
+ if(along||side)seaMoment.escape=null
+ else if(seaMoment.escape)return escapeStep()
  return {moving:!!(along||side),dir:cam.rotation.y-Math.atan2(side,along),
   fast:!!(keys.ShiftLeft||keys.ShiftRight||f.press?.long||(walking&&Math.hypot(side,along)>.75))}
 }
 function changeShore(){
- const at=findReef(pos,nearReefs)||shoalOwner(pos)
- if(at&&at!==coast.reef){coast.reef=goal=at;coast.rested=0;touchShore(at);saveSea()}
+ const at=footingAt(pos.x,pos.z)
+ if(at&&at!==coast.reef){coast.reef=at;coast.rested=0;if(!at.wild){if(!seaMoment.escape)goal=at;touchShore(at)}saveSea()}
 }
 // Reserve the last dry footing on the intended line. A dip or narrow
 // stream may pass underneath the arc, but the body must clear the whole path.
@@ -8246,7 +8483,9 @@ function speedTime(){
 function climateStep(dt){
  const cycle=skyMode===4
  if(cycle&&flying&&!paused&&!pending){
-  const fast=settled()?min(jumpLight,dt*38):0
+  let fast=settled()?min(jumpLight,dt*38):0
+  if(fast&&coast.reef?.wild&&groundSurface(pos.x,pos.z)<tidalLevel(fast+12)+.19)fast=jumpLight=0
+  if(fast)ocean.clock=seaTime(fast)
   jumpLight=settled()?max(0,jumpLight-fast):0
   almanac=(almanac+dt+fast)%720
  }
@@ -8726,7 +8965,7 @@ function collectWork(data){
 function assignWork(key){
  if(!['gull','swift'].includes(key))return false
  if(journal.stay?.kind===key){journal.stay=null;markJournal();return true}
- if(!settled()||!journal.bonds[key]||journal.stay)return false
+ if(!onMadeLand()||!journal.bonds[key]||journal.stay)return false
  if(key===journal.friend){journal.friend=null;refreshFriend()}
  journal.stay={kind:key,id:isles.indexOf(coast.reef),age:0}
  markJournal();return true
@@ -8741,10 +8980,10 @@ function workButtons(key){
   $('rank').textContent='留守'+(who?'　'+siteName(who):'')
   $('benefit').textContent=task
   $('packNote').textContent='可随时唤回。远行期间照常工作，暂停时歇息。'
- }else if(settled()&&!s)$('packNote').textContent='可请它留下，'+task+'。'
+ }else if(onMadeLand()&&!s)$('packNote').textContent='可请它留下，'+task+'。'
  else if(s)$('packNote').textContent='已有一位伙伴在岛上。可召回后再安排。'
  else $('packNote').textContent='降落后可以请它留守，'+task+'。'
- if(on||settled()&&!s)smallButton(on?'结束留守':'留守本岛',()=>{assignWork(key);drawPack()},$('applyRow'),'wear')
+ if(on||onMadeLand()&&!s)smallButton(on?'结束留守':'留守本岛',()=>{assignWork(key);drawPack()},$('applyRow'),'wear')
 }
 const worker=group(scene),harvesters={}
 function keepWatch(dt){
@@ -8814,7 +9053,7 @@ function biome(land){
  return land.n<3?'潮礁':land.n<8?'苇滩':land.n<38?'青松':land.n<120?'林屿':land.n<300?'山涧':'湖山'
 }
 function terrainFeatures(land){
- const n=land.n,r=reefSize(n),h=reefHeight(n)
+ const n=tideCore(land),r=reefSize(n),h=reefHeight(n)
  const rand=seeded(land.seed^9125),theta=.6+rand()*PI*2
  const at=(dir,f)=>({x:r*f*sin(dir),z:r*f*cos(dir)})
  land.ridges=[];land.pool=null
@@ -11814,6 +12053,1010 @@ function revealBird(){
  r.setScissorTest(false)
 }
 
+// tideland
+// Each patch has a stable coordinate, even when travelling for thousands of kilometres.
+// Empty cells are intentional. One permanent island lies far to the north-west.
+const seaSpan=1840, chartTitles=['雾汀','墨礁','长岬','深蓝水道']
+function seaPatch(i,j){
+ const key=i+','+j,rand=seeded((Math.imul(i,773777)^Math.imul(j,145079)^31647)>>>0)
+ const first=!i&&!j
+ const kind=first?0:i===-1&&j===-2?2:i===0&&j===-1?1:rand()<.37?-1:rand()<.035?2:rand()<.49?1:0
+ if(kind<0)return null
+ const ax=i*seaSpan+(first?0:(rand()-.5)*891),az=j*seaSpan-348+(first?0:(rand()-.5)*774)
+ const angle=first?.32:(rand()-.5)*2.4
+ return {key,i,j,ax,az,kind,angle,ca:cos(angle),sa:sin(angle),x:ax+shelf.root.position.x,z:az+shelf.root.position.z,
+  name:chartTitles[kind],wild:true,n:1,extent:kind===2?60:46,seed:1487+i*971+j*31847,lots:[],obstacles:[],boulders:[],decor:[]}
+}
+function localPatch(point,pad=0){
+ const x=point.x-shelf.root.position.x,z=point.z-shelf.root.position.z
+ const i=Math.round(x/seaSpan),j=Math.round((z+348)/seaSpan)
+ // Even the largest offset plus 470 m fits inside a half-cell.
+ if(pad<=470){const q=seaPatch(i,j);return q&&(q.ax-x)**2+(q.az-z)**2<pad*pad?q:null}
+ let best=null,d=pad*pad
+ for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+  const q=seaPatch(a,b)
+  if(!q)continue
+  const r=(q.ax-x)**2+(q.az-z)**2
+  if(r<d){best=q;d=r}
+ }
+ return best
+}
+function patchProfile(q,u,v){
+ const dx=u/47,k=q.kind
+ const w=v+5.4*sin(.085*u)-2*cos(.16*u+.5)
+ const stria=.05*sin(2.73*u+w)*cos(.71*v)+.04*sin(.42*u+2.3*v)
+ if(k===2){
+  const d=Math.hypot(u/51,(v+.061*u)/29)
+  return max(-3,1.39+(1-d)*3+1.75*cos(u*.136)*sin(.18*v)*ease01((1-d)*2)+stria*2-16*max(0,d-.84))
+ }
+ if(k===1){
+  const a=Math.hypot((u+20)/19,(v+4)/11),b=Math.hypot((u-11)/12,(w-3)/12),c=Math.hypot((u-32)/10,(v+4)/7)
+  const h=1-min(a,b,c)
+  return max(-2,.08+1.34*min(.55,h)+.105*sin(v*.76+u*.18)+stria)
+ }
+ const radius=dx*dx+(w/(12.4+1.6*sin(u*.23)))**2
+ return max(-2,.74-.86*radius+.07*sin(.19*u)+stria*.43)
+}
+function makeSeafloor(q){
+ const unit=q.kind===2?2.7:1.65,m=36,n=21,cols=m*2+1
+ const field=new Float32Array(cols*(n*2+1))
+ const vertices=[],faces=[],rand=seeded(q.seed)
+ for(let j=-n;j<=n;j++)for(let i=-m;i<=m;i++){
+  const u=i*unit,v=j*unit,h=patchProfile(q,u,v)
+  field[(j+n)*cols+i+m]=h
+  vertices.push([u*q.ca-v*q.sa,h,u*q.sa+v*q.ca])
+ }
+ const clay=[0x968775,0xb6a78b,0xcbbea4,0xd6cbb3,0xcdbf9f,0xecdbb6]
+ const slate=[0x354d5c,0x455b68,0x617885,0x778b90,0x91a4a6,0xb2b9b4]
+ const island=[0x435666,0x627681,0x9ea6a0,0x69867f,0x789487,0x98a998]
+ function triangle(a,b,c){
+  const h=(a[1]+b[1]+c[1])/3
+  if(max(a[1],b[1],c[1])<-.32)return
+  const colors=q.kind===2?island:q.kind===1?slate:clay
+  const row=min(5,max(0,Math.floor((q.kind===2?h*.92:h*4.7)+rand()*2)))
+  faces.push([colors[row],a,b,c])
+ }
+ for(let j=0;j<n*2;j++)for(let i=0;i<m*2;i++){
+  const k=j*cols+i,a=vertices[k],b=vertices[k+1],c=vertices[k+cols],d=vertices[k+cols+1]
+  triangle(a,c,b);triangle(c,d,b)
+ }
+ const root=group(scene,q.x,0,q.z)
+ q.mesh=root;q.field=field;q.unit=unit;q.m=m;q.nv=n;q.cols=cols
+ const stock=paperStock.clone()
+ stock.onBeforeCompile=shader=>{
+  shader.uniforms.wetline=q.wet={value:tidalLevel()}
+  shader.vertexShader='varying float shoreY;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n shoreY=position.y;')
+  shader.fragmentShader='varying float shoreY;uniform float wetline;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n float dy=shoreY-wetline;diffuseColor.rgb*=mix(vec3(.44,.63,.7),vec3(1.),smoothstep(.04,.29,dy));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.87,.92,.86),.59*(1.-smoothstep(.006,.04,abs(dy))));')
+ }
+ q.ground=folded(root,faces,stock)
+ buildTidalDetails(q,rand)
+ return q
+}
+function floorAtPatch(q,x,z){
+ const a=x-q.x,b=z-q.z
+ const u=(a*q.ca+b*q.sa)/q.unit+q.m,v=(b*q.ca-a*q.sa)/q.unit+q.nv
+ if(u<0||v<0||u>=2*q.m||v>=2*q.nv)return -4
+ const i=Math.floor(u),j=Math.floor(v),k=j*q.cols+i,f=q.field,dx=u-i,dz=v-j
+ return dx+dz<=1?f[k]*(1-dx-dz)+f[k+1]*dx+f[k+q.cols]*dz:
+  f[k+q.cols+1]*(dx+dz-1)+f[k+1]*(1-dz)+f[k+q.cols]*(1-dx)
+}
+function shorePatch(x,z){
+ const q=seaMoment.near
+ return q&&Math.abs(q.x-x)<98&&Math.abs(q.z-z)<98?q:null
+}
+function tidelandY(x,z){
+ const q=shorePatch(x,z)
+ return q?floorAtPatch(q,x,z):-4
+}
+function tideFactor(x,z){
+ const q=shorePatch(x,z)
+ if(!q)return 0
+ const d=(x-q.x)**2+(z-q.z)**2
+ return d<=4096?1:d>=9216?0:bell(Math.sqrt(d)-64,32)
+}
+function tideAt(x,z,ahead=0){return seaMoment.near?tideFactor(x,z)*tidalLevel(ahead):0}
+function safeShoreY(x,z,y,delay=0){
+ if(y>=1.21)return true
+ const q=shorePatch(x,z)
+ return !!q&&floorAtPatch(q,x,z)>.13+tideAt(x,z,delay)
+}
+function isProtectedSea(point){
+ const q=shorePatch(point.x,point.z)||localPatch(point,77)
+ if(!q||q.kind!==2)return false
+ if(q!==seaMoment.near&&isles.some(r=>metersTo(r,q)<reefRadius(r)+68))return false
+ const x=point.x-q.x,z=point.z-q.z
+ return ((x*q.ca+z*q.sa)/60)**2+((z*q.ca-x*q.sa)/39)**2<1
+}
+function patchPerch(q){
+ const p=V()
+ let best=null,score=Infinity
+ // A clear centre, or the nearest dry shoulder within a few wing lengths.
+ for(let u=-42;u<=42;u+=3)for(let v=-15;v<=15;v+=3){
+  p.set(q.x+u*q.ca-v*q.sa,0,q.z+u*q.sa+v*q.ca)
+  const d=metersTo(p,pos),h=floorAtPatch(q,p.x,p.z)
+  if(d>48||d>=score||h<max(tidalLevel(),tidalLevel(6))+.19||h<groundSurface(p.x,p.z)-.04)continue
+  if(!safeFoot(p.x,p.z)||!roomToTurn(p.x,p.z))continue
+  score=d;best=V(p.x,h+.54,p.z)
+ }
+ return best
+}
+function closePatch(){
+ const q=seaMoment.near
+ if(!q||metersTo(q,pos)>79||q.kind!==2&&tidalLevel()>.74)return null
+ if(q.perchAt==null||q.perchAt<t){
+  q.perch=patchPerch(q)
+  q.perchAt=t+.26
+ }
+ return q.perch?q:null
+}
+function sweepSea(){
+ const q=seaMoment.near
+ if(q){
+  scene.remove(q.mesh)
+  q.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose()})
+  q.ground.material.dispose()
+ }
+ seaMoment.near=null
+ uniforms.tide.value.set(1e5,1e5,0,0)
+}
+function findWater(){
+ let q=seaMoment.near
+ if(t>=seaMoment.nextScan||q&&metersTo(q,pos)>491){
+  seaMoment.nextScan=t+.7
+  const at=q&&metersTo(q,pos)<470?q:localPatch(pos,470)
+  if(q&&at?.key!==q.key){sweepSea();q=null}
+  if(at&&!q){
+   if(at.kind===2&&isles.some(r=>metersTo(r,at)<reefRadius(r)+68))return
+   seaMoment.near=q=makeSeafloor(at)
+  }
+ }
+ if(!q)return
+ q.mesh.position.set(q.x,0,q.z)
+ const level=tidalLevel(),d=metersTo(pos,q)
+ uniforms.tide.value.set(q.x,q.z,level,q.kind+1)
+ if(q.wet)q.wet.value=level
+ if(flying&&!opening.active&&d<119&&!q.visited){
+  q.visited=true
+  if(!ocean.known.some(m=>m[0]===q.i&&m[1]===q.j)&&ocean.known.length<11000){
+   ocean.known.push([q.i,q.j,1]);ocean.revision++
+   q.notice=q.name+'　·　'+(q.kind===2?'可在岬角歇脚':tidalPhase())
+   if(!guide&&!mail&&!wonder&&!encounter&&!windTrip.to&&d>68)showLine(q.notice,2.25)
+   saveSea()
+  }
+ }
+ updateTidalDetails(q,d,level)
+}
+function shiftPatch(x,z){
+ if(seaMoment.way){seaMoment.way.x-=x;seaMoment.way.z-=z}
+ const q=seaMoment.near
+ if(q){q.x-=x;q.z-=z;q.mesh.position.set(q.x,0,q.z);q.perchAt=null;uniforms.tide.value.set(q.x,q.z,tidalLevel(),q.kind+1)}
+ if(seaMoment.escape)for(const p of [seaMoment.escape,...seaMoment.escape.route]){p.x-=x;p.z-=z}
+}
+
+// sandwalk
+const onMadeLand=()=>settled()&&!coast.reef?.wild
+function footingAt(x,z){
+ const q=shorePatch(x,z)
+ if(!q)return findReef({x,z},nearReefs)||shoalOwner({x,z})
+ const sand=floorAtPatch(q,x,z),block=shoalFloor(x,z)
+ let top=max(sand,block),owner=block>sand?shoalOwner({x,z}):q
+ for(const r of nearReefs){
+  const y=landY(r,x,z)
+  if(y>top){top=y;owner=r}
+ }
+ return top>tideAt(x,z)?owner:null
+}
+// Test the complete step, including the water level when the bird gets there.
+function shoreStepSafe(a,b,delay){
+ const d=metersTo(a,b),n=Math.ceil(d/.28)
+ for(let j=1;j<=n;j++){
+  const x=a.x+(b.x-a.x)*j/n,z=a.z+(b.z-a.z)*j/n
+  if(!safeShoreY(x,z,groundSurface(x,z),delay)||!safeFoot(x,z,turnRoom,true)||!roomToTurn(x,z))return false
+ }
+ return true
+}
+function pathToDry(){
+ const dirs=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]
+ const origin={x:pos.x,z:pos.z,u:0,v:0,d:0},queue=[origin],seen=new Set([0])
+ let best=null,peak=groundSurface(pos.x,pos.z)+.15
+ // Search only at the waterline, with a bounded number of cells. A distant
+ // safe stone across a channel must never be selected through open water.
+ const targets=[]
+ for(const r of nearReefs)if(metersTo(r,pos)<19)targets.push(r)
+ for(const dot of shelf.edits){
+  const x=dot.x+shelf.root.position.x,z=dot.z+shelf.root.position.z
+  if(Math.hypot(x-pos.x,z-pos.z)<19)targets.push({x,z})
+ }
+ targets.sort((a,b)=>metersTo(a,pos)-metersTo(b,pos))
+ const pick=b=>{const path=[];while(b&&b!==origin){path.unshift(b);b=b.parent}return path}
+ for(const target of targets.slice(0,6))if(metersTo(pos,target)>.6&&shoreStepSafe(pos,target,.65+metersTo(pos,target)/3))return [target]
+ if(!targets.length&&tidalLevel()>.58)return []
+ for(let j=0;j<queue.length&&j<165;j++){
+  const a=queue[j]
+  for(const [du,dv] of dirs){
+   const u=a.u+du,v=a.v+dv,id=u*128+v
+   if(seen.has(id))continue
+   const b={x:pos.x+u*1.17,z:pos.z+v*1.17,u,v,d:a.d+1.17*Math.hypot(du,dv),parent:a}
+   if(b.d>15||!shoreStepSafe(a,b,.4+b.d/2.9))continue
+   seen.add(id)
+   const y=groundSurface(b.x,b.z)
+   if(y>=1.28)return pick(b)
+   if(y>peak){peak=y;best=b}
+   queue.push(b)
+  }
+ }
+ return best?pick(best):[]
+}
+function beginDryWalk(path){
+ const a=path.map(p=>({x:p.x,z:p.z}))
+ seaMoment.escape={...a[0],route:a.slice(1),best:Infinity,expires:t+1}
+}
+function escapeStep(){
+ const e=seaMoment.escape,d=metersTo(pos,e)
+ if(d<.36){
+  if(e.route.length){Object.assign(e,e.route.shift(),{best:Infinity});return escapeStep()}
+  seaMoment.escape=null
+  return {moving:false,dir:yaw+stride.facing,fast:false}
+ }
+ if(d<e.best-.05){e.best=d;e.expires=t+.75}
+ return {moving:true,dir:Math.atan2(pos.x-e.x,pos.z-e.z),fast:false}
+}
+function avoidTide(){
+ const q=seaMoment.near
+ if(!q||stride.jump)return false
+ const height=groundSurface(pos.x,pos.z)
+ if(seaMoment.escape&&t>seaMoment.escape.expires){seaMoment.escape=null;riseFromLand();return true}
+ if(height>=1.26||seaTime()>120||height>tidalLevel(10)+.17)return false
+ const step=walkInput()
+ if(height<tidalLevel()+.096||(!step.moving&&!stride.step&&!seaMoment.escape)){
+  const path=height>tidalLevel()+.102?pathToDry():[]
+  if(!path.length){riseFromLand();return true}
+  beginDryWalk(path)
+ }
+ return false
+}
+
+// seascape
+// Cut paper terraces and weathered lintel. The wet edges come from the same
+// tide uniform as the sea. All local coordinates are relative to the patch.
+function buildTidalDetails(q,rand){
+ const shape=[],s=q.sa,c=q.ca
+ const point=(u,h,v)=>[u*c-v*s,h,u*s+v*c]
+ q.solids=[]
+ const pillar=(u,v,y,w,d,H,tilt=0,ink=[0x425b6c,0x67818c,0x97aaab])=>{
+  const rim=(a,b,h,lean)=>[[-a,-b],[a,-b],[a,b],[-a,b]].map(([x,z])=>point(x+u+lean,h,v+z))
+  const lo=rim(w,d,y,0),hi=rim(.88*w,d*.93,y+H,tilt)
+  for(let j=0;j<4;j++){
+   const k=(j+1)%4
+   shape.push([ink[j%2],lo[j],lo[k],hi[k]],[ink[1-j%2],lo[j],hi[k],hi[j]])
+  }
+  shape.push([ink[2],hi[0],hi[3],hi[2],hi[1]])
+ }
+ const solid=(u,v,r,h)=>q.solids.push({x:u*c-v*s,z:u*s+v*c,r,h})
+ const gateClear=!isles.some(r=>metersTo(r,{x:q.x-26*c-s,z:q.z-26*s+c})<reefRadius(r)+6.9&&!r.tidal)
+ if(q.kind===0&&(q.key==='0,0'||rand()<.091)&&gateClear){
+  const u=-26,v=1
+  for(let k=0;k<3;k++)pillar(u,v+1+k*.76,-.26,6-k*.17,.62,1.03-.19*k)
+  for(const k of [-1,1]){
+   const a=u+3.96*k
+   pillar(a,v,-.32,1.14,1,1.74)
+   pillar(a,v,1.42,.79,.72,4.77,-k*.25)
+   pillar(a,v,6.18,1.14,.96,.65)
+   solid(a,v,1.47,6.83)
+  }
+  pillar(u,v,6.82,5.68,1.08,.65)
+  pillar(u-.8,v,7.46,4.22,.84,.29)
+  q.arch={x:u*c-v*s,z:u*s+v*c,r:5.94,h:7.75}
+  // Folded silhouettes, engraved just above the first step.
+  for(let i=0;i<5;i++){
+   const x=u+(i-2)*1.42,z=v+1.16
+   const p=(a,b)=>point(x+a,.785,z+b)
+   shape.push([0x263d4d,p(-.63,-.23),p(.06,.06),p(-.12,.27)],[0x345468,p(.65,-.35),p(.08,.23),p(-.1,.09)],
+    [0x243d52,p(.06,-.17),p(.14,.31),p(-.13,.22)])
+   if(!i)shape.push([0xf1eadd,p(-.05,.28),p(.07,.52),p(.19,.34)])
+  }
+  for(let k=0;k<3;k++)solid(u+(k-1)*3.8,v+1.4,2.05,.8)
+ }else if(q.kind===2){
+  for(let i=0;i<13;i++){
+   const x=-10+rand()*25,z=-6+rand()*9,h=3+rand()*7,r=1.2+rand()*1.7
+   pillar(x,z,1,r,r*.84,h,x*.07,[0x314c56,0x52666e,0x7e9487]);solid(x,z,r*1.27,1+h)
+  }
+ }
+ // Slender rock fans and bleached grasses follow the contour.
+ for(let i=0;i<(q.kind===2?135:48);i++){
+  const u=(rand()-.5)*85,v=(rand()-.5)*(q.kind===2?47:23)
+  const local=point(u,0,v),h=floorAtPatch(q,q.x+local[0],q.z+local[2])
+  if(h<.03||u*u+v*v<46)continue
+  const k=q.kind===2?.49:.12,r=.17+rand()*.4,H=k*(.3+rand())
+  const p=point(u,H+h,v),a=point(u-r,h-.06,v+.07),b=point(u+.25,h-.09,v-.27),d=point(u+.71*r,h-.08,v+.55*r)
+  shape.push([0x526471,a,b,p],[0x829296,b,d,p],[0xb4b699,d,a,p])
+  if(q.kind===2&&h>1.3)for(let j=-2;j<3;j++){
+   const a=rand()*.4+1
+   shape.push([j%2?0xb5b593:0x849887,point(u+rand()*.35,h-.2,v+.24),point(u+.25+j*.13,h+a,v-.12),point(u+.31,h,v)])
+  }
+ }
+ if(shape.length)folded(q.mesh,shape)
+}
+function obstacleAtSea(x,z,pad){
+ const q=shorePatch(x,z)
+ if(!q)return false
+ return q.solids.some(a=>(q.x+a.x-x)**2+(q.z+a.z-z)**2<(a.r+pad)**2)
+}
+function rockyHeight(x,z,extra=0){
+ const q=shorePatch(x,z)
+ if(!q)return 0
+ let h=0
+ for(const rock of q.solids){
+  const d2=(q.x+rock.x-x)**2+(q.z+rock.z-z)**2
+  if(d2<(rock.r+extra+4)**2)h=max(h,rock.h*bell(Math.sqrt(d2)-rock.r-extra,4))
+ }
+ if(q.arch)h=max(h,q.arch.h*bell(Math.hypot(q.x+q.arch.x-x,q.z+q.arch.z-z)-q.arch.r-extra,5))
+ return h
+}
+function updateTidalDetails(q,d,level){
+ // Closing/fading landmarks are never advanced during the prologue.
+ if(!flying||opening.active)return
+ if(q.arch&&d<34&&level<.39&&journal.eventsOn&&!smallFold.visible)ocean.trace|=1
+}
+
+// stonework
+// There is one mass ledger: reef.n. Marked stones and shelf.edits are
+// independent location records within that mass, not extra resources.
+const placedStones=o=>o.marks
+function seaPoint(p){return {x:p[1]+shelf.root.position.x,z:p[2]+shelf.root.position.z}}
+function stoneCoords(point){
+ return [Math.round((point.x-shelf.root.position.x)*100)/100,Math.round((point.z-shelf.root.position.z)*100)/100]
+}
+function nearTidalBed(p){
+ const q=shorePatch(p.x,p.z)
+ return q&&q.kind!==2&&metersTo(q,p)<67
+}
+function landBlocked(p){
+ return isProtectedSea(p)||obstacleAtSea(p.x,p.z,1.85)
+}
+function storeLanding(land,point,n,manual,source){
+ if(source!=='player'&&source!=='shard')return
+ const id=shoreIndex(land),[x,z]=stoneCoords(point),kind=Number(manual)
+ const saved=placedStones(ocean).find(m=>m[0]===id&&m[4]===kind&&m[5]===Number(source==='shard')&&(m[1]-x)**2+(m[2]-z)**2<(kind?.001:1.56))
+ if(saved)saved[3]+=n
+ else if(ocean.marks.length<30000)ocean.marks.push([id,x,z,n,kind,Number(source==='shard')])
+ ocean.revision++
+}
+// Keep the original centre on a narrow spit. Outlying stones form their own
+// triangles so an island's notional radius cannot silently seal a channel.
+function effectiveCore(reef){
+ if(!reef.tidal)return reef.n
+ let loose=0
+ const x=reef.x-shelf.root.position.x,z=reef.z-shelf.root.position.z
+ for(const a of shelf.edits)if(a.id===shoreIndex(reef)&&(a.x-x)**2+(a.z-z)**2>16)loose+=a.n
+ return max(1,reef.n-loose)
+}
+function tideCore(reef){
+ if(!reef.tidal)return reef.n
+ const id=shoreIndex(reef)
+ return max(effectiveCore(reef),hearth.stations[id]?8:1,...(reef.decor||[]).map(o=>structures[o.key].min))
+}
+function markCauseway(point,id,n){
+ const [x,z]=stoneCoords(point)
+ let dot=nearShoal(point,1.25)
+ if(dot&&dot.id===id)dot.n+=n
+ else if(shelf.edits.length<21000){dot={x,z,n,id};shelf.edits.push(dot)}
+ else return null
+ stampShoal(dot);shelf.nextScan=0
+ return dot
+}
+function nearbyMovable(){
+ if(!ocean.marks.length||!atEbb()||!flying||paused||pending||seaMoment.move||coast.mode==='circle'||stride.jump||groundMode()&&!settled()||pos.y>36)return null
+ let candidate=null,best=settled()?10:25
+ const ox=pos.x-shelf.root.position.x,oz=pos.z-shelf.root.position.z
+ for(const m of ocean.marks){
+  const x=m[1]-ox,z=m[2]-oz
+  if(Math.abs(x)>best||Math.abs(z)>best)continue
+  const d=Math.hypot(x,z)+max(0,x*sin(yaw)+z*cos(yaw))*.64
+  if(d<best){best=d;candidate=m}
+ }
+ return candidate
+}
+function stoneGuard(m){
+ const [id,,,amount,kind]=m,land=isles[id]
+ if(!land||!amount||!ocean.marks.includes(m))return '潮痕已变，请再选一石'
+ const p=seaPoint(m),n=land.n-1
+ if(kind&&!shelf.edits.some(v=>v.id===id&&v.x===m[1]&&v.z===m[2]&&v.n>0))return '旧岸没有可辨认的落点'
+ if(n<1&&(mooring(id)||hearth.former.includes(id)))return '这块石头系着归家的绳结'
+ if(n<1&&(routes.some(r=>r[0]===id||r[1]===id)||journal.stay?.id===id||mail||land.name))return '这里还留着航线、岛名或伙伴'
+ if(hearth.stations[id]&&n<8)return '驿站至少需要八石'
+ if(n===7){
+  const rank=stationRank(),next=stationRanks.filter(a=>rank.grown-1>=a[0]).at(-1)?.[1]||0
+  if(next<houseCount())return '这座岛维系着驿站名额'
+ }
+ if(land.decor?.length&&(land.decor.length>decorLimit(n)||land.decor.some(a=>structures[a.key].min>n)))return '石下托着岛上的营造'
+ if(land.lots?.some(a=>Math.hypot(land.x+a.x-p.x,land.z+a.z-p.z)<a.r+1.3))return '石下托着岛上的营造'
+ if(mooring(id)&&metersTo(p,land)<2.5&&n<3)return '请为绳结留一块稳固的地基'
+ if(falls.length)return '等这一投落稳'
+ if(!maySave)return '请先确认海图中的保存状态'
+ return ''
+}
+function stoneDestination(){
+ const d=settled()?4.7:max(4,shelf.range+sin(tilt)*9),a=yaw+(settled()?stride.facing:0)
+ const x=pos.x-sin(a)*d,z=pos.z-cos(a)*d
+ return V(x,max(.12,swell(x,z),groundSurface(x,z)),z)
+}
+function resetTransfer(){
+ if(seaMoment.move){
+  speed=seaMoment.move.speed
+  const sketch=seaMoment.move.sketch
+  if(sketch){shelf.root.remove(sketch);sketch.geometry.dispose()}
+  seaMoment.released=t+.34
+ }
+ seaMoment.move=null
+ cargo.held=false;keys.Space=false
+ throttle.throwing=false
+ touchReleases.get('drop')()
+ $('drop').classList.remove('sliding')
+}
+function putBack(){
+ if(!seaMoment.move)return
+ resetTransfer()
+ showLine('石头留在原处',1.6)
+}
+function liftOrPlace(){
+ if(!flying||paused||pending||stride.jump||groundMode()&&!settled()||t<seaMoment.released)return
+ if(seaMoment.move){
+  if(t-seaMoment.move.since<.25)return
+  return finishMove(stoneDestination())
+ }
+ const m=nearbyMovable()
+ if(!m)return showLine(atEbb()?'靠近自己投过的石头再衔起':'潮退后，可以衔起旧石',1.9)
+ const reason=stoneGuard(m)
+ if(reason)return showLine(reason)
+ if(shelf.mode)toggleShaping()
+ resetTransfer()
+ seaMoment.move={m,since:t,speed:max(12,speed),sketch:missingShore(m)}
+ if(settled()&&metersTo(seaPoint(m),pos)<5)riseFromLand()
+ showLine(isTouch()?'对准落点再点「放下」　·　可随时放回':'Y 放下　·　O 放回原处',2.5)
+}
+function rekeyIsland(v,gone){
+ const idx=i=>i>gone?i-1:i
+ const entries=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>+k!==gone).map(([k,x])=>[idx(+k),x]))
+ const h=v.hearth
+ h.home=idx(h.home);h.former=h.former.map(idx)
+ for(const k of ['life','stations','displays'])h[k]=entries(h[k])
+ h.lanes=Object.fromEntries(Object.entries(h.lanes).map(([k,x])=>[k.split('/').map(y=>idx(+y)).join('/'),x]))
+ for(const k of ['names','places','rim'])v[k]=entries(v[k])
+ for(const row of v.links){row[0]=idx(row[0]);row[1]=idx(row[1])}
+ for(const row of [...v.shoals,...v.ocean.marks])row[0]=idx(row[0])
+ v.ocean.spits=v.ocean.spits.filter(i=>i!==gone).map(idx)
+ if(v.book.stay)v.book.stay.id=idx(v.book.stay.id)
+ v.visits=v.visits.filter(i=>i!==gone).map(idx)
+ v.reefs.splice(gone,1);v.last=idx(v.last)
+}
+// Construct and validate the complete candidate before modifying any live object.
+// Saving during a carry is identical to returning the stone to its original site.
+function moveProposal(m,dest){
+ const id=m[0],land=isles[id],[dx,dz]=stoneCoords(dest)
+ const v=JSON.parse(voyageText()),a=v.ocean
+ const ix=ocean.marks.indexOf(m)
+ if(--a.marks[ix][3]===0)a.marks.splice(ix,1)
+ if(m[4]){
+  const k=v.shoals.findIndex(r=>r[0]===id&&r[1]===m[1]&&r[2]===m[2])
+  if(k<0)return null
+  if(--v.shoals[k][3]===0)v.shoals.splice(k,1)
+ }
+ const src=v.reefs[id]
+ --src[2]
+ // Empty islands are removed only when every reference has been checked.
+ let to=-1,best=23
+ for(let i=0;i<v.reefs.length;i++){
+  const [x,z,n]=v.reefs[i]
+  if(!n)continue
+  const d=Math.hypot(x-dest.x,z-dest.z)
+  if(d<best||Math.floor(x/16)===Math.floor(dest.x/16)&&Math.floor(z/16)===Math.floor(dest.z/16)){
+   to=i;best=d
+  }
+ }
+ for(const [key,x,z] of v.shoals){
+  const d=Math.hypot(x-dx,z-dz)
+  if(d<best&&d<16){to=key;best=d}
+ }
+ const lastStone=src[2]===0
+ if(to<0){
+  to=lastStone?id:v.reefs.length
+  v.reefs[to]=[dest.x,dest.z,0,lastStone?land.seed:(dx*1597+dz*83)|0]
+  a.spits=a.spits.filter(i=>i!==to)
+  if(nearTidalBed(dest))a.spits.push(to)
+  if(lastStone)delete v.rim[id]
+ }
+ v.reefs[to][2]++
+ const dot=v.shoals.find(r=>r[0]===to&&(r[1]-dx)**2+(r[2]-dz)**2<1.56)
+ if(dot)dot[3]++
+ else v.shoals.push([to,dx,dz,1])
+ const x=dot?.[1]??dx,z=dot?.[2]??dz
+ const prev=a.marks.find(r=>r[0]===to&&r[1]===x&&r[2]===z&&r[4]===1&&r[5]===m[5])
+ if(prev)prev[3]++
+ else a.marks.push([to,x,z,1,1,m[5]])
+ // Do not leave an island origin behind after moving its foundation.
+ if(src[2]&&land.tidal&&metersTo(seaPoint(m),land)<2.5&&!mooring(id)&&!land.decor?.length){
+  const next=v.shoals.find(r=>r[0]===id)
+  if(next&&v.shoals.filter(r=>r[0]===id).reduce((s,r)=>s+r[3],0)===src[2]){
+   src[0]=next[1]+shelf.root.position.x;src[1]=next[2]+shelf.root.position.z
+  }
+ }
+ v.last=guide&&goal!==land?shoreIndex(goal):to
+ const gone=lastStone&&id!==to?id:-1
+ if(gone>=0)rekeyIsland(v,gone)
+ a.revision++;v.hearth.written=Date.now()
+ const raw=JSON.stringify(v)
+ return readVoyage(raw)?{v,raw,gone,to:to-(gone>=0&&to>gone?1:0)}:null
+}
+function finishMove(dest){
+ if(!seaMoment.move)return
+ const m=seaMoment.move.m,msg=stoneGuard(m)
+ if(msg)return showLine(msg)
+ if(landBlocked(dest))return showLine('为这片原有的岸，留一点空隙')
+ if(metersTo(dest,seaPoint(m))<1.28)return putBack()
+ const next=moveProposal(m,dest)
+ if(!next)return showLine('这里无法放稳，石头仍在原处')
+ const {v,raw,gone,to}=next
+ try{
+  if(localStorage.getItem(saveKey)!==lastWritten)throw Error('changed')
+  localStorage.setItem(saveKey,raw)
+  if(localStorage.getItem(saveKey)!==raw)throw Error('unwritten')
+ }catch{
+  resetTransfer();maySave=false
+  return showLine('未能保存，石头已放回。请先导出进度')
+ }
+ const old=isles[m[0]],was=old.n
+ if(gone>=0){
+  detachLand(old);isles.splice(gone,1)
+  mooredSince.delete(old);reunions.delete(old)
+  if(windTrip.tracked===old)windTrip.tracked=null
+ }
+ lastWritten=raw;hearth=v.hearth;routes=v.links
+ if(journal.stay)journal.stay.id=v.book.stay.id
+ ocean=v.ocean
+ const changed=new Set()
+ for(let i=0;i<v.reefs.length;i++){
+  const [x,z,n,seed]=v.reefs[i]
+  let r=isles[i]
+  if(!r){r=isles[i]={x,z,n,seed,time:t};changed.add(r)}
+  if(r.n!==n||r.x!==x||r.z!==z||i===to||r===old)changed.add(r)
+  r.n=n;r.x=x;r.z=z;r.ordinal=i
+ }
+ rebuildShelves(v)
+ for(const r of changed){
+  r.tidal=v.ocean.spits.includes(shoreIndex(r))
+  if(metersTo(r,pos)<280)rebuildLand(r,was)
+  else {detachLand(r);shapeCoast(r)}
+ }
+ goal=isles[v.last]
+ arrangeReefs(0)
+ if(groundMode()&&coast.reef===old&&gone>=0)coast.reef=isles[to]
+ resetTransfer()
+ splashAt(dest)
+ if(document.documentElement.hasAttribute('data-taptap'))window.dispatchEvent(new Event('sea-saved'))
+ showLine('这颗石头，在这里落了脚',2)
+}
+function rebuildShelves(v){
+ for(const mesh of shelf.chunks.values()){shelf.root.remove(mesh);mesh.geometry.dispose()}
+ shelf.chunks.clear();shelf.heights.clear();shelf.dirty.clear()
+ shelf.edits=[];shelf.nextScan=0
+ loadShoals(v)
+}
+
+const fromStone=sounding.clone()
+scene.add(fromStone)
+for(const o of fromStone.children){
+ o.material=o.material.clone();o.material.color.setHex(0x91e6ee);o.material.transparent=true;o.material.opacity=.6
+}
+function updateStoneHandle(moving){
+ const hold=!!seaMoment.move
+ // Keep per-frame time bounded even in a very old save.
+ if(t>=(seaMoment.seekAt||0)||seaMoment.lastEdit!==ocean.revision||seaMoment.seekHold!==hold){
+  seaMoment.choice=nearbyMovable();seaMoment.seekAt=t+.10
+  seaMoment.lastEdit=ocean.revision;seaMoment.seekHold=hold
+ }
+ const choice=seaMoment.choice
+ const active=moving&&(hold||!!choice&&atEbb())&&!stride.jump
+ touchAction('liftStone',active,hold?'放下':'衔起')
+ touchAction('returnStone',hold,'放回')
+ const label=$('strand')
+ const hide=!active||isTouch()
+ if(label.hidden!==hide)label.hidden=hide
+ if(!label.hidden){
+  const msg=hold?'Y 放下　·　滚轮调距　·　O 放回':'退潮可衔石　·　Y 衔起'
+  if(label.textContent!==msg)label.textContent=msg
+ }
+}
+
+
+// Translucent cut-paper facets mark only the ground that this one stone supports.
+// Sample the same triangles as the walker, without altering collision or the save.
+const wornInk=new T.MeshBasicMaterial({color:0x9fe8f3,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide})
+function missingShore(m){
+ const before=isles[m[0]],at=seaPoint(m),field=new Map(),root=shelf.root.position
+ for(const a of shelf.edits){
+  if(Math.abs(a.x-m[1])>20||Math.abs(a.z-m[2])>20)continue
+  if(m[4]&&a.id===m[0]&&a.x===m[1]&&a.z===m[2]){
+   if(a.n>1)stampShoal({...a,n:a.n-1},field)
+  }else stampShoal(a,field)
+ }
+ const n=tideCore(before)-Number(!before.tidal||metersTo(at,before)<=4)
+ const after=n>0?{...before,n,mesh:null,tidal:false,obstacles:[]}:null
+ if(after){shapeCoast(after);terrainFeatures(after)}
+ const read=(i,j)=>field.get(i+','+j)??-1.5
+ const vertices=[],step=.55
+ const sample=(x,z)=>{
+  let y=max(tidelandY(x,z),shoalFloor(x,z,read),after?landY(after,x,z):0)
+  for(const r of nearReefs)if(r!==before)y=max(y,landY(r,x,z))
+  return y
+ }
+ const vertex=(x,z)=>vertices.push(x-root.x,groundSurface(x,z)+.068,z-root.z)
+ for(let i=-17;i<17;i++)for(let j=-17;j<17;j++){
+  const x=at.x+i*step,z=at.z+j*step,a=x+.5*step,b=z+.5*step
+  if(groundSurface(a,b)<=max(sample(a,b),tideAt(a,b))+.057)continue
+  vertex(x,z);vertex(x+step,z);vertex(x,z+step)
+  vertex(x+step,z);vertex(x+step,z+step);vertex(x,z+step)
+ }
+ if(!vertices.length)return null
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ const mark=new T.Mesh(g,wornInk)
+ shelf.root.add(mark)
+ return mark
+}
+
+// seachart
+// A remembered shoal has no island number, building slots or achievement.
+// Keep its bearing separate from all user-made ports and delivery routes.
+function visitedSeas(){
+ return ocean.known.map(([i,j])=>seaPatch(i,j)).filter(Boolean)
+}
+function mapTide(track,X,Z,w,h,scale){
+ const records=visitedSeas(),same=seaMoment.way?.key
+ const layer=chartView.sand=[]
+ let nearest=null,best=Infinity
+ for(const q of records){
+  const x=X(q.x),y=Z(q.z),d=metersTo(q,pos)
+  if(d<best){best=d;nearest=q}
+  if(x< -60*scale-30||x>w+60*scale+30||y< -60*scale-30||y>h+60*scale+30)continue
+  layer.push({q,x,y,delta:d})
+  const ink=q.kind===2?'#abbdae':q.kind===1?'#8dafc4':'#f2ddab'
+  const radius=max(8,min(62,39*scale))
+  const chosen=chartView.sea?.key===q.key||same===q.key
+  const at=(a,b)=>'translate('+a.toFixed(1)+' '+b.toFixed(1)+')'
+  track.push('<g data-sea="'+q.key+'" transform="'+at(x,y)+'">')
+  if(scale>.29&&layer.length<=12){
+   const level=tidalLevel()
+   const section=(depth)=>{
+    let d=''
+    const step=q.kind===2?2.35:1.5,actual=seaMoment.near?.key===q.key?seaMoment.near:null
+    for(let v=-33;v<=33;v+=step){
+     let from=null
+     for(let u=-59;u<=61;u+=step){
+      const land=actual?floorAtPatch(actual,q.x+u*q.ca-v*q.sa,q.z+u*q.sa+v*q.ca):patchProfile(q,u,v)
+      if(u<59&&land>depth){if(from==null)from=u}
+      else if(from!=null){
+       const width=(scale*(u-from)).toFixed(1)
+       d+='M'+(scale*from).toFixed(1)+' '+(scale*v).toFixed(1)+'h'+width+'v'+(scale*step+.16).toFixed(1)+'h-'+width+'Z'
+       from=null
+      }
+     }
+    }
+    return d
+   }
+   track.push('<g transform="rotate('+(q.angle*180/PI)+')"><path d="'+section(-.15)+'" fill="#8ed7dd" opacity=".19"/><path d="'+section(level+.13)+'" fill="'+ink+'" opacity=".65"/></g>')
+  }else{
+   track.push('<path d="M-9 2L-1 -5 10 0 1 4 -9 2M-7 7Q-2 4 6 6" stroke="'+ink+'" fill="none"/>')
+  }
+  const label=scale>.06||chosen||records.length<6
+  if(label){
+   const dy=y<72?radius*.6+22:-radius*.6-17
+   track.push('<g transform="'+at(0,dy)+'"><rect x="-22" y="-12" width="44" height="23" rx="10" fill="#0a2638" opacity=".84" stroke="'+ink+'" stroke-opacity="'+(chosen?1:.35)+'"/><text text-anchor="middle" y="4" style="fill:'+ink+';font-size:13px">'+q.name+'</text></g>')
+   layer.at(-1).tag=y+dy
+  }
+  track.push('</g>')
+ }
+ const pin=$('markTide')
+ const current=chartView.sea||nearest
+ pin.hidden=!current||!!mail
+ if(current&&!mail){
+  pin.textContent=(same===current.key?'收起':'指向')+current.name
+  pin.title=tidalPhase()+' · '+distanceText(metersTo(current,pos))
+  chartView.nearestSea=current
+ }
+ const home=namedHome()
+ if(home&&chartView.mode==='local'){
+  const dx=X(home.x)-w/2,dz=Z(home.z)-h/2,f=max(Math.abs(dx)/(w/2-28),Math.abs(dz)/max(14,h/2-49))
+  if(f>1)track.push('<g transform="translate('+(w/2+dx/f)+' '+(h/2+dz/f)+')"><circle r="12" fill="#3a2932" stroke="#ffbda3"/><text y="4" text-anchor="middle" style="fill:#ffcab4;font-size:13px">家</text></g>')
+ }
+}
+function tapWater(x,y,closest){
+ for(const v of chartView.sand||[]){
+  const d=Math.hypot(x-v.x,y-v.y),tag=Math.abs(x-v.x)<24&&Math.abs(y-v.tag)<13
+  if(tag||d<min(closest,max(14,chartView.scale*37))){
+   chartView.sea=v.q;return
+  }
+ }
+ chartView.sea=null
+}
+$('markTide').onclick=()=>{
+ const target=chartView.nearestSea
+ if(!target||mail)return
+ guide=false;endBreeze()
+ seaMoment.way=seaMoment.way?.key===target.key?null:target
+ closePanel()
+ msg.textContent=seaMoment.way?'循着方向，回到'+target.name:'航标已收起'
+}
+function bearingSea(){
+ const q=seaMoment.way
+ if(!q)return
+ if(guide||mail||windTrip.to||metersTo(pos,q)<32){seaMoment.way=null;return}
+ return q
+}
+
+// crosswind
+// The longer edge of a diagonal wave is an actual direction of travel.
+// A small, stable field shared by the water, the leading wing and the slipstream.
+const reedWind={heading:.56,gain:0,lead:0,side:1,run:0,cool:0,flow:0}
+const windHintPaper=new T.MeshBasicMaterial({color:0xe2f7ff,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide})
+const windHintMesh=new T.Mesh(new T.BufferGeometry(),windHintPaper)
+const windBand=new T.BufferAttribute(new Float32Array(6*5*6*3),3)
+windBand.setUsage(T.DynamicDrawUsage)
+windHintMesh.geometry.setAttribute('position',windBand)
+windHintMesh.frustumCulled=false;windHintMesh.visible=false
+scene.add(windHintMesh)
+function crossHeading(x,z){
+ return .49+.38*sin(.00136*x-.00064*z)+.28*sin(.00056*x+.00124*z)
+}
+function readWind(dt){
+ const r=reedWind,datum=shelf.root.position
+ r.heading=crossHeading(pos.x-datum.x,pos.z-datum.z)
+ const a=wrapAngle(yaw-r.heading),d=Math.abs(a),familiar=ease01(ocean.flights[0]/5)
+ const ready=!boundToCoast()&&!shelf.mode&&!seaMoment.move&&!throttle.braking&&!keys.KeyS&&!aero.roll
+ const match=ready?bell(d-.19,.52)*bell(Math.abs(tilt)-.12,.31)*bell(pos.y-21,22):0
+ const active=match*aero.glide
+ r.gain+=(active-r.gain)*(1-exp(-dt*2.2))
+ r.flow+=(Number(ready)-r.flow)*(1-exp(-dt*3.1))
+ const read=ready?bell(d-.21-familiar*.28,.45)*bell(pos.y-20,26):0
+ // Lift the windward tip a little earlier after a few deliberate glides.
+ r.lead+=((.33+.67*aero.glide)*read-r.lead)*(1-exp(-dt*3.6))
+ r.side+=((a<-.08?-1:1)-r.side)*(1-exp(-dt*2.5))
+ if(active>.67&&speed>8){
+  r.run+=dt
+  if(r.run>1.52&&r.cool<=0){
+   ocean.flights[0]=min(1e9,ocean.flights[0]+1)
+   r.cool=9;r.run=0
+  }
+ }else r.run=max(0,r.run-dt*2)
+ r.cool=max(0,r.cool-dt)
+ return 2.85*r.gain
+}
+function drawCrossWind(dt){
+ const s=reedWind,wind=uniforms.sidewind.value
+ if(boundToCoast()){
+  s.gain*=exp(-dt*4);s.lead*=exp(-dt*5);s.flow*=exp(-dt*4);s.run=0
+ }
+ // Using projected phase instead of absolute positions avoids loss of precision
+ // at long distances and keeps the wave crests fixed under a moving origin.
+ const dx=sin(s.heading),dz=cos(s.heading),datum=shelf.root.position
+ wind.set(dx,dz,(-dz*datum.x+dx*datum.z)%31,(-dx*datum.x-dz*datum.z)%47)
+ uniforms.windRead.value=s.flow*bell(pos.y-34,27)*(.22+.22*s.lead)
+ const alpha=(.075+.17*s.gain)*s.lead*(first?1.42:1)
+ windHintMesh.visible=alpha>.008
+ if(!windHintMesh.visible)return
+ windHintPaper.opacity=alpha
+ windHintMesh.position.copy(pos)
+ windHintMesh.rotation.y=s.heading
+ let k=0
+ for(let i=0;i<6;i++){
+  const a=(t*.81+i*.287)%1,span=1.1+(i%3)*.7,side=i%2?1:-1
+  const x=side*(3.7+2.55*(i%3)),y=-.55-.4*(i%3)
+  const z=1.6-21*a,opacity=sin(PI*a)
+  const emit=(u,across)=>{
+   const wide=.052*opacity*sin(u*PI)*across
+   windBand.setXYZ(k++,x+side*.82*u+wide,y+.34*sin(u*2.56+i)+wide,z-span*2.76*u)
+  }
+  for(let j=0;j<5;j++){
+   const a=j*.2,b=a+.2
+   emit(a,-1);emit(a,1);emit(b,1)
+   emit(b,1);emit(b,-1);emit(a,-1)
+  }
+ }
+ windBand.needsUpdate=true
+}
+// A visiting bird alights on a real fill, then takes the prevailing wind.
+// The resident flock and hired companions own separate places and poses.
+const coastGull={actor:null,home:null,next:7,age:0,lift:0}
+function paperVisitor(dt){
+ const a=coastGull
+ if(!journal.eventsOn||encounter||wonder||smallFold.visible){
+  if(a.actor)a.actor.bird.visible=false
+  a.home=null;a.next=t+5;return
+ }
+ if(!a.home&&t>a.next){
+  a.next=t+8
+  let best=68
+  for(const m of ocean.marks){
+   const p=seaPoint(m),r=isles[m[0]],d=metersTo(p,pos)
+   if(!r||r.n>=12||d<13||d>=best||r===coast.reef||d>1.7&&groundSurface(p.x,p.z)<1.37)continue
+   if(!safeFoot(p.x,p.z,.51)||r.lots?.some(o=>Math.hypot(r.x+o.x-p.x,r.z+o.z-p.z)<o.r+1.5))continue
+   best=d;a.home=m
+  }
+  if(a.home){
+   a.actor??=littleBird('gull',scene)
+   a.age=0;a.lift=0;a.heading=reedWind.heading
+  }
+ }
+ if(!a.home)return
+ const p=seaPoint(a.home),base=groundSurface(p.x,p.z),d=metersTo(p,pos)
+ const {bird,leftRight}=a.actor
+ if(d>110||a.lift>7.8||!ocean.marks.includes(a.home)){bird.visible=false;a.home=null;a.next=t+22;return}
+ a.age+=dt
+ if(a.lift||d<10||a.age>9||base<1.21)a.lift+=dt
+ const dtFly=a.lift,u=ease01(dtFly/1.13),reach=dtFly*11*u,x=p.x-sin(a.heading)*reach,z=p.z-cos(a.heading)*reach
+ bird.visible=true
+ bird.scale.setScalar(.43*bell(dtFly-5.6,2.2)*ease01(a.age/.7))
+ const y=max(base+.126+3.54*u+dtFly*.72,u*(overflight(x,z)+2.47))
+ bird.position.set(x,y,z)
+ bird.rotation.set(.18*u*bell(dtFly-2,1),a.heading,.082*sin(2*t)*u)
+ flapCompanion(a.actor,t*9.4,u*bell(dtFly-1.25,1.3))
+ for(const {w,hand,side} of leftRight){
+  w.rotation.y=-side*1.19*(1-u)
+  hand.rotation.y=-side*.33*(1-u)
+ }
+ nearLens(a.actor,bird.position)
+}
+
+// passage
+// A family that can be met repeatedly. No event marker, prompt or collectible.
+// Location is saved in sea coordinates. Only a close sighting updates its story.
+const family={pod:null,probe:0,quiet:0}
+function whaleWind(parent){
+ const faces=[]
+ for(let i=0;i<12;i++){
+  const a=i*2.4,r=.32+i*.067
+  const x=r*sin(a),z=r*cos(a),h=2.75+1.31*sin(i*5.4)
+  faces.push([0xd8e9e6,[.16*x,0,.16*z],[x,h,z],[x+.23*cos(a),h-.58,z-.23*sin(a)]])
+ }
+ const mat=paperStock.clone();mat.transparent=true;mat.depthWrite=false
+ const mist=folded(parent,faces,mat)
+ mist.visible=false
+ return mist
+}
+function newPassage(x,z,dir,age=0){
+ const root=group(scene,x,0,z)
+ const members=[0,1].map(i=>{
+  const part=blueWhale(root,i===1)
+  const spray=whaleWind(root)
+  part.whale.scale.setScalar(i?.49:.94)
+  return {...part,spray}
+ })
+ root.rotation.y=dir
+ family.pod={root,members,age,bearing:dir,dir,dive:1,seen:false,pause:0,probe:0,
+  width:26,lastTurn:0,exposure:0,anchor:[x-shelf.root.position.x,z-shelf.root.position.z]}
+ return family.pod
+}
+function endPassage(){
+ const a=family.pod
+ if(!a)return
+ for(const u of uniforms.swims.value)u.set(0,0,0,0)
+ scene.remove(a.root)
+ a.root.traverse(o=>o.geometry?.dispose())
+ for(const m of a.members)m.spray.material.dispose()
+ family.pod=null
+ family.probe=t+5
+}
+function whaleBodySpace(x,z){
+ const a=family.pod
+ if(!a||a.dive>.94)return 0
+ const b=a.root.position,p=x-b.x,q=z-b.z
+ if(Math.abs(p)>64||Math.abs(q)>64)return 0
+ const s=sin(a.dir),c=cos(a.dir)
+ let y=0
+ for(const {whale} of a.members){
+  const gap=Math.hypot((p*c-q*s-whale.position.x)*1.1,(p*s+q*c-whale.position.z)*.61)
+  y=max(y,max(0,4.55*whale.scale.x+whale.position.y)*bell(gap-11*whale.scale.x,14))
+ }
+ return y
+}
+function familyLane(x,z,a,pad=19,length=86){
+ const dx=-length*sin(a),dz=-length*cos(a)
+ if(!clearSeaLane(x,z,pad,dx,dz))return false
+ const q=seaMoment.near
+ if(q)for(let i=0;i<=6;i++)if(Math.hypot(x+dx*i/6-q.x,z+dz*i/6-q.z)<62+pad)return false
+ return true
+}
+function pickPassage(){
+ if(wonder||encounter||mail||groundMode()||shelf.mode||seaMoment.move||smallFold.visible)return
+ const h=ocean.herd,datum=shelf.root.position
+ const x=pos.x-datum.x,z=pos.z-datum.z
+ const log=h.place
+ if(log&&!h.away){
+  if(Math.hypot(log[0]-x,log[1]-z)<214){
+   const a=newPassage(log[0]+datum.x,log[1]+datum.z,log[2],log[3])
+   a.seen=true;a.dive=.67
+   return
+  }
+  if(Math.hypot(log[0]-x,log[1]-z)>1340&&keptDistance+tripDistance-h.miles>1600)h.away=true
+  else return
+ }
+ // A first open-water lane beyond the shoal. Other sections are very quiet.
+ const i=Math.round(x/seaSpan),j=Math.round((z+744)/seaSpan)
+ const first=!i&&!j,random=seeded(i*8311^j*29821^578933)
+ if(!first&&random()>.27)return
+ const cx=i*seaSpan+(first?0:(random()-.5)*920),cz=j*seaSpan-794
+ if(Math.hypot(x-cx,z-cz)>269)return
+ const dir=first?-.84:(random()-.5)*PI
+ const px=pos.x-157*sin(yaw)-22*cos(yaw),pz=pos.z-157*cos(yaw)+22*sin(yaw)
+ if(!familyLane(px,pz,dir,32,175))return
+ newPassage(px,pz,dir)
+}
+function trackPassage(dt){
+ if(!journal.eventsOn||!flying||opening.active){endPassage();return}
+ let a=family.pod
+ if(!a){
+  if(family.probe>t)return
+  family.probe=t+1.1
+  pickPassage()
+  a=family.pod
+  if(!a)return
+ }
+ const p=a.root.position,dist=metersTo(pos,p)
+ if(dist>290){endPassage();return}
+ const step=dt*4.14
+ a.age+=dt
+ if(t>a.probe){
+  a.probe=t+.41
+  a.blocked=!familyLane(p.x,p.z,a.dir,22,58)
+  if(a.blocked)for(const off of [.44,-.44,1.12,-1.12,1.9,-1.9]){
+   if(familyLane(p.x,p.z,a.dir+off,22,64)){a.bearing=a.dir+off;break}
+  }
+ }
+ a.dir+=clamp(wrapAngle(a.bearing-a.dir))*.48*dt
+ a.root.rotation.y=a.dir
+ const sink=a.blocked||encounter||wonder||smallFold.visible
+ a.dive+=((sink?1:0)-a.dive)*(1-exp(-dt*(sink?1.2:.88)))
+ p.x-=step*sin(a.dir);p.z-=step*cos(a.dir)
+ const dx=sin(a.dir),dz=cos(a.dir)
+ uniforms.fin.value.set(dx,dz)
+ let visible=false
+ for(const [i,unit] of a.members.entries()){
+  const {whale,swim,spray}=unit
+  const clock=a.age-(i?4.51:3.02)
+  const phase=clock*.73
+  const size=whale.scale.x
+  const y=(-1.29+1.87*sin(phase)-1.04*cos(phase*2+.2))*size-11*a.dive
+  const side=(i?9.62:-6.23)+1.6*sin(.42*clock+.35*i)
+  const front=(i?10:-3)+1.92*sin(.33*clock)
+  whale.position.set(side,y,front)
+  uniforms.swims.value[i].set(p.x+dz*side+dx*front,p.z-dx*side+dz*front,size,ease01((y/size+5.7)/4.1))
+  whale.rotation.set(.14*cos(phase),.072*sin(.27*clock),.11*sin(phase))
+  swim(clock*.75)
+  const puff=((phase-.82+2*PI)%(2*PI))/1.62
+  spray.visible=puff<1&&a.dive<.14
+  if(spray.visible){
+   spray.position.set(side+1.42*puff,y+2.86*size+1.35*puff,front-5.4*size)
+   spray.rotation.z=-.16-.23*puff
+   spray.scale.set((.17+1.66*puff)*size,(.19+1.32*ease01(puff*2))*size,size*(.14+puff))
+   spray.material.opacity=.84*ease01(puff/.16)*bell(puff-.4,.6)
+  }
+  if(y+2.6*size>.1)visible=true
+ }
+ const h=ocean.herd
+ const ahead=(p.x-pos.x)*sin(yaw+az)+(p.z-pos.z)*cos(yaw+az)
+ if(visible&&!sink&&dist<108&&(ahead<-.42*dist||dist<22)){
+  a.exposure+=dt
+  if(!a.seen&&a.exposure>.26){
+   h.met=min(1e9,h.met+1);h.away=false;a.seen=true
+   h.miles=Math.floor(keptDistance+tripDistance)
+   ocean.revision++
+  }
+ }
+ if(a.seen){
+  h.place=[p.x-shelf.root.position.x,p.z-shelf.root.position.z,wrapAngle(a.dir),a.age].map(x=>Math.round(x*100)/100)
+ }
+}
+
 // guide
 // The guide is local to this screen. Do not import hints into another player's voyage.
 const windKey='danyu.flight.hints.1'
@@ -11839,7 +13082,7 @@ function chooseWind(on,replay=false){
 function teachFlight(dt){
  const h=windHints,strip=$('firstWind')
  if(!h.on)return
- if(t<lineEnd+.4||encounter||wonder||mail||pending||lens.held||opening.active||
+ if(t<lineEnd+.4||encounter||wonder||family.pod||mail||pending||lens.held||opening.active||
    document.body.classList.contains('hide')||coast.mode==='approach'||coast.mode==='leave'){
   if(!strip.hidden)strip.hidden=true
   return
@@ -11849,7 +13092,11 @@ function teachFlight(dt){
  // Hints follow the current situation. A flight never waits for a task,
  // and an inapplicable hint gives way immediately without marking it read.
  let key='',text=''
- if(settled()){
+ if(seaMoment.move){
+  if(!seen.has('place')){key='place';text=touch?'对准水面轻点「放下」，或点「放回」取消':'滚轮调距，Y 放下，O 放回原处'}
+ }else if(settled()&&coast.reef.wild){
+  if(!seen.has('sand')){key='sand';text=coast.reef.kind===2?'天然孤岛可以歇脚。到海上投石，留下自己的岸。':'潮水近了，精卫会往干处走。投下的石头可以留住这片岸。'}
+ }else if(settled()){
   if(wicks()&&!houseCount()&&!seen.has('wick')){key='wick';text='首送所得的灯芯，能在八石岛的「营造」里建驿站'}
   else if(hearth.home<0&&!seen.has('tie')){key='tie';text=(touch?'点顶部屋檐':'按 I 营造')+'，在「安家」里系下第一枚红结'}
   else if(!seen.has('walk')){key='walk';text=touch?'摇杆走动，点跳跃跨过矮石':'WASD 走动，空格跳跃，Shift 快走'}
@@ -11864,6 +13111,8 @@ function teachFlight(dt){
   if(!seen.has('ring')){key='ring';text=touch?'按住投石沿岸扩岛，点离开结束绕岛':'按住空格沿岸扩岛，按 Q 结束绕岛'}
  }else if(!seen.has('fly')&&(!count||!seen.size)){
   key='fly';text=touch?'左摇杆上推爬升，下拉俯冲，右侧滑动环视':'移动鼠标改变航向，按住左键环视，W / S 调速'
+ }else if(seaMoment.near&&metersTo(seaMoment.near,pos)<110&&!seen.has('shoals')&&seaMoment.near.kind!==2){
+  key='shoals';text=isTouch()?'靠近浅滩可栖息，点筑堤选择想留下的位置':'F 在浅滩歇脚　·　T 筑堤选择落点'
  }else if(!count&&pebble.visible&&!seen.has('cast')){
   key='cast';text=touch?'点右下方的投石，给自己留一处落脚的礁':'按空格投下第一石，给自己留一处落脚的礁'
  }else if(count&&!$('closeToLand').hidden&&!seen.has('land')){
@@ -11906,6 +13155,11 @@ function fieldChapters(){
    ['落点',touch?'点「筑堤」减速，点米数键切换投石距离。白圈是下一颗石的落点。':'按 T 进入筑堤，滚轮调整前方的白圈。此时滚轮控制投石距离。'],
    ['铺路','从岛边起手，沿想走的方向慢慢连投。白圈与上次落点相接，就能铺出连续的岸。'+(touch?'点「收堤」':'再按 T')+'恢复巡航。'],
    ['器具','投石能攒海贝。行囊里有扩容的石篓、增加单投石量的磐石锤和能在高空补石的汲潮玉。分水石可以铺宽堤面。']]],
+  ['潮痕','留一段岸，也留一道水口',[
+   ['识风',(touch?'按住滑翔':'按住 Shift')+'，顺着斜向移动的白色浪纹飞。翼尖微抬时，沿风滑行会更快。'],
+   ['看潮','海图标出低潮、涨潮、满潮和退潮。沙洲和暗礁会露出，天然的长岬只供歇脚。点已见过的海域，再点左上角的「指向」就能沿航标返回。'],
+   ['留岸','在浅滩上选一处落点。涨潮后，石头仍能站。两石之间留一段距离，水就能从中流过。原有石门、孤岛和建筑需要留出空间。'],
+   ['移石',(touch?'退潮靠近石头，轻点「衔起」。点米数调距，选「放下」或「放回」。':'退潮靠近石头，Y 衔起。滚轮调距，Y 放下，O 放回。')+'归家的绳结和营造需要地基。旧岸只有记下落点的堤石可以搬动。']]],
   ['栖息','落脚，走到岸边',[
    ['收翼',touch?'靠近礁石，点「栖息」。左摇杆行走，点「跳跃」跨过矮石。点「起飞」回到空中。':'靠近岛屿按 F 栖息。WASD 行走，按住 Shift 快走，空格跳跃。再按 F 起飞。'],
    ['营造','三石成滩。'+(touch?'落地后点上方屋檐图标':'落地后按 I')+'，选地块和建筑，点「寻址」找一块平地。预览好位置和朝向，再确认安放。'],
@@ -11990,7 +13244,7 @@ function lanePower(a,b){
  return runs===null?0:1-Math.exp(-runs/5)
 }
 function embarkAt(){
- if(settled())return coast.reef
+ if(settled())return coast.reef.wild?null:coast.reef
  const a=nearestReef
  return a&&metersTo(pos,a)<=approachOf(a)?a:null
 }
@@ -12023,7 +13277,7 @@ function crossWaters(){
  const a=w.tracked
  if(a&&!boundToCoast()&&metersTo(pos,a)>min(reefRadius(a)*.68+6,18))w.departed=true
  let port=settled()?coast.reef:nearestReef
- if(!port||!settled()&&metersTo(pos,port)>reefRadius(port)+6)return
+ if(!port||port.wild||!settled()&&metersTo(pos,port)>reefRadius(port)+6)return
  if(!settled()&&!mooring(shoreIndex(port)))return
  if(port!==a){
   if(a&&w.departed){
@@ -12689,6 +13943,7 @@ for(let j=0;j<8;j++){
 }
 folded(smallFold)
 function shoreStory(age){
+ if(coast.reef?.wild)return
  const land=coast.reef,visit=reunions.get(land)
  if(!visit)return false
  const i=shoreIndex(land),cell=hearth.life[i]
@@ -12795,7 +14050,7 @@ function frame(now){
  else if(!opening.active){pos.z-=dt*3.4;recenterSea()}
  uniforms.bird.value.copy(pos)
  uniforms.glide.value.set(sin(yaw),cos(yaw),max(0,1-(pos.y-1.55)/2.9),min(1,speed/21))
- if(flying)sampleWake()
+ if(flying){sampleWake();drawCrossWind(dt);paperVisitor(dt)}
  // Lift the outer feathers above the crests during the skim.
  const skim=max(0,min(1,(4-pos.y+groundSurface(pos.x,pos.z))/2.4))
  const gale=uniforms.climate.value.y
@@ -12836,6 +14091,7 @@ function frame(now){
   tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck,.87*rollTuck)
   wing.rotation.z+=s*tuck*.19
   tip.rotation.x=.15*effort*cos(phase-.5)
+  tip.rotation.z+=s*.14*reedWind.lead*max(0,s*reedWind.side)*(1-coast.fold)
   if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
  }
  for(let {s,tail} of tails){

@@ -13,6 +13,7 @@ const pip=new T.Mesh(new T.OctahedronGeometry(.25),new T.MeshBasicMaterial({colo
 pip.position.y=.36;pip.renderOrder=8;sounding.add(pip)
 function toggleShaping(){
  if(!flying||paused||pending)return
+ if(seaMoment.move)return showLine('先放下衔着的石头',1.6)
  if(groundMode())return showLine('起飞后可按 T 定点投石')
  if(coast.mode==='circle')freeCoast()
  clearTouchControls()
@@ -27,9 +28,20 @@ function aimShoal(){
  return V(x,max(.15,groundSurface(x,z),swell(x,z)),z)
 }
 function drawSounding(){
- sounding.visible=shelf.mode&&!boundToCoast()&&flying&&!lens.held
+ const hold=seaMoment.move,choice=hold?hold.m:seaMoment.choice
+ const live=flying&&!lens.held&&!paused&&!pending
+ sounding.visible=!!(live&&(hold||shelf.mode&&!boundToCoast()||choice))
+ fromStone.visible=!!(live&&hold&&metersTo(seaPoint(choice),pos)<105)
  if(!sounding.visible)return
- const p=aimShoal();sounding.position.copy(p)
+ let p
+ if(hold||!shelf.mode&&choice){
+  const a=seaPoint(choice)
+  p=V(a.x,max(.16,groundSurface(a.x,a.z),swell(a.x,a.z))+.1,a.z)
+  if(hold){fromStone.position.copy(p);p=stoneDestination()}
+ }else p=aimShoal()
+ const blocked=(hold||shelf.mode)&&landBlocked(p)
+ for(const child of sounding.children)child.material.color.setHex(blocked?0xff8760:hold?0xffd990:choice&&!shelf.mode?0xbde6e5:0xf7f4db)
+ sounding.position.copy(p)
  sounding.position.y+=.1
  sounding.rotation.y=t*.45
  sounding.scale.setScalar(.88+.093*sin(t*3)+Math.abs(pos.y-p.y)*.015)
@@ -70,6 +82,7 @@ function packShoals(){
  return {shoals:shelf.edits.map(p=>[p.id,p.x,p.z,p.n]),datum:[shelf.root.position.x,shelf.root.position.z]}
 }
 function loadShoals(v){
+ for(const i of v.ocean?.spits||[])if(isles[i])isles[i].tidal=true
  shelf.root.position.set(v.datum[0],0,v.datum[1])
  for(const [id,x,z,n] of v.shoals){
   const p={x,z,n,id}
@@ -92,39 +105,33 @@ function shoalOwner(point,dist=14){
 }
 function pave(point,n,source='player'){
  const owner=findReef(point)||shoalOwner(point,20)
- if(!owner)return impact(point,null,n,source)
- const id=isles.indexOf(owner)
- let dot=nearShoal(point,1.25)
- if(dot&&dot.id===id)dot.n+=n
- else if(shelf.edits.length<21000){
-  dot={x:Math.round((point.x-shelf.root.position.x)*100)/100,z:Math.round((point.z-shelf.root.position.z)*100)/100,n,id}
-  shelf.edits.push(dot)
- }else return impact(point,owner,n,source)
- stampShoal(dot);shelf.nextScan=0
- return impact(point,owner,n,source)
+ return impact(point,owner,n,source,!!owner||!!nearTidalBed(point))
 }
-function stampShoal(p){
+function stampShoal(p,field=shelf.heights){
  const d=shelf.spacing,rad=5.28+min(3.4,Math.log2(p.n)*.81)
- const h=1.78+min(1.6,Math.log2(p.n)*.38)
+ const intertidal=!!isles[p.id]?.tidal
+ const h=intertidal?1.62+min(.81,Math.log2(p.n)*.22):1.78+min(1.6,Math.log2(p.n)*.38)
  for(let i=Math.floor((p.x-rad)/d);i<=Math.ceil((p.x+rad)/d);i++){
   for(let j=Math.floor((p.z-rad)/d);j<=Math.ceil((p.z+rad)/d);j++){
    const r=Math.hypot(i*d-p.x,j*d-p.z)/rad
    if(r>=1)continue
    const key=i+','+j
-   const height=h-(h+1.5)*ease01((r-.53)/.47)
-   if((shelf.heights.get(key)??-1.5)>=height)continue
-   shelf.heights.set(key,height)
+   // A folded ramp on a tidal causeway leaves a dry crown and a walkable apron.
+   const height=intertidal?h*(1-ease01((r-.27)/.79)):h-(h+1.5)*ease01((r-.53)/.47)
+   if((field.get(key)??-1.5)>=height)continue
+   field.set(key,height)
+   if(field!==shelf.heights)continue
    for(const u of [i-1,i])for(const v of [j-1,j])shelf.dirty.add(Math.floor(u/16)+','+Math.floor(v/16))
   }
  }
 }
 function shelfAt(i,j){return shelf.heights.get(i+','+j)??-1.5}
-function shoalFloor(x,z){
+function shoalFloor(x,z,at=shelfAt){
  if(!shelf.edits.length)return -1.5
  const X=(x-shelf.root.position.x)/shelf.spacing,Z=(z-shelf.root.position.z)/shelf.spacing
  const i=Math.floor(X),j=Math.floor(Z),a=X-i,b=Z-j
- return a+b<1?shelfAt(i,j)*(1-a-b)+shelfAt(i+1,j)*a+shelfAt(i,j+1)*b:
-  shelfAt(i+1,j+1)*(a+b-1)+shelfAt(i+1,j)*(1-b)+shelfAt(i,j+1)*(1-a)
+ return a+b<1?at(i,j)*(1-a-b)+at(i+1,j)*a+at(i,j+1)*b:
+  at(i+1,j+1)*(a+b-1)+at(i+1,j)*(1-b)+at(i,j+1)*(1-a)
 }
 function drawShoalTile(key){
  const [u,v]=key.split(',').map(Number)

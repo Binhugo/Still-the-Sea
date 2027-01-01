@@ -22,7 +22,7 @@ function chooseWind(on,replay=false){
 function teachFlight(dt){
  const h=windHints,strip=$('firstWind')
  if(!h.on)return
- if(t<lineEnd+.4||encounter||wonder||mail||pending||lens.held||opening.active||
+ if(t<lineEnd+.4||encounter||wonder||family.pod||mail||pending||lens.held||opening.active||
    document.body.classList.contains('hide')||coast.mode==='approach'||coast.mode==='leave'){
   if(!strip.hidden)strip.hidden=true
   return
@@ -32,7 +32,11 @@ function teachFlight(dt){
  // Hints follow the current situation. A flight never waits for a task,
  // and an inapplicable hint gives way immediately without marking it read.
  let key='',text=''
- if(settled()){
+ if(seaMoment.move){
+  if(!seen.has('place')){key='place';text=touch?'对准水面轻点「放下」，或点「放回」取消':'滚轮调距，Y 放下，O 放回原处'}
+ }else if(settled()&&coast.reef.wild){
+  if(!seen.has('sand')){key='sand';text=coast.reef.kind===2?'天然孤岛可以歇脚。到海上投石，留下自己的岸。':'潮水近了，精卫会往干处走。投下的石头可以留住这片岸。'}
+ }else if(settled()){
   if(wicks()&&!houseCount()&&!seen.has('wick')){key='wick';text='首送所得的灯芯，能在八石岛的「营造」里建驿站'}
   else if(hearth.home<0&&!seen.has('tie')){key='tie';text=(touch?'点顶部屋檐':'按 I 营造')+'，在「安家」里系下第一枚红结'}
   else if(!seen.has('walk')){key='walk';text=touch?'摇杆走动，点跳跃跨过矮石':'WASD 走动，空格跳跃，Shift 快走'}
@@ -47,6 +51,8 @@ function teachFlight(dt){
   if(!seen.has('ring')){key='ring';text=touch?'按住投石沿岸扩岛，点离开结束绕岛':'按住空格沿岸扩岛，按 Q 结束绕岛'}
  }else if(!seen.has('fly')&&(!count||!seen.size)){
   key='fly';text=touch?'左摇杆上推爬升，下拉俯冲，右侧滑动环视':'移动鼠标改变航向，按住左键环视，W / S 调速'
+ }else if(seaMoment.near&&metersTo(seaMoment.near,pos)<110&&!seen.has('shoals')&&seaMoment.near.kind!==2){
+  key='shoals';text=isTouch()?'靠近浅滩可栖息，点筑堤选择想留下的位置':'F 在浅滩歇脚　·　T 筑堤选择落点'
  }else if(!count&&pebble.visible&&!seen.has('cast')){
   key='cast';text=touch?'点右下方的投石，给自己留一处落脚的礁':'按空格投下第一石，给自己留一处落脚的礁'
  }else if(count&&!$('closeToLand').hidden&&!seen.has('land')){
@@ -89,6 +95,11 @@ function fieldChapters(){
    ['落点',touch?'点「筑堤」减速，点米数键切换投石距离。白圈是下一颗石的落点。':'按 T 进入筑堤，滚轮调整前方的白圈。此时滚轮控制投石距离。'],
    ['铺路','从岛边起手，沿想走的方向慢慢连投。白圈与上次落点相接，就能铺出连续的岸。'+(touch?'点「收堤」':'再按 T')+'恢复巡航。'],
    ['器具','投石能攒海贝。行囊里有扩容的石篓、增加单投石量的磐石锤和能在高空补石的汲潮玉。分水石可以铺宽堤面。']]],
+  ['潮痕','留一段岸，也留一道水口',[
+   ['识风',(touch?'按住滑翔':'按住 Shift')+'，顺着斜向移动的白色浪纹飞。翼尖微抬时，沿风滑行会更快。'],
+   ['看潮','海图标出低潮、涨潮、满潮和退潮。沙洲和暗礁会露出，天然的长岬只供歇脚。点已见过的海域，再点左上角的「指向」就能沿航标返回。'],
+   ['留岸','在浅滩上选一处落点。涨潮后，石头仍能站。两石之间留一段距离，水就能从中流过。原有石门、孤岛和建筑需要留出空间。'],
+   ['移石',(touch?'退潮靠近石头，轻点「衔起」。点米数调距，选「放下」或「放回」。':'退潮靠近石头，Y 衔起。滚轮调距，Y 放下，O 放回。')+'归家的绳结和营造需要地基。旧岸只有记下落点的堤石可以搬动。']]],
   ['栖息','落脚，走到岸边',[
    ['收翼',touch?'靠近礁石，点「栖息」。左摇杆行走，点「跳跃」跨过矮石。点「起飞」回到空中。':'靠近岛屿按 F 栖息。WASD 行走，按住 Shift 快走，空格跳跃。再按 F 起飞。'],
    ['营造','三石成滩。'+(touch?'落地后点上方屋檐图标':'落地后按 I')+'，选地块和建筑，点「寻址」找一块平地。预览好位置和朝向，再确认安放。'],

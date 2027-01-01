@@ -3,7 +3,7 @@ function biome(land){
  return land.n<3?'潮礁':land.n<8?'苇滩':land.n<38?'青松':land.n<120?'林屿':land.n<300?'山涧':'湖山'
 }
 function terrainFeatures(land){
- const n=land.n,r=reefSize(n),h=reefHeight(n)
+ const n=tideCore(land),r=reefSize(n),h=reefHeight(n)
  const rand=seeded(land.seed^9125),theta=.6+rand()*PI*2
  const at=(dir,f)=>({x:r*f*sin(dir),z:r*f*cos(dir)})
  land.ridges=[];land.pool=null

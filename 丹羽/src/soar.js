@@ -3,7 +3,7 @@ const aero={glide:0,wind:0,thermal:0,roll:0,rollSide:1,lean:0,left:0,right:0}
 const ease01=x=>smooth(min(1,max(0,x)))
 const bell=(gap,span)=>1-ease01(gap/span)
 function overflight(x,z,line=false){
- let y=signFloor(x,z),left=0,right=0
+ let y=max(whaleBodySpace(x,z),signFloor(x,z),tideAt(x,z),tidelandY(x,z),rockyHeight(x,z,2)),left=0,right=0
  const sx=sin(yaw),sz=cos(yaw)
  if(shelf.edits.length){
   for(const a of [0,1.571,3.142,4.713])for(const d of [0,4,8,12])y=max(y,(shoalFloor(x+d*sin(a),z+d*cos(a))+1.5)*bell(d-4,11))
@@ -41,7 +41,11 @@ function avoidLand(dt,nominal,prior){
  // is temporary and never feeds the stick, heading or nominal altitude.
  const phase=aero.roll?min(1,aero.roll+dt/.86):0
  const guard=ease01(phase/.18)*bell(phase-.81,.19)
- const route=overflight(pos.x,pos.z,true)
+ let route=overflight(pos.x,pos.z,true)
+ if(seaMoment.near&&metersTo(seaMoment.near,pos)<117)for(const d of [3,7,13,19]){
+  const x=pos.x-sin(yaw)*d,z=pos.z-cos(yaw)*d
+  route=max(route,(max(tidelandY(x,z),tideAt(x,z),rockyHeight(x,z,2))+.3*tideFactor(x,z))*bell(d-4,20))
+ }
  const surface=clearance(pos.x,pos.z)
  const hard=surface+1.55+guard*2.86
  const target=max(0,max(route+1.55,hard+.27*guard)-nominal)
@@ -68,6 +72,7 @@ function approachProfile(c){
  let crown=0
  const dx=c.site.x-c.entry.x,dz=c.site.z-c.entry.z
  const len=dx*dx+dz*dz
+ if(seaMoment.near)for(let i=0;i<=16;i++)crown=max(crown,rockyHeight(c.entry.x+dx*i/16,c.entry.z+dz*i/16,2)+2.15)
  for(const island of nearReefs){
   for(const o of island.obstacles){
    const x=island.x+o.x-c.entry.x,z=island.z+o.z-c.entry.z
@@ -122,7 +127,7 @@ function glideAir(dt){
  windThreads.position.copy(updraft);windThreads.rotation.y=t*.83
  cotton.opacity=.42*aero.glide*bell(d-106,64)
  aero.thermal=bell(d-5,15)*aero.glide*bell(pos.y-20,19)
- aero.wind=(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide*(1+uniforms.climate.value.y*.67)
+ aero.wind=readWind(dt)+(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide*(1+uniforms.climate.value.y*.67)
  if(!keys.KeyW&&!keys.KeyS&&throttle.cruise===null){
   speed=min(36,max(5,speed+dt*(max(0,-sin(tilt)-.12)*15-(.43+max(0,tilt)*3.8)*aero.glide)))
  }

@@ -55,7 +55,7 @@ function wayLights(from,to){
  return sorted?targets:targets.reverse()
 }
 function startMail(destination){
- if(!settled()||!destination||destination===coast.reef||!isles.includes(destination)||mail)return false
+ if(!onMadeLand()||!destination||destination===coast.reef||!isles.includes(destination)||mail)return false
  const from=coast.reef,targets=wayLights(from,destination)
  const d=metersTo(from,destination)
  if(!Number.isFinite(d)||d<1)return false
@@ -238,7 +238,7 @@ function chartJourney(){
  bar.hidden=!selected
  $('mark').hidden=!!mail
  if(!selected)return
- const ready=settled()&&coast.reef!==selected
+ const ready=onMadeLand()&&coast.reef!==selected
  button.hidden=!mail&&!ready
  if(mail){
   info.textContent='传灯往'+siteName(mail.to)+'　·　'+mail.score+' / '+mail.goals.length+' 盏　·　落地交付'

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
-<meta name="application-version" content="4.0.0-test.1">
+<meta name="application-version" content="5.0.0-test.1">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>海未平 · Still the Sea</title>
 <style>/* @styles */</style></head>
@@ -12,6 +12,7 @@
  <div class="roman" lang="en">Still the Sea</div>
  <svg class="seal" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 2H34V34H2Z M6 8l10 11 1 9-5-4M16 19l8-11 5-1-6 8-4 2-2 11M16 19l-9-6M22 25h8m-9 4h6"/></svg>
 </header>
+<small id="edition">潮痕　5.0.0-test.1</small>
 <nav aria-label="飞行选项">
  <button id="skyDial" aria-expanded="false" aria-controls="season" title="天色 (J / B)">
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -59,6 +60,7 @@
  <div id="meters"><div><small>高度</small><span id="height">8</span> m</div></div>
 </footer>
 <div id="hint">按住左键环视　 W / S 调速　 空格投石　 右键暂停</div>
+<div id="strand" hidden></div>
 <div id="closeToLand" hidden><div id="landName"></div><div id="landActions"></div></div>
 <div id="flightStick" role="group" aria-label="方向摇杆，左右转弯，上下升降，落地后行走">
  <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -70,6 +72,8 @@
 <div id="touch" role="group" aria-label="触屏操作">
  <button id="drop">投石</button>
  <button id="touchBank" aria-label="切换定点筑堤">筑堤</button>
+ <button id="liftStone" hidden>衔起</button>
+ <button id="returnStone" hidden>放回</button>
  <button id="touchRange" hidden>17米</button>
  <button id="touchSpeed" aria-label="按住加速，松开恢复巡航">加速</button>
  <button id="touchSail" aria-label="按住滑翔">滑翔</button>
@@ -171,7 +175,7 @@
   <div id="oceanMap">
    <svg id="track" aria-label="精卫的位置、近期航迹与岛礁分布"></svg>
    <div class="legend"><span>◆ 精卫</span>　○ 岛礁　┄ 航迹</div>
-   <div id="portTools"><button id="homeMap" hidden>家</button><button id="portMap" hidden>驿站</button></div>
+   <div id="portTools"><button id="markTide" hidden>指向雾汀</button><button id="homeMap" hidden>家</button><button id="portMap" hidden>驿站</button></div>
    <div id="mapTools"><button id="nearMap" aria-label="放大海图">＋</button><button id="farMap" aria-label="缩小海图">−</button><button id="localMap">附近</button><button id="whole">全图</button></div>
   </div>
   <div id="destination"><div id="site"><div id="siteLine"><strong id="siteTitle"></strong>

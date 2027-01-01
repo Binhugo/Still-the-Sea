@@ -138,11 +138,11 @@ function tideShot(){
  return 3
 }
 function useTide(){
- if(!flying||paused||pending)return
+ if(!flying||paused||pending||seaMoment.move)return
  if(!journal.charges)return showLine('完成奇遇可拾得潮石',2)
  if(groundMode())return showLine('起飞后，可在岛岸上方使用潮石',2.5)
  const land=shorelineSupply()
- if(!land)return showLine('再靠近岛岸一些，便可使用潮石',2.2)
+ if(!land||land.wild)return showLine('再靠近自筑岛岸一些，便可使用潮石',2.2)
  if(cargo.tideUntil>t)return
  cargo.tideUntil=t+1.25
  journal.charges--
@@ -163,6 +163,7 @@ function shiftEncounter(shift){
  shift(encounter.root.position);shift(encounter.mark);shift(eventPrev)
 }
 function encounterFrame(dt){
+ if(family.pod&&!wonder&&!encounter&&!mail)return
  if(wonderPass(dt))return
  if(mail)return mailFrame(dt)
  if(!journal.eventsOn||shelf.mode||guide){if(encounter)retireEvent();return}
@@ -272,7 +273,7 @@ function encounterFrame(dt){
 function encounterHud(){
  const charges=journal.charges
  const touch=isTouch()
- const shore=!!charges&&!groundMode()&&!!shorelineSupply()
+ const shore=!!charges&&!groundMode()&&!seaMoment.move&&!!shorelineSupply()&&!shorelineSupply().wild
  const canScatter=shore&&!(cargo.tideUntil>t)
  $('currentCharge').hidden=touch?!canScatter:!charges||groundMode()
  touchAction('chargeBtn',touch&&canScatter)

@@ -51,15 +51,20 @@ function tuneResolution(dt,moving){
  if(Math.abs(r.getPixelRatio()-ratio)>.0001){r.setPixelRatio(ratio);resizeCount++}
 }
 const uniforms={
+ tide:{value:new T.Vector4(1e5,1e5,0,0)},sidewind:{value:new T.Vector4(0,1,0,0)},windRead:{value:0},
  swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
  lee:{value:[new T.Vector4(0,0,1,0),new T.Vector4(0,0,1,0)]},
+ swims:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,0))},fin:{value:new T.Vector2()},
  glass:{value:V()},climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
  guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
 const common=`
-uniform vec4 guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9], lee[2];
+uniform vec4 swims[3];
+uniform vec2 fin;
+uniform float windRead;
+uniform vec4 sidewind,tide,guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9], lee[2];
 uniform vec2 air;
 #define night air.x
 #define flurry air.y
@@ -89,7 +94,9 @@ float wave(vec2 p){
   float influence=1.-smoothstep(lee[k].z*.36,lee[k].z,distance(p,lee[k].xy));
   calm=max(calm,lee[k].w*influence);
  }
- return (1.-.994*calm)*(climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w));
+ float shore=1.-smoothstep(64.,96.,distance(p,tide.xy));
+ calm=max(calm,shore*.988);
+ return shore*tide.z+(1.-.994*calm)*(climate.y*.24*sin(.126*p.x+.28*p.y+t*.63+swellShift.x)+.58*sin(.126*p.x+.28*p.y+t*1.03+swellShift.x)+.31*sin(.45*p.x-.186*p.y+t*1.49+swellShift.y)+.17*sin(.18*p.x+.67*p.y-t*1.85+swellShift.z)+.09*sin(-.87*p.x+.57*p.y+t*2.1+swellShift.w));
 }
 vec3 skyTop(){
  vec3 deep=mix(vec3(.072,.136,.214),vec3(.116,.147,.255),dawn);
@@ -191,7 +198,10 @@ const firstTile=surface(1,waterTile(0,0),`
  vec2 p=wp.xz;
  float dist=length(wp-cameraPosition);
  vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));if(n.y<0.)n=-n;
- float l=clamp(.395+.176*wp.y+.97*n.z+.59*n.x,0.,1.);
+ float shoalDistance=distance(p,tide.xy);
+ float shoal=1.-smoothstep(64.,96.,shoalDistance);
+ float waveY=wp.y-shoal*tide.z;
+ float l=clamp(.395+.176*waveY+.97*n.z+.59*n.x,0.,1.);
  col=mix(vec3(.035,.088,.15),vec3(.326,.483,.557),l);
  col=mix(col,vec3(.026,.055,.095)+vec3(.13,.196,.248)*l,night);
  col=mix(col,vec3(.226,.294,.355)+vec3(.26,.31,.327)*l,flurry*.67);
@@ -205,10 +215,32 @@ const firstTile=surface(1,waterTile(0,0),`
   +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
  col+=vec3(.22,.115,.055)*climate.z*path*(.46+rippleLight);
  if(glass.z>.001){vec3 mirror=reflect(d,vec3(0.,1.,0.));vec3 tint=mix(horizon(mirror),skyTop(),1.-exp(-4.02*max(0.,mirror.y)));tint+=.66*pow(max(0.,dot(mirror,sun)),222.);col=mix(col,tint,.9*glass.z*(1.-smoothstep(28.,44.,distance(p,glass.xy))));}
- float edge=smoothstep(.72,.79,wp.y+.091*rippleLight);
- float breaks=smoothstep(.53,.8,wp.y+(.45*rippleLight)-.29);
+ float edge=smoothstep(.72,.79,waveY+.091*rippleLight);
+ float breaks=smoothstep(.53,.8,waveY+(.45*rippleLight)-.29);
  col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);
- col+=vec3(.281,.29,.286)*smoothstep(.936,.985,wp.y+.046*rippleLight);
+ col+=vec3(.281,.29,.286)*smoothstep(.936,.985,waveY+.046*rippleLight);
+ if(shoal>0.){
+  vec2 b=p-tide.xy;
+  float seam=abs(b.y-.32*b.x+4.7*sin(b.x*.083));
+  float sand=(1.-smoothstep(6.,19.,seam+pow(abs(b.x)*.033,2.)*6.))*(1.-step(1.5,tide.w));
+  float lightBand=smoothstep(.49,.88,rippleLight+.075*sin(.4*b.y+.17*b.x));
+  vec3 tint=mix(vec3(.115,.267,.335),vec3(.33,.55,.59),l);
+  tint+=vec3(.16,.132,.076)*sand+vec3(.062,.076,.079)*lightBand;
+  col=mix(col,tint*(1.-.6*night),shoal*.67);
+ }
+ // Light slides along the creases, pointing downwind even with sound muted.
+ if(windRead>.01 && dist<131.){
+  float along=dot(p,sidewind.xy)+sidewind.w+4.6*t;
+  float across=dot(p,vec2(sidewind.y,-sidewind.x))+sidewind.z;
+  float a=fract(along/47.);
+  float b=fract(across/31.);
+  float u=fract(a*3.+floor(b*5.)*.37);
+  float v=abs(fract(b*5.+.07*sin(a*12.56637))-.5);
+  float reach=smoothstep(.05,.69,u)*(1.-smoothstep(.71,.84,u));
+  float band=(1.-smoothstep(.004,.016+.018*reach,v))*reach;
+  band+=.39*(1.-smoothstep(.002,.014,abs(v-.056)))*reach*reach;
+  col+=vec3(.74,.89,.91)*windRead*band*(1.-smoothstep(65.,131.,dist))*smoothstep(5.,16.,dist);
+ }
  // Wing-shaped shadow and twin paper-thin wakes, driven by actual speed.
  vec2 delta=p-bird.xz;
  vec2 local=vec2(dot(delta,vec2(glide.y,-glide.x)),dot(delta,glide.xy));
@@ -244,6 +276,24 @@ const firstTile=surface(1,waterTile(0,0),`
   col+=vec3(.22,.257,.275)*wind*(.48+rippleLight);
  }
  // Foamy bow wash around the paper boat and the surfacing whale.
+ if(swims[0].z>.001&&dist<195.){
+  for(int i=0;i<3;i++){
+   vec4 a=swims[i];vec2 rel=p-a.xy;
+   if(a.w>.005 && dot(rel,rel)<939.){
+    vec2 localFin=vec2(dot(rel,fin),dot(rel,vec2(-fin.y,fin.x)))/max(.18,a.z);
+    float v=localFin.x;
+    float sideFin=abs(localFin.y);
+    float rad=length(vec2((v+3.)/13.8,sideFin/3.69));
+    float arch=abs(rad-.93+.057*wp.y+.024*sin(v*.93+t*1.91));
+    float tr=1.-smoothstep(.2,1.3,rad);
+    float washFin=1.-smoothstep(.033,.142,arch);
+    float bow=1.-smoothstep(.062,.7,abs(sideFin-3.46-.24*v-.16*sin(.9*v-3.5*t)));
+    float stern=bow*smoothstep(-.6,4.7,v)*(1.-smoothstep(9.,26.,v));
+    col=mix(col,vec3(.059,.178,.231)*(1.-.74*night),.58*a.w*tr);
+    col+=vec3(.65,.774,.751)*a.w*(.59+.41*rippleLight)*(.63*washFin+.48*stern)*(1.-.69*night);
+   }
+  }
+ }
  if(guest.w>.001){
   vec2 toward=p-guest.xy;
   if(dot(toward,toward)<1350.){

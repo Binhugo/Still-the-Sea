@@ -45,7 +45,7 @@ function frame(now){
  else if(!opening.active){pos.z-=dt*3.4;recenterSea()}
  uniforms.bird.value.copy(pos)
  uniforms.glide.value.set(sin(yaw),cos(yaw),max(0,1-(pos.y-1.55)/2.9),min(1,speed/21))
- if(flying)sampleWake()
+ if(flying){sampleWake();drawCrossWind(dt);paperVisitor(dt)}
  // Lift the outer feathers above the crests during the skim.
  const skim=max(0,min(1,(4-pos.y+groundSurface(pos.x,pos.z))/2.4))
  const gale=uniforms.climate.value.y
@@ -86,6 +86,7 @@ function frame(now){
   tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck,.87*rollTuck)
   wing.rotation.z+=s*tuck*.19
   tip.rotation.x=.15*effort*cos(phase-.5)
+  tip.rotation.z+=s*.14*reedWind.lead*max(0,s*reedWind.side)*(1-coast.fold)
   if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
  }
  for(let {s,tail} of tails){

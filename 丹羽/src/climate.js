@@ -47,7 +47,9 @@ function speedTime(){
 function climateStep(dt){
  const cycle=skyMode===4
  if(cycle&&flying&&!paused&&!pending){
-  const fast=settled()?min(jumpLight,dt*38):0
+  let fast=settled()?min(jumpLight,dt*38):0
+  if(fast&&coast.reef?.wild&&groundSurface(pos.x,pos.z)<tidalLevel(fast+12)+.19)fast=jumpLight=0
+  if(fast)ocean.clock=seaTime(fast)
   jumpLight=settled()?max(0,jumpLight-fast):0
   almanac=(almanac+dt+fast)%720
  }

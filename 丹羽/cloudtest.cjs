@@ -28,7 +28,7 @@ fs.mkdirSync(out,{recursive:true})
   await p.addInitScript(({local,remote,mode})=>{
    const raf=requestAnimationFrame
    window.requestAnimationFrame=f=>f.name==='frame'?0:raf(f)
-   const key='danyu.reef.3'
+   const key='danyu.reef.5'
    if(!localStorage.getItem(key))localStorage.setItem(key,local)
    if(mode==='legacy')localStorage.setItem('danyu.reef.1',local)
    if(mode==='quota'){
@@ -39,7 +39,7 @@ fs.mkdirSync(out,{recursive:true})
     }
    }
    const state=window.fake={remote,updates:[],sent:[],calls:0,copied:false,revision:'file-b'}
-   const object=()=>({uuid:'voyage',name:mode==='legacy'?'still_the_sea':'still_the_sea_v4',fileId:state.revision})
+   const object=()=>({uuid:'voyage',name:mode==='legacy'?'still_the_sea':'still_the_sea_v5',fileId:state.revision})
    function write(args,name){
     state.updates.push([name,args.archiveMetaData.name,args.archiveUUID])
     state.remote=state.raw
@@ -95,7 +95,7 @@ fs.mkdirSync(out,{recursive:true})
     }else{
      assert.equal(res.prev,1)
      assert.equal(res.cloud,0)
-     assert.deepEqual(res.updates.map(row=>row.slice(0,2)),[[mode==='legacy'?'create':'update','still_the_sea_v4']])
+     assert.deepEqual(res.updates.map(row=>row.slice(0,2)),[[mode==='legacy'?'create':'update','still_the_sea_v5']])
      if(mode==='legacy')assert.equal(await p.evaluate(()=>localStorage.getItem(legacyKey)),fixture.local)
     }
    }

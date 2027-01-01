@@ -138,7 +138,7 @@ document.addEventListener('mousedown',e=>{
 document.addEventListener('mouseup',e=>{if(e.button===0&&!touchInput)endLook()})
 canvas.onwheel=e=>{
  if(opening.active)return
- if(shelf.mode&&!paused){e.preventDefault();shelf.range=max(5,min(57,shelf.range-e.deltaY*(e.deltaMode?.8:.024)));return}
+ if((shelf.mode||seaMoment.move)&&!paused){e.preventDefault();shelf.range=max(5,min(57,shelf.range-e.deltaY*(e.deltaMode?.8:.024)));return}
  if(first)return
  e.preventDefault()
  zoom=min(2.4,max(.63,zoom*Math.exp(e.deltaY*(e.deltaMode ? .035 : .001))))
@@ -291,10 +291,11 @@ bindHold('flightStick',e=>{
 // finger on each. Only the last release ends a continuous throw.
 function syncThrow(){
  const wasHeld=cargo.held
- cargo.held=!groundMode()&&(throttle.throwing||$('drop').classList.contains('pressed'))
+ cargo.held=!seaMoment.move&&!groundMode()&&(throttle.throwing||$('drop').classList.contains('pressed'))
  if(cargo.held&&!wasHeld)drop()
 }
 function slideThrow(active){
+ if(seaMoment.move)active=false
  if(throttle.throwing===active)return
  throttle.throwing=active
  $('drop').classList.toggle('sliding',active)
@@ -304,8 +305,10 @@ bindHold('drop',()=>settled()?jumpFromGround():syncThrow(),syncThrow)
 $('drop').onclick=e=>{if(e.detail===0&&$('drop').getAttribute('aria-disabled')!=='true')settled()?jumpFromGround():drop()}
 $('touchBank').onclick=()=>{toggleShaping();coastHud()}
 bindHold('touchSail',()=>{keys.ShiftRight=true},()=>{keys.ShiftRight=false})
+$('liftStone').onclick=()=>{liftOrPlace();coastHud()}
+$('returnStone').onclick=()=>{putBack();coastHud()}
 $('touchRange').onclick=()=>{
- if(!flying||paused||pending||!shelf.mode)return
+ if(!flying||paused||pending||!shelf.mode&&!seaMoment.move)return
  shelf.range=[6,12,17,25,37,49,57].find(r=>r>shelf.range+.4)||6
  coastHud()
 }

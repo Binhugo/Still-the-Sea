@@ -5,7 +5,7 @@ function lanePower(a,b){
  return runs===null?0:1-Math.exp(-runs/5)
 }
 function embarkAt(){
- if(settled())return coast.reef
+ if(settled())return coast.reef.wild?null:coast.reef
  const a=nearestReef
  return a&&metersTo(pos,a)<=approachOf(a)?a:null
 }
@@ -38,7 +38,7 @@ function crossWaters(){
  const a=w.tracked
  if(a&&!boundToCoast()&&metersTo(pos,a)>min(reefRadius(a)*.68+6,18))w.departed=true
  let port=settled()?coast.reef:nearestReef
- if(!port||!settled()&&metersTo(pos,port)>reefRadius(port)+6)return
+ if(!port||port.wild||!settled()&&metersTo(pos,port)>reefRadius(port)+6)return
  if(!settled()&&!mooring(shoreIndex(port)))return
  if(port!==a){
   if(a&&w.departed){

@@ -16,8 +16,9 @@ try{
   yaw=1.101;speed=36;pos.set(0,12,0)
   const n=48000,dt=1/16
   for(let i=1;i<=n;i++){
+   // Predict the advancing tide at the same time as the wave before crossing the origin.
+   let before=swell(pos.x-sin(yaw)*speed*dt,pos.z-cos(yaw)*speed*dt,t+dt)
    t+=dt
-   let before=swell(pos.x-sin(yaw)*speed*dt,pos.z-cos(yaw)*speed*dt)
    fly(dt)
    sampleWake()
    waveError=Math.max(waveError,Math.abs(swell(pos.x,pos.z)-before))

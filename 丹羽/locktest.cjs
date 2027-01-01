@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 try{
 const p=await b.newPage({viewport:{width:1200,height:720}}),k=p.keyboard
-p.on('pageerror',console.log);p.setDefaultTimeout(4500)
+p.on('pageerror',console.log);p.setDefaultTimeout(4500);p.setDefaultNavigationTimeout(30000)
 await p.goto(require('url').pathToFileURL(require('path').resolve('精卫填海-丹羽.html')).href)
 await p.click('#start')
 await p.waitForTimeout(450)

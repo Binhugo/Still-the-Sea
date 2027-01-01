@@ -32,7 +32,7 @@ function collectWork(data){
 function assignWork(key){
  if(!['gull','swift'].includes(key))return false
  if(journal.stay?.kind===key){journal.stay=null;markJournal();return true}
- if(!settled()||!journal.bonds[key]||journal.stay)return false
+ if(!onMadeLand()||!journal.bonds[key]||journal.stay)return false
  if(key===journal.friend){journal.friend=null;refreshFriend()}
  journal.stay={kind:key,id:isles.indexOf(coast.reef),age:0}
  markJournal();return true
@@ -47,10 +47,10 @@ function workButtons(key){
   $('rank').textContent='留守'+(who?'　'+siteName(who):'')
   $('benefit').textContent=task
   $('packNote').textContent='可随时唤回。远行期间照常工作，暂停时歇息。'
- }else if(settled()&&!s)$('packNote').textContent='可请它留下，'+task+'。'
+ }else if(onMadeLand()&&!s)$('packNote').textContent='可请它留下，'+task+'。'
  else if(s)$('packNote').textContent='已有一位伙伴在岛上。可召回后再安排。'
  else $('packNote').textContent='降落后可以请它留守，'+task+'。'
- if(on||settled()&&!s)smallButton(on?'结束留守':'留守本岛',()=>{assignWork(key);drawPack()},$('applyRow'),'wear')
+ if(on||onMadeLand()&&!s)smallButton(on?'结束留守':'留守本岛',()=>{assignWork(key);drawPack()},$('applyRow'),'wear')
 }
 const worker=group(scene),harvesters={}
 function keepWatch(dt){

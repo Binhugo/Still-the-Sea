@@ -97,6 +97,8 @@ function recenterSea(){
  if(stride.jump){shift(stride.jump.from);shift(stride.jump.to)}
  if(stride.step)for(const p of [stride.step.from,stride.step.to,stride.step.heel,stride.step.target])shift(p)
  shift(shelf.root.position)
+ shiftPatch(x,z)
+ if(family.pod)shift(family.pod.root.position)
  if(updraft)shift(updraft)
  shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)
  for(const b of bits)shift(b)

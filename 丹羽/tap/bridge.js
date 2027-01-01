@@ -40,7 +40,7 @@
  }
  if(!canSync)return
 
- const archive='still_the_sea_v4',legacy='still_the_sea',linkKey=saveKey+'.tap.revision',clockKey=saveKey+'.tap.next'
+ const archive='still_the_sea_v5',olderSlots=['still_the_sea_v4','still_the_sea'],linkKey=saveKey+'.tap.revision',clockKey=saveKey+'.tap.next'
  function invoke(m,key,args={}){
   let timer
   return new Promise((success,fail)=>{
@@ -50,7 +50,7 @@
   }).finally(()=>clearTimeout(timer))
  }
  const revision=v=>JSON.stringify([v.uuid,v.fileId])
- const describe=v=>v?v.reefs.length+' 岛 · '+v.reefs.reduce((n,row)=>n+row[2],0)+' 石 · '+v.distance+' 米 · '+archiveLabel(v):'尚无进度'
+ const describe=v=>v?v.reefs.length+' 岛 · '+v.reefs.reduce((n,row)=>n+row[2],0)+' 石 · '+v.distance+' 米 · '+archiveLabel(v)+seaLabel(v):'尚无进度'
  const entry=document.createElement('button')
  entry.id='titleCloud';entry.hidden=true
  $('actions').before(entry)
@@ -110,7 +110,7 @@
    const list=await invoke(cloud,'getArchiveList')
    if(!Array.isArray(list?.saves))throw Error()
    const preferred=list.saves.filter(s=>s.name===archive)
-   const matches=preferred.length?preferred:list.saves.filter(s=>s.name===legacy)
+   const matches=preferred.length?preferred:(olderSlots.map(key=>list.saves.filter(s=>s.name===key)).find(rows=>rows.length)||[])
    const remote=matches[0]
    if(matches.length>1||remote&&(!remote.uuid||!remote.fileId))throw Error()
    const rev=remote&&revision(remote)
@@ -133,7 +133,7 @@
    }
    if(changedElsewhere())throw Error()
    const raw=lastWritten,data=readVoyage(raw)
-   if(!data){status.textContent='筑起第一座岛后同步';return}
+   if(!data){status.textContent='飞过一段海后同步';return}
    if(remote&&rev===localStorage.getItem(linkKey)&&baseline===raw&&rev!==approved){status.textContent='已与云端同步';return}
    const delay=Number(localStorage.getItem(clockKey))-Date.now()
    if(delay>0&&delay<=61000){

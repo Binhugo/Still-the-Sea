@@ -1,12 +1,12 @@
 // Local free-flight progress. Never overwrite a save just for viewing the title.
-const legacyKey='danyu.reef.1',saveKey='danyu.reef.3'
+const legacyKey='danyu.reef.1',saveKey='danyu.reef.5',olderKeys=['danyu.reef.3',legacyKey]
 const validSaveSize=s=>s.length<=2000000&&(s.length<=660000||new TextEncoder().encode(s).length<=2000000)
 let saved=null,maySave=true
 function readVoyage(raw){
  if(!raw||!validSaveSize(raw))return null
  try{
   const v=JSON.parse(raw)
-  if(![1,2,3].includes(v?.version)||!Array.isArray(v.reefs)||(v.version===1&&!v.reefs.length)||v.reefs.length>12000)return null
+  if((!Number.isInteger(v?.version)||v.version<1||v.version>voyageFormat)||!Array.isArray(v.reefs)||(v.version===1&&!v.reefs.length)||v.reefs.length>12000)return null
   if(!Number.isSafeInteger(v.last)||v.last<(v.reefs.length?0:-1)||v.last>=v.reefs.length)return null
   if(!Number.isSafeInteger(v.distance)||v.distance<0)return null
   const cells=new Map()
@@ -28,7 +28,7 @@ function readVoyage(raw){
   const book=cleanBook(v.version>=2?v.book:null,v.reefs.reduce((sum,row)=>sum+row[2],0))
   if(book.stay&&book.stay.id>=v.reefs.length)book.stay=null
  const visits=Array.isArray(v.visits)?v.visits.filter(i=>Number.isInteger(i)&&i>=0&&i<v.reefs.length):[]
-  return {version:3,hearth:readHearth(v),timeOfDay:Number.isFinite(v.timeOfDay)&&v.timeOfDay>=0&&v.timeOfDay<720?v.timeOfDay:96,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
+  return {version:voyageFormat,ocean:oceanRecord(v),hearth:readHearth(v),timeOfDay:Number.isFinite(v.timeOfDay)&&v.timeOfDay>=0&&v.timeOfDay<720?v.timeOfDay:96,book,visits,...readShelves(v),...readAtlas(v),places:readDecor(v),reefs:v.reefs,last:v.last,distance:v.distance,rim,boost:[1,2,3,4,5].includes(v.boost)?v.boost:0}
  }catch{return null}
 }
 let lastWritten=null
@@ -36,7 +36,13 @@ function loadSea(){
  try{
   lastWritten=localStorage.getItem(saveKey)
   if(lastWritten===null){
-   const original=localStorage.getItem(legacyKey)
+   const sources=olderKeys.map(k=>localStorage.getItem(k)).filter(Boolean)
+   // Never treat a newer format in the most recent slot as a missing save.
+   if(sources.length){
+    try{if(JSON.parse(sources[0])?.version>voyageFormat){maySave=false;return null}}catch{}
+   }
+   const original=sources.find(raw=>readVoyage(raw))
+   if(sources.length&&!original)maySave=false
    if(original&&readVoyage(original)){
     // Keep the original untouched for the previous client. A migration cannot discard it.
     try{localStorage.setItem(saveKey,original);lastWritten=original}
@@ -46,7 +52,7 @@ function loadSea(){
   const data=readVoyage(lastWritten)
   if(lastWritten&&!data)maySave=false
   return data
- }catch{return null}
+ }catch{maySave=false;return null}
 }
 function saveIslands(){
  // When saving between the five impacts of a paid scatter, include the
@@ -60,13 +66,13 @@ function saveIslands(){
 function voyageText(){
  if(saved&&!flying)return JSON.stringify({...saved,book:journal})
  return JSON.stringify({
-  version:3,hearth,timeOfDay:almanac,...packShoals(),links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
+  version:voyageFormat,ocean:oceanData(),hearth,timeOfDay:almanac,...packShoals(),links:routes,names:chartNames(),places:packPlaces(isles),book:journal,visits:isles.flatMap((v,i)=>v.visited?[i]:[]),boost:coast.boost,rim:Object.fromEntries(isles.flatMap((v,i)=>v.rim?[[i,v.rim]]:[])),reefs:saveIslands(),last:isles.indexOf(goal),distance:Math.floor(keptDistance+tripDistance)
  })
 }
 function saveSea(){
  collectStamps()
  collectLeaves()
- if(!maySave||((!isles.length||!flying)&&!journalDirty))return
+ if(!maySave||((!flying||(!isles.length&&!oceanPlayed()))&&!journalDirty))return false
  try{
   if(localStorage.getItem(saveKey)!==lastWritten){
    maySave=false
@@ -93,7 +99,8 @@ function restoreSea(){
  if(!saved)return
  hearth=saved.hearth
  previousFinds()
- if(!saved.reefs.length){saved=null;return}
+ wakeOcean(saved)
+ if(!saved.reefs.length){loadShoals(saved);keptDistance=saved.distance;lostAtSea();saved=null;return}
  routes=saved.links
  connectPorts(hearth)
  const visited=new Set(saved.visits)
@@ -128,6 +135,7 @@ function reefChanged(reef,was=reef.n-1,amount=1,source='player'){
  saveSea()
 }
 function toggleGuide(){
+ if(seaMoment.way&&!guide){seaMoment.way=null;showLine('航标已收起',1.4);return}
  if(windTrip.to){endBreeze();showLine('已离开风路',1.5);return}
  if(mail){
   mail.direct=!mail.direct
@@ -151,12 +159,13 @@ function inRange(){
  return stoneTarget(forecast,projected)===goal
 }
 function plotGoal(){
- const hidden=!flying||paused||pending||!goal||!guide||mail&&mail.active>=0&&!mail.direct||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
+ const sea=bearingSea(),target=sea||goal
+ const hidden=!flying||paused||pending||!target||!guide&&!sea||mail&&mail.active>=0&&!mail.direct||lens.held||!!lens.home||groundMode()||coast.mode==="circle"
  beacon.hidden=hidden
  if(hidden)return
- const d=metersTo(pos,goal)
+ const d=metersTo(pos,target)
  cam.updateMatrixWorld()
- projected.set(goal.x,reefHeight(goal.n)+1.35,goal.z).applyMatrix4(cam.matrixWorldInverse)
+ projected.set(target.x,sea?2:reefHeight(goal.n)+1.35,target.z).applyMatrix4(cam.matrixWorldInverse)
  const z=-projected.z
  let px=projected.x*cam.projectionMatrix.elements[0],py=-projected.y*cam.projectionMatrix.elements[5]
  const limitX=min(.86,1-138/innerWidth),limitY=.63
@@ -173,9 +182,9 @@ function plotGoal(){
  beacon.style.top=top+'%'
  beacon.classList.toggle('edge',outside)
  beacon.style.setProperty('--angle',Math.atan2(py,px*cam.aspect)+'rad')
- const aim=inRange()
+ const aim=!sea&&inRange()
  beacon.classList.toggle('in-range',aim)
- const info=aim?'可投石':reefName(goal.n)+' · '+(d>999?(d/1000).toFixed(1)+' km':Math.round(d)+' m')
+ const info=aim?'可投石':(sea?sea.name:reefName(goal.n))+' · '+(d>999?(d/1000).toFixed(1)+' km':Math.round(d)+' m')
  if($('range').textContent!==info)$('range').textContent=info
 }
 function hud(){
@@ -190,7 +199,7 @@ function hud(){
   const node=$(id)
   if(node.textContent!==value)node.textContent=value
  }
- const carried=shelf.mode?'筑堤 '+Math.round(shelf.range)+' m　'+carryCount()+' 石':supplyMeter()?'可打水漂':capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
+ const carried=seaMoment.move?'移石　·　'+Math.round(shelf.range)+' m':shelf.mode?'筑堤 '+Math.round(shelf.range)+' m　'+carryCount()+' 石':supplyMeter()?'可打水漂':capacity()>1?'石篓 '+carryCount()+' / '+capacity():status
  label('carry',carried+(coast.boost>0?'　蓄势 ×'+coast.boost:''))
  label('total','已筑 '+count+' 石')
  label('height',String(Math.round(pos.y)))
@@ -198,11 +207,12 @@ function hud(){
  label('velocity',String(Math.round(velocity)))
  $('stoneHUD').classList.toggle('empty',!pebble.visible)
  $('hint').classList.toggle('faded',flying&&t>hintUntil)
- $('guideBtn').hidden=(!goal&&!windTrip.to)||!flying
- label('guideBtn',windTrip.to?'离风':mail?(mail.direct?'拾灯':'直达'):guide?'收起航标':'寻礁')
+ $('guideBtn').hidden=(!goal&&!windTrip.to&&!seaMoment.way)||!flying
+ label('guideBtn',seaMoment.way?'收起航标':windTrip.to?'离风':mail?(mail.direct?'拾灯':'直达'):guide?'收起航标':'寻礁')
 }
 saved=loadSea()
 if(saved)journal=saved.book
+if(saved&&!saved.reefs.length&&saved.ocean?.known.length)msg.textContent='沿上次的潮痕继续飞行'
 if(saved?.reefs.length)msg.textContent='从上次筑起的礁石附近出发'
 refreshFriend()
 window.addEventListener('pagehide',saveSea)

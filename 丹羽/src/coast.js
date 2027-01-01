@@ -12,7 +12,7 @@ function localReef(){
  if(coast.reef)return coast.reef
  if(shoalFloor(pos.x,pos.z)>1.21){const owner=shoalOwner(pos);if(owner)return owner}
  if(guide&&goal&&metersTo(pos,goal)<=approachOf(goal))return goal
- return nearestReef&&metersTo(pos,nearestReef)<=approachOf(nearestReef)?nearestReef:null
+ return nearestReef&&metersTo(pos,nearestReef)<=approachOf(nearestReef)?nearestReef:closePatch()
 }
 function shorelineSupply(){
  if(coast.reef)return coast.reef
@@ -23,7 +23,7 @@ function shorelineSupply(){
 }
 function freeCoast(){
  clearTouchControls()
- coast.reef=null;coast.mode='free'
+ coast.reef=null;coast.mode='free';seaMoment.escape=null
  coast.rested=0;coast.turn=0
  terrainLift=max(0,pos.y-64);speed=max(5,speed)
  homeLook()
@@ -41,7 +41,7 @@ function assignCoast(mode,reef){
  coast.startYaw=yaw;coast.startTilt=tilt
  coast.turn=bank
  rollInput=0;rollVelocity=0;terrainLift=0
- if(!lens.held)homeLook()
+ if(!lens.held&&!(manualView()&&lens.kept))homeLook()
 }
 function perchY(reef){
  const s=coast.site
@@ -68,10 +68,11 @@ function landOrFly(selected=null){
  cargo.held=false
  keys.Space=false
  coast.rested=0
- if(!guide)goal=reef
+ if(!guide&&!reef.wild)goal=reef
  $('line').classList.remove('show')
 }
 function riseFromLand(){
+ seaMoment.escape=null
  const reef=coast.reef
  assignCoast('leave',reef)
  coast.roof=wingRoof(pos)
@@ -81,12 +82,14 @@ function riseFromLand(){
  keys.Space=false;cargo.held=false
 }
 function circleIsland(selected=null){
+ if(seaMoment.move)return showLine('先放下衔着的石头',1.6)
  if(!flying||pending||paused)return
  if(coast.mode==='circle'){freeCoast();showLine('离开环飞',1.4);return}
  if(groundMode()&&!settled())return
  const reef=selected||localReef()
  if(!reef&&requestApproach('circle'))return
  if(!reef)return showLine('靠近岛岸后可环飞',2.2)
+ if(reef.wild)return showLine('这里适合歇脚，绕岛需靠近自筑岛',2)
  const start=settled()
  coast.lifting=start
  assignCoast('circle',reef)
@@ -98,7 +101,7 @@ function circleIsland(selected=null){
  coast.sign=across<0?-1:1
  coast.targetHeight=reefHeight(reef.n)+5.8
  speed=start?min(15,coast.cruise):speed
- if(!guide)goal=reef
+ if(!guide&&!reef.wild)goal=reef
  showLine(isTouch()?'按住投石连续扩建，轻触「离开」结束环飞':'按住空格连续扩建　·　Q 离开环飞',3.2)
 }
 function guidedFlight(dt){
@@ -139,17 +142,18 @@ function guidedFlight(dt){
   if(u>=1){
    c.mode='rest';c.elapsed=c.rested=0;speed=0
    pos.set(c.site.x,floor,c.site.z);fixFeet()
-   touchShore(reef)
+   if(!reef.wild)touchShore(reef)
    tilt=0
    saveSea()
   }
  }else if(c.mode==='rest'){
+  if(avoidTide())return
   walkMove(dt)
   speed=0;tilt=0
   if(!stride.walking)c.rested+=dt
-  if(!stride.walking&&c.rested>=3&&c.rested-dt<3){
-   c.boost=hasPlace(reef,'pier')||hasPlace(reef,'nest')?5:3
-   restedAt(reef)
+  if(!c.reef.wild&&!stride.walking&&c.rested>=3&&c.rested-dt<3){
+   c.boost=hasPlace(c.reef,'pier')||hasPlace(c.reef,'nest')?5:3
+   restedAt(c.reef)
    saveSea()
   }
  }else if(c.mode==='leave'){
@@ -172,7 +176,7 @@ function guidedFlight(dt){
 // Check eaves and canopies beyond the folded footprint. A tower beside
 // the landing site can be taller than the first few metres of the climb.
 function wingRoof(site){
- let top=0
+ let top=rockyHeight(site.x,site.z,2)
  for(const r of nearReefs){
   const size=max(1,r.mesh.scale.x)
   for(const o of r.obstacles){
@@ -193,6 +197,7 @@ function updatePerch(dt){
  if(coast.fold<.0005&&target===0)coast.fold=0
 }
 function refill(dt){
+ if(seaMoment.move)return
  chargeSkim(dt)
  resupply(dt,shorelineSupply(),pos.y<2.85)
  if((keys.Space||cargo.held)&&pebble.visible&&t>=cargo.cooldown&&!groundMode())drop()
@@ -201,7 +206,7 @@ function stoneButton(airborne){
  const button=$('drop')
  const land=settled()
  const canThrow=pebble.visible&&t>=cargo.cooldown
- const enabled=land?!stride.jump:airborne
+ const enabled=land?!stride.jump:airborne&&!seaMoment.move
  // Empty is still pressable, so holding through the last part of a charge
  // can release the stone immediately, even after a slide from boost.
  touchAction('drop',true,land?'跳跃':'投石',enabled,enabled&&(land||canThrow))
@@ -234,23 +239,25 @@ function coastHud(){
  const landing=active||preparing
  const sail=free&&!landing&&!shelf.mode
  if(!sail)touchReleases.get('touchSail')()
- touchAction('touchBank',free,shelf.mode?'收堤':'筑堤')
+ touchAction('touchBank',free&&!seaMoment.move,shelf.mode?'收堤':'筑堤')
  if($('touchBank').ariaPressed!==String(shelf.mode))$('touchBank').ariaPressed=String(shelf.mode)
- touchAction('touchRange',free&&shelf.mode,Math.round(shelf.range)+'米')
+ updateStoneHandle(moving)
+ touchAction('touchRange',free&&(shelf.mode||!!seaMoment.move),Math.round(shelf.range)+'米')
  touchAction('touchSail',sail)
  // Both thumb positions stay occupied through all flight and landing phases.
  // The upper slot exits construction, cancels landing or starts takeoff.
  touchAction('touchSpeed',!onLand&&!shelf.mode,null,airborne)
  touchAction('touchBrake',airborne&&!shelf.mode)
  touchAction('recenterView',manualView()&&lens.kept&&!lens.held&&!lens.home)
- if($('buildBtn').hidden===settled())$('buildBtn').hidden=!settled()
+ $('buildBtn').hidden=!onMadeLand()
  pad.hidden=!moving
  stoneButton(airborne)
  touchAction('landButton',landing&&c.mode!=='leave',settled()?'起飞':c.mode==='approach'?'取消':'栖息')
- touchAction('orbitButton',landing&&moving,c.mode==='circle'?'离开':'绕岛')
+ touchAction('orbitButton',landing&&moving&&!reef?.wild&&!seaMoment.move,c.mode==='circle'?'离开':'绕岛')
  $('closeToLand').hidden=!active
  document.body.classList.toggle('resting',settled())
  if(!active)return
+ if(reef.wild&&reef.notice&&$('line').textContent===reef.notice)$('line').classList.remove('show')
  const circle=c.mode==='circle'
  const f=settled()?'起飞':c.mode==='approach'?'取消':'栖息'
  const q=circle?'离开':'绕岛'
@@ -261,8 +268,8 @@ function coastHud(){
   else line=c.rested<3?'休憩　'+Math.floor(c.rested/3*100)+'%':'歇息中'
  }
  const label=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value}
- label('landName',siteName(reef)+'　·　'+reef.n+' 石'+(line?'　'+line:''))
- const caption=isTouch()?'':c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 I 营造':''):'')
+ label('landName',siteName(reef)+'　·　'+(reef.wild?(reef.kind===2?'天然孤岛':tidalPhase()):reef.n+' 石')+(line?'　'+line:''))
+ const caption=isTouch()?'':reef.wild?(settled()?'F 起飞　WASD 步行　空格 跳跃':'F 栖息'):c.mode==='leave'?'':'F '+f+(c.mode==='approach'?'':'　 Q '+q)+(settled()?'　 WASD 步行　 Shift 快走　 空格 跳跃'+(reef.n>=3?'　 I 营造':''):'')
  label('landActions',caption)
  if(free&&t<hintUntil)hintUntil=t
 }

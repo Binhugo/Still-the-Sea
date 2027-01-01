@@ -23,7 +23,9 @@ const url=require('url').pathToFileURL(require('path').resolve('精卫填海-丹
    await p.waitForFunction(()=>$('archiveState').textContent.includes('无法读取'))
    assert.deepEqual(await read(),[7,2,1,true])
   }
-  const changed=JSON.stringify({...backup,last:0,reefs:[[56,23,12,14]]})
+  // An edited voyage must never retain marks for a deleted island.
+  assert.equal(await p.evaluate(v=>readVoyage(JSON.stringify({...v,last:0,reefs:[[56,23,12,14]]})),backup),null)
+  const changed=JSON.stringify({...backup,last:0,reefs:[[56,23,12,14]],ocean:{...backup.ocean,marks:[],spits:[]}})
   await upload(changed);await p.click('#cancelSea')
   assert.deepEqual(await read(),[7,2,1,true])
   const apply=async()=>{await Promise.all([p.waitForEvent('load'),p.click('#applySea')]);await open()}

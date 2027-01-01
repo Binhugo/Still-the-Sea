@@ -6,13 +6,13 @@ const directory=path.resolve(__dirname,'测试记录','兼容')
 fs.mkdirSync(directory,{recursive:true})
 const git=(...args)=>require('node:child_process').execFileSync('git',args,{cwd:root,maxBuffer:6000000,windowsHide:true})
 const url=file=>require('node:url').pathToFileURL(path.resolve(file)).href
-const refs=git('for-each-ref','--format=%(refname)','refs/tags','refs/remotes/origin/versions').toString().trim().split(/\s+/)
+const refs=git('for-each-ref','--format=%(refname)','refs/tags','refs/remotes/origin/versions','refs/heads/versions').toString().trim().split(/\s+/)
 function retains(actual,expected,tag){
  if(expected&&typeof expected==='object'&&!Array.isArray(expected)){
   for(const [key,value] of Object.entries(expected))retains(actual?.[key],value,tag+'.'+key)
  }else assert.deepEqual(actual,expected,tag)
 }
-const versions=['1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','1.5.0','1.6.0','1.7.0','1.8.0','1.8.1','1.9.0','2.0.0','2.1.0','2.2.0','2.3.0','2.4.0','2.5.0','2.6.0','3.0.0','3.0.1','3.1.0','3.2.0','3.3.0','3.3.1','3.3.2','3.3.3','3.5.0-test.6','3.6.0-test.1']
+const versions=['1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','1.5.0','1.6.0','1.7.0','1.8.0','1.8.1','1.9.0','2.0.0','2.1.0','2.2.0','2.3.0','2.4.0','2.5.0','2.6.0','3.0.0','3.0.1','3.1.0','3.2.0','3.3.0','3.3.1','3.3.2','3.3.3','3.5.0-test.6','3.6.0-test.1','4.0.0-test.1']
 ;(async()=>{
  const b=await chromium.launch({channel:process.argv[2]||'chrome',args:['--enable-unsafe-swiftshader']})
  try{
@@ -50,7 +50,12 @@ const versions=['1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','1.5.0','1.6.0','1.7.0',
   const source=JSON.parse(old)
   assert(source.reefs.length>0,tag)
   await p.goto(url(path.join(root,'海未平.html')))
-  await p.evaluate(raw=>{maySave=false;localStorage.removeItem(saveKey);localStorage.setItem(legacyKey,raw)},old)
+  const original=await p.evaluate(([raw,v])=>{
+   maySave=false;localStorage.removeItem(saveKey)
+   const key=v>=4?'danyu.reef.'+(v===4?3:v):legacyKey
+   localStorage.setItem(key,raw)
+   return key
+  },[old,parseInt(version)])
   await p.reload()
   const read=()=>p.evaluate(()=>{
    if(!saved)throw Error('Could not restore old save')
@@ -60,7 +65,7 @@ const versions=['1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','1.5.0','1.6.0','1.7.0',
    return {data,maySave}
   })
   const first=await read()
-  assert.equal(await p.evaluate(()=>localStorage.getItem(legacyKey)),old,tag+' legacy original')
+  assert.equal(await p.evaluate(key=>localStorage.getItem(key),original),old,tag+' legacy original')
   assert(first.maySave,tag)
   for(const field of ['reefs','last','distance','names','places','rim','links','shoals','boost','visits','timeOfDay']){
    if(field in source)assert.deepEqual(first.data[field],source[field],tag+' '+field)
@@ -75,7 +80,7 @@ const versions=['1.0.0','1.1.0','1.2.0','1.3.0','1.4.0','1.5.0','1.6.0','1.7.0',
   assert.deepEqual(again.data.reefs,first.data.reefs)
   assert.deepEqual(again.data.places,first.data.places)
   assert.deepEqual(again.data.book.tool,first.data.book.tool)
-  assert.equal(again.data.version,3)
+  assert.equal(again.data.version,await p.evaluate(()=>voyageFormat))
   assert.deepEqual(errors,[])
   console.log(tag,'format',source.version,'-> current x 2 OK')
   await p.close()

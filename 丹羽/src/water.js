@@ -4,7 +4,9 @@ function swell(x,z,clock=t){
  const g=uniforms.glass.value
  let calm=g.z*(1-ease01((Math.hypot(x-g.x,z-g.y)-29)/19))
  for(const u of uniforms.lee.value)if(u.w>.001)calm=max(calm,u.w*bell(Math.hypot(x-u.x,z-u.y)-u.z*.36,u.z*.64))
- return (1-.994*calm)*(uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
+ const shore=tideFactor(x,z)
+ calm=max(calm,shore*.988)
+ return (shore?shore*tidalLevel(clock-t):0)+(1-.994*calm)*(uniforms.climate.value.y*.24*sin(.126*x+.28*z+clock*.63+phase.x)+.58*sin(.126*x+.28*z+clock*1.03+phase.x)+.31*sin(.45*x-.186*z+clock*1.49+phase.y)
   +.17*sin(.18*x+.67*z-clock*1.85+phase.z)+.09*sin(-.87*x+.57*z+clock*2.1+phase.w))
 }
 const sprayShape=new T.OctahedronGeometry(1)
@@ -93,6 +95,7 @@ function stoneTarget(from,land){
  // A player above an island can always add to its coast, even at the
  // altitude ceiling. In open water the original forward throw is unchanged.
  if(coast.mode==='circle')return coast.reef
+ if(nearTidalBed(land)||isProtectedSea(land))return null
  if(guide&&goal&&metersTo(from,goal)<reachOf(goal))return goal
  const here=findReef(from,nearReefs)
  if(here)return here
@@ -219,7 +222,7 @@ function advanceStones(dt){
    f.left-=step
    remaining-=step
    if(f.left>1e-10)break
-   if(f.skips>0&&!reef&&!findReef(p)){
+   if(f.skips>0&&!reef&&!findReef(p)&&!nearTidalBed(p)&&!landBlocked(p)){
     bounceAt(f,t-remaining)
     f.skipped=(f.skipped||0)+1
     continue
@@ -228,7 +231,11 @@ function advanceStones(dt){
    const land=f.manual?pave(p,f.amount,source):impact(p,reef,f.amount,source)
    scene.remove(o);o.geometry.dispose();o.material.dispose()
    falls.splice(i,1)
-   finishThrow(f,land)
+   if(land)finishThrow(f,land)
+   else if(source==='player'){
+    storeStones(min(capacity(),carryCount()+1))
+    showLine('这里留给原来的海岸，石头已放回',2)
+   }
    break
   }
  }

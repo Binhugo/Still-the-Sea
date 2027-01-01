@@ -10,6 +10,7 @@ for(let j=0;j<8;j++){
 }
 folded(smallFold)
 function shoreStory(age){
+ if(coast.reef?.wild)return
  const land=coast.reef,visit=reunions.get(land)
  if(!visit)return false
  const i=shoreIndex(land),cell=hearth.life[i]
