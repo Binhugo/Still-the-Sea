@@ -20,22 +20,28 @@ fs.mkdirSync(out,{recursive:true})
   // distinguishes these two opposite edits.
   pave(V(211,0,-7),1);pave(V(194,0,-16),1)
   const local=voyageText()
+  const herd={...ocean.herd,level:1,met:2,family:1,notch:1,water:[-1,1,0],place:[-1370,2423,.4,8],seen:3,offshore:73}
+  const seen=JSON.parse(local)
+  seen.ocean.herd=herd
+  const herdHere=JSON.stringify(seen)
+  seen.ocean.herd={...herd,level:0,met:1,seen:1,place:[-3012,345,.7,2],water:[-1,0,2],offshore:211}
+  const herdThere=JSON.stringify(seen)
   const one=ocean.marks.find(m=>m[1]===211)
   one[1]=198
   shelf.edits.find(m=>m.x===211).x=198
   hearth.home=1
-  return {local,remote:voyageText()}
+  return {local,remote:voyageText(),herdHere,herdThere}
  })
  await a.close()
  const errors=[]
- for(const mode of ['keep','restore','legacy','prior','newer','quota','offline']){
+ for(const mode of ['keep','restore','legacy','prior','v5','v4','newer','quota','offline','recover','family']){
   const p=await b.newPage({offline:true,hasTouch:true,isMobile:true,viewport:{width:740,height:332}})
   p.on('pageerror',e=>errors.push(e.message))
   p.setDefaultTimeout(5000)
   await p.addInitScript(({local,remote,mode})=>{
    const raf=requestAnimationFrame
    window.requestAnimationFrame=f=>f.name==='frame'?0:raf(f)
-   const key='danyu.reef.6'
+   const key='danyu.reef.7'
    if(!localStorage.getItem(key))localStorage.setItem(key,local)
    if(mode==='legacy')localStorage.setItem('danyu.reef.1',local)
    if(mode==='quota'){
@@ -45,8 +51,8 @@ fs.mkdirSync(out,{recursive:true})
      write.call(this,k,v)
     }
    }
-   const state=window.fake={remote,updates:[],sent:[],calls:0,copied:false,revision:'file-b'}
-   const object=()=>({uuid:'voyage',name:mode==='legacy'?'still_the_sea':mode==='prior'?'still_the_sea_v5':'still_the_sea_v6',fileId:state.revision})
+   const state=window.fake={lost:['offline','recover'].includes(mode),remote,updates:[],sent:[],calls:0,copied:false,revision:'file-b'}
+   const object=()=>({uuid:'voyage',name:({legacy:'still_the_sea',prior:'still_the_sea_v6',v5:'still_the_sea_v5',v4:'still_the_sea_v4'})[mode]||'still_the_sea_v7',fileId:state.revision})
    function write(args,name){
     state.updates.push([name,args.archiveMetaData.name,args.archiveUUID])
     state.remote=state.raw
@@ -61,16 +67,39 @@ fs.mkdirSync(out,{recursive:true})
      readFile({success}){success({data:state.remote})}
     }),
     getCloudSaveManager:()=>({
-     getArchiveList({success,fail}){state.calls++;if(mode==='offline')return fail(Error('offline'));success({saves:[object()]})},
+     getArchiveList({success,fail}){state.calls++;if(state.lost)return fail(Error('offline'));success({saves:[object()]})},
      getArchiveData({success}){success({filePath:'test'})},
      updateArchive(args){write(args,'update')},
      createArchive(args){write(args,'create')}
     })
    }
-  },{...fixture,mode})
+  },{...fixture,...(mode==='family'?{local:fixture.herdHere,remote:fixture.herdThere}:{}),mode})
   await p.goto(url)
   const data=()=>p.evaluate(()=>({hearth:JSON.parse(localStorage.getItem(saveKey)).hearth.home,prev:previousSea()?.hearth.home,updates:fake.updates,sent:new Set(fake.sent).size,cloud:JSON.parse(fake.remote).hearth.home}))
-  if(mode==='offline'){
+  if(mode==='recover'){
+   assert.match(await p.textContent('#seaServices'),/本机/)
+   await p.evaluate(()=>{
+    manual=true;play()
+    journal.shells+=17;saveSea()
+    fake.lost=false;window.dispatchEvent(new Event('online'))
+   })
+   await p.waitForFunction(()=>$('seaServices').textContent.includes('已暂停同步'))
+   assert.equal((await data()).updates.length,0)
+   assert.equal(await p.evaluate(()=>JSON.parse(lastWritten).book.shells),JSON.parse(fixture.local).book.shells+17)
+   await p.evaluate(()=>$('seaServices').querySelector('button').click())
+   await p.tap('#seaCompare button:nth-of-type(2)')
+   assert.equal(await p.evaluate(()=>JSON.parse(fake.remote).book.shells),JSON.parse(fixture.local).book.shells+17)
+   assert.equal((await data()).prev,1)
+  }else if(mode==='family'){
+   await p.waitForSelector('#titleCloud:not([hidden])')
+   await p.evaluate(()=>$('titleCloud').click())
+   const text=await p.textContent('#seaCompare')
+   assert(text.includes('同游 -1370,2423')&&text.includes('同游 -3012,345')&&text.includes('幼鲸领游'),text)
+   await p.screenshot({path:path.join(out,'waterway.jpg'),quality:93})
+   await Promise.all([p.waitForEvent('load'),p.tap('#seaCompare button:first-of-type')])
+   assert.deepEqual(await p.evaluate(()=>[saved.ocean.herd.seen,previousSea().ocean.herd.seen]),[1,3])
+   assert.equal((await data()).updates.length,0)
+  }else if(mode==='offline'){
    assert.equal((await data()).hearth,0)
    assert.equal((await data()).updates.length,0)
    assert.match(await p.textContent('#seaServices'),/本机/)
@@ -104,7 +133,7 @@ fs.mkdirSync(out,{recursive:true})
     }else{
      assert.equal(res.prev,1)
      assert.equal(res.cloud,0)
-     assert.deepEqual(res.updates.map(row=>row.slice(0,2)),[[mode==='legacy'||mode==='prior'?'create':'update','still_the_sea_v6']])
+     assert.deepEqual(res.updates.map(row=>row.slice(0,2)),[[['legacy','prior','v5','v4'].includes(mode)?'create':'update','still_the_sea_v7']])
      if(mode==='legacy')assert.equal(await p.evaluate(()=>localStorage.getItem(legacyKey)),fixture.local)
     }
    }

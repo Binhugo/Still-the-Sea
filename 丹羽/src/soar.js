@@ -103,36 +103,20 @@ function approachPoint(c,u){
  const lift=max(0,high-c.crown)*(1-ease01(u/.83))
  pos.y=(min(high,c.crown)+lift)*(1-land)+floor*land+.27*sin(PI*u)**2
 }
-const windThreads=new T.Group()
-scene.add(windThreads)
-const cotton=new T.LineBasicMaterial({color:0xe1f4fc,opacity:.34,transparent:true,depthWrite:false})
-for(let i=0;i<6;i++){
- const points=[]
- for(let j=0;j<14;j++){
-  const a=i*2.4+j*.093,r=7+1.6*sin(i*2+j*.14)
-  points.push(V(r*sin(a),1.8+i*2.46+j*.24,r*cos(a)))
- }
- windThreads.add(new T.Line(new T.BufferGeometry().setFromPoints(points),cotton))
-}
-windThreads.visible=false
-let updraft=null
 function glideAir(dt){
  const sailing=keys.ShiftLeft||keys.ShiftRight
  aero.glide+=((sailing?1:0)-aero.glide)*(1-exp(-5.8*dt))
- if(!updraft||metersTo(updraft,pos)>225){
-  updraft=V(pos.x-130*sin(yaw+.11),0,pos.z-130*cos(yaw+.11))
- }
- const d=metersTo(pos,updraft)
- windThreads.visible=!!sailing&&d<180
- windThreads.position.copy(updraft);windThreads.rotation.y=t*.83
- cotton.opacity=.42*aero.glide*bell(d-106,64)
- aero.thermal=bell(d-5,15)*aero.glide*bell(pos.y-20,19)
+
  aero.wind=airBend(dt)+readWind(dt)+(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide*(1+uniforms.climate.value.y*.67)
- if(!keys.KeyW&&!keys.KeyS&&throttle.cruise===null){
+ aero.thermal=riseOnWind(dt)
+ if(!keys.KeyW&&!keys.KeyS&&!throttle.braking&&!throttle.held&&throttle.cruise===null){
   speed=min(36,max(5,speed+dt*(max(0,-sin(tilt)-.12)*15-(.43+max(0,tilt)*3.8)*aero.glide)))
  }
  const climb=aero.thermal*(level('vaneWing')?11.6:7.8)-.43*aero.glide
  if(level('vaneWing'))aero.wind+=3.2*aero.glide
+ const brake=throttle.braking||keys.KeyS||shelf.mode||seaMoment.move
+ aero.drive=((aero.drive??1)-(brake?0:1))*exp(-dt*(brake?7:3.1))+(brake?0:1)
+ aero.wind*=aero.drive
  return climb*dt
 }
 function startRoll(side=bank<-.05||keys.KeyA?-1:1){
@@ -145,7 +129,7 @@ const reduceRoll=matchMedia('(prefers-reduced-motion:reduce)')
 function flightPose(dt){
  if(boundToCoast()){
   aero.left*=exp(-dt*6);aero.right*=exp(-dt*6)
-  windThreads.visible=false;aero.glide*=exp(-7*dt);aero.lean*=exp(-7*dt)
+  restRidge();aero.glide*=exp(-7*dt);aero.lean*=exp(-7*dt)
  }
  if(aero.roll){
   aero.roll+=dt/.86
@@ -153,7 +137,7 @@ function flightPose(dt){
   if(aero.roll>=1)aero.roll=0
  }
  const arrival=coast.mode==='approach'?ease01((coast.elapsed/coast.duration-.57)/.25)*(1-coast.fold):0
- body.rotation.x+=aero.lean*.71+arrival*.28
+ body.rotation.x+=.145*aero.thermal+aero.lean*.71+arrival*.28
  feet.rotation.x=-arrival*.64
  feet.visible=feet.visible||(!first&&arrival>.12)
  feet.scale.y=max(feet.scale.y,arrival*.99)

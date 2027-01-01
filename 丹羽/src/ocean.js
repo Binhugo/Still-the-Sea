@@ -1,11 +1,11 @@
 // Sea coordinates follow the original shoal datum across world-origin shifts.
 // Persist facts only. Meshes, moving water, local hints and held input are transient.
-const voyageFormat=5, seaEdition='6.0.0-test.1', tidePeriod=240
+const voyageFormat=6, seaEdition='7.0.0-test.1', tidePeriod=240,seaSpan=1840
 function quietOcean(){
- return {clock:218,known:[],last:null,bays:[],spits:[],marks:[],flights:[0,0,0],herd:{met:0,away:false,level:0,miles:0,place:null},trace:0,revision:0}
+ return {clock:218,known:[],last:null,bays:[],spits:[],marks:[],flights:[0,0,0],herd:unmarkedPassage(),trace:0,revision:0}
 }
 let ocean=quietOcean()
-const seaMoment={nextScan:0,saveAt:9,near:null,cell:'',points:[],visit:null,move:null,trail:null,forecast:null,escape:null,
+const seaMoment={nextScan:0,saveAt:9,chartAfter:0,near:null,cell:'',points:[],visit:null,move:null,trail:null,forecast:null,escape:null,
  steer:0,gust:0,practice:0,breakTime:0,showWind:0,shoreCode:'',lastFeet:0,correction:0}
 function oceanRecord(v){
  if(v.version<4){
@@ -50,7 +50,7 @@ function oceanRecord(v){
  ok(a.herd.place==null||valid(a.herd.place,4)&&a.herd.place[3]>=0)
  ok(a.herd.miles==null||nat(a.herd.miles,Number.MAX_SAFE_INTEGER))
  return {clock:a.clock,known:a.known,last:a.last,bays:readBayRecord(v,ok,nat,valid),spits:a.spits,marks:a.marks,flights:a.flights,
-  herd:{met:a.herd.met,away:a.herd.away,level:a.herd.level,miles:a.herd.miles||0,place:a.herd.place||null},trace:a.trace,revision:a.revision}
+  herd:passageRecord(v,ok,nat,valid),trace:a.trace,revision:a.revision}
 }
 function oceanData(){
  const last=[pos.x-shelf.root.position.x,pos.z-shelf.root.position.z,wrapAngle(yaw)].map(x=>Math.round(x*1000)/1000)
@@ -60,6 +60,8 @@ function oceanPlayed(){return !!(ocean.known.length||ocean.herd.met||ocean.fligh
 function wakeOcean(record){
  ocean=record.ocean||quietOcean()
  resetInlets()
+ endPassage();family.odometer=tripDistance;family.probe=family.carry=0
+ restRidge();rising.whiskers.clear()
  seaMoment.cell=''
  seaMoment.nextScan=0
 }

@@ -191,6 +191,8 @@ function storyFrame(){
   body.visible=true
  }
  pos.z=opening.landing+(66-sec)*speed
+ // Draw a returning shoreline under the dissolve before handing over input.
+ findWater()
  opening.layer.style.backgroundColor='rgba(6,20,34,'+(1-ease01((sec-62.45)/.54))+')'
  if(sec>=64.67)opening.film.hidden=true
  return false

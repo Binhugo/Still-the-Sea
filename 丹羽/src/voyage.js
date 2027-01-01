@@ -1,5 +1,5 @@
 // Local free-flight progress. Never overwrite a save just for viewing the title.
-const legacyKey='danyu.reef.1',saveKey='danyu.reef.6',olderKeys=['danyu.reef.5','danyu.reef.3',legacyKey]
+const legacyKey='danyu.reef.1',saveKey='danyu.reef.7',olderKeys=['danyu.reef.6','danyu.reef.5','danyu.reef.3',legacyKey]
 const validSaveSize=s=>s.length<=2000000&&(s.length<=660000||new TextEncoder().encode(s).length<=2000000)
 let saved=null,maySave=true
 function readVoyage(raw){

@@ -8,6 +8,14 @@ const ffmpeg=process.env.FFMPEG_PATH||'ffmpeg'
 const sceneName=process.argv[4]||'two-tides'
 const rate=20
 const shots={
+ 'old-wind':{
+  duration:28,
+  setup:require('./oldwindtest.cjs').comingHome
+ },
+ 'silent-blue':{
+  duration:90,
+  setup:require('./deepwatertest.cjs').soloRun
+ },
  'shore-turn':{
   duration:7.8,
   setup:require('./bendtest.cjs').followArc
@@ -47,8 +55,9 @@ const shots={
 }
 if(!shots[sceneName])throw Error('Unknown replay')
 const take=shots[sceneName]
-run(async({p,width,height,out,assert})=>{
+run(async({p,width,height,out,assert,open})=>{
  const file=path.join(out,sceneName+'-'+width+'.mp4')
+ if(sceneName==='old-wind')await require('./oldwindtest.cjs').loadShore(p,out,open)
  await p.evaluate(take.setup)
  await p.evaluate(()=>{quality='detail';r.setPixelRatio(1);r.setSize(innerWidth,innerHeight,false)})
  const codec=spawn(ffmpeg,['-hide_banner','-loglevel','error','-y','-f','image2pipe','-framerate',String(rate),'-vcodec','mjpeg','-i','pipe:0','-an','-vf','pad=ceil(iw/2)*2:ceil(ih/2)*2','-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-movflags','+faststart',file],{windowsHide:true,stdio:['pipe','ignore','inherit']})
@@ -72,6 +81,8 @@ run(async({p,width,height,out,assert})=>{
  const audit={sceneName,width,height,written,proof,size:fs.statSync(file).size}
  console.log(audit)
  fs.writeFileSync(file+'.json',JSON.stringify(audit))
+ if(sceneName==='old-wind')assert.ok(require('./oldwindtest.cjs').verify(proof))
+ if(sceneName==='silent-blue')assert.ok(!proof.count&&!proof.visits&&!proof.events&&!proof.seams&&proof.nearest>240&&proof.distance>2300&&proof.shifts.length&&written===1800)
  if(sceneName==='shore-turn')assert.ok(proof.exit>2.8&&proof.finished===1&&proof.diff<.0001)
  if(sceneName==='two-tides')assert.ok(proof.dry>24&&!proof.damp&&!proof.leave&&proof.returned)
 },process.env.SEA_FILM_TOUCH?[[844,390,true]]:[[960,540,false]]).catch(e=>{console.error(e);process.exitCode=1})

@@ -35,10 +35,14 @@ fs.mkdirSync(out,{recursive:true})
    await snap('book')
    const sizes=[]
    const chapters=await p.evaluate(()=>fieldChapters().length)
-   assert.equal(chapters,12)
+   assert.equal(chapters,13)
    for(let i=0;i<chapters;i++){
     const data=await p.evaluate(()=>[paused,fieldPageIndex,$('fieldBook').scrollWidth-$('fieldBook').clientWidth,$('fieldPage').scrollWidth-$('fieldPage').clientWidth,$('fieldPage').scrollHeight-$('fieldPage').clientHeight])
     assert.deepEqual(data.slice(0,4),[true,i,0,0])
+    if(i===4){
+     assert((await p.textContent('#fieldPage')).includes(touch?'「滑翔」':'Shift'))
+     await snap('far')
+    }
     sizes.push(data[4])
     await click('#fieldNext')
    }

@@ -272,6 +272,7 @@ function wonderPass(dt){
  const a=wonder,kind=a.kind,{root,parts,inks}=a.model
  a.age+=dt
  const age=a.age,run=kind==='geese'?min(9,speed*.54):kind==='flotilla'?3.05:0
+ const lifted=kind==='geese'?flightOfGeese(a,dt):0
  root.position.x-=dt*run*sin(a.heading);root.position.z-=dt*run*cos(a.heading)
  if(kind==='liner'&&age<9){
   root.position.x+=dt*1.42*cos(a.heading);root.position.z-=dt*1.42*sin(a.heading)
@@ -303,21 +304,23 @@ function wonderPass(dt){
    markJournal()
   }
  }else if(kind==='geese'){
-  root.position.y=a.altitude
+  root.position.y=a.altitude+4.3*lifted
   const fan=bell(d-39,29)
   parts.forEach(({unit,wings},i)=>{
    const side=i>=6?1:-1
    unit.position.x=(i-6)*5.1+side*7*fan
-   unit.position.y=.85*sin(i*2.3+age)+fan*2.8
+   const span=ease01((lifted-.036*Math.abs(i-6))/.74)
+   unit.rotation.z=1.38*a.skein.turn
+   unit.position.y=.85*sin(i*2.3+age)*(1-.61*span)+fan*2.8
    const dx=pos.x-root.position.x,dz=pos.z-root.position.z
    const across=dx*cos(a.heading)-dz*sin(a.heading)-unit.position.x
    const depth=dz*cos(a.heading)+dx*sin(a.heading)-unit.position.z
    const room=bell(Math.hypot(across,depth)-7,15)
-   unit.position.y+=room*max(0,min(13,low-a.altitude+5.5-unit.position.y))
-   const lift=sin(age*5.8+i*.82)*.53
+   unit.position.y+=room*max(0,min(13,low-root.position.y+5.5-unit.position.y))
+   const lift=sin(age*5.8+i*.82)*.53*(1-.94*span)-.15*span
    wings[0].rotation.z=-lift;wings[1].rotation.z=lift
   })
-  win=d<28&&Math.abs(low-a.altitude)<8
+  win=d<28&&Math.abs(low-root.position.y)<8
  }else if(kind==='flotilla'){
   parts.forEach(({whale,swim},i)=>{
    const p=age*1.3+i*1.88

@@ -1,6 +1,6 @@
 // Each patch has a stable coordinate, even when travelling for thousands of kilometres.
 // Empty cells are intentional. One permanent island lies far to the north-west.
-const seaSpan=1840, chartTitles=['雾汀','墨礁','长岬','深蓝水道']
+const chartTitles=['雾汀','墨礁','长岬','深蓝水道']
 function seaPatch(i,j){
  const key=i+','+j,rand=seeded((Math.imul(i,773777)^Math.imul(j,145079)^31647)>>>0)
  const first=!i&&!j
@@ -159,6 +159,7 @@ function findWater(){
  const level=tidalLevel(),d=metersTo(pos,q)
  uniforms.tide.value.set(q.x,q.z,level,q.kind+1)
  if(q.wet)q.wet.value=level
+ if(t<seaMoment.chartAfter)return
  if(flying&&!opening.active&&d<119&&!q.visited){
   q.visited=true
   if(!ocean.known.some(m=>m[0]===q.i&&m[1]===q.j)&&ocean.known.length<11000){

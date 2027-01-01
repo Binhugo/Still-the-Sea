@@ -41,7 +41,9 @@ function adjustSpeed(dt){
  speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
 }
 // Use the same along-track speed for movement and the HUD during glides.
-const travelSpeed=()=>speed+2.1*aero.wind+windTrip.bonus
+// Base airspeed is never overwritten by a gust. Use one bounded ground
+// speed for motion, the readout and the sound response in a free flight.
+const travelSpeed=()=>min(72,max(0,speed+2.1*aero.wind+windTrip.bonus))
 function flyFree(dt){
  // The terrain only adds temporary clearance. A level pass over the pines
  // returns to the same height instead of permanently raising the flight path.

@@ -29,6 +29,7 @@ function frame(now){
  if(paused||(pending&&!opening.active)){
   updateCamera(dt)
   if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
+  reflectedPort()
   plotGoal()
   traceBreeze(0)
   const a=uniforms.air.value
@@ -43,6 +44,7 @@ function frame(now){
  t+=dt;uniforms.t.value=t
  if(flying)fly(dt)
  else if(!opening.active){pos.z-=dt*3.4;recenterSea()}
+ depthOrigin()
  uniforms.bird.value.copy(pos)
  uniforms.glide.value.set(sin(yaw),cos(yaw),max(0,1-(pos.y-1.55)/2.9),min(1,speed/21))
  if(flying){sampleWake();drawCrossWind(dt);paperVisitor(dt);drawInlets(dt);animateRushes(dt)}
@@ -84,7 +86,8 @@ function frame(now){
   }
   const tuck=max(s<0?aero.left:aero.right,.51*(s<0?headland.left:headland.right))
   tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck,.87*rollTuck)
-  wing.rotation.z+=s*tuck*.19
+  wing.rotation.z+=s*(tuck*.19+aero.thermal*.125)
+  tip.rotation.z-=s*aero.thermal*.158
   tip.rotation.x=.15*effort*cos(phase-.5)
   tip.rotation.z+=s*.14*reedWind.lead*max(0,s*reedWind.side)*(1-coast.fold)
   if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
@@ -105,6 +108,7 @@ function frame(now){
  afterword()
  if(opening.active)storyCamera()
  else updateCamera(dt)
+ reflectedPort()
  traceBreeze(dt)
  // Flight and collision use the precise heading. Keep the visible plumage
  // and the wingtip trails with the camera through a coalesced mouse burst.

@@ -40,7 +40,7 @@
  }
  if(!canSync)return
 
- const archive='still_the_sea_v6',olderSlots=['still_the_sea_v5','still_the_sea_v4','still_the_sea'],linkKey=saveKey+'.tap.revision',clockKey=saveKey+'.tap.next'
+ const archive='still_the_sea_v7',olderSlots=['still_the_sea_v6','still_the_sea_v5','still_the_sea_v4','still_the_sea'],linkKey=saveKey+'.tap.revision',clockKey=saveKey+'.tap.next'
  function invoke(m,key,args={}){
   let timer
   return new Promise((success,fail)=>{
@@ -73,6 +73,14 @@
    return !o||b.marks!==o.marks||b.open!==o.open||b.roots!==o.roots||b.shoal!==o.shoal
   })
   if(bay)return [bay.x,bay.z].join(',')+' · '+(!bay.open?'合拢的海湾':bay.marks&2?'重开的水口':'开放的水口')
+  const herd=v.ocean.herd,last=other.ocean.herd
+  if(herd.seen!==last.seen||herd.met!==last.met||String(herd.water)!==String(last.water)||
+     String(herd.place)!==String(last.place)||herd.away!==last.away||herd.offshore!==last.offshore){
+   if(!herd.family)return '没有同行的水道记录'
+   const [x,z]=herd.place
+   const note=['并肩换气','幼鲸领游','两道水雾','又一道小水雾'][herd.level]
+   return '同游 '+Math.round(x)+','+Math.round(z)+' · '+note+' · 分别后 '+herd.offshore+' 米'
+  }
   return ''
  }
  function previewSave(v,other){
@@ -188,6 +196,7 @@
  entry.onclick=showChoice
  sync.onclick=()=>choice?showChoice():refresh()
  window.addEventListener('sea-saved',()=>later(2400))
+ window.addEventListener('online',()=>{if(!busy&&!choice)refresh()})
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)later(700)})
  refresh()
 })(globalThis.tap,/* @achievements */{})

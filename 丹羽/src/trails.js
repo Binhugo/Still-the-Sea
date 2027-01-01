@@ -98,9 +98,13 @@ function recenterSea(){
  if(stride.step)for(const p of [stride.step.from,stride.step.to,stride.step.heel,stride.step.target])shift(p)
  shift(shelf.root.position)
  shiftPatch(x,z)
- if(family.pod)shift(family.pod.root.position)
- if(updraft)shift(updraft)
- shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)
+ if(family.pod){
+  shift(family.pod.root.position)
+  for(const swim of uniforms.swims.value)if(swim.z>0){swim.x-=x;swim.y-=z}
+ }
+ const guest=uniforms.guest.value
+ if(guest.w>0){guest.x-=x;guest.y-=z}
+ shift(pos);depthOrigin();shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)
  for(const b of bits)shift(b)
  for(const f of falls)shift(f.o.position)
  for(const v of logPath)shift(v)

@@ -83,7 +83,7 @@ run(async({p,assert,width,out,open})=>{
  await reset()
  const sighting=async(type)=>{
   const v=await p.evaluate(()=>{
-   pos.set(0,7,-695);yaw=0;seaMoment.nextScan=0;findWater()
+   pos.set(0,7,-695);yaw=0;tilt=-.11;seaMoment.nextScan=0;findWater();updateCamera(.4)
    const a=newPassage(-7,-754,0)
    for(let j=0;j<182;j++){t+=.04;trackPassage(.04)}
    const data=voyageText()

@@ -52,16 +52,18 @@ function tuneResolution(dt,moving){
 }
 const uniforms={
  haven:{value:new T.Vector4(1e5,1e5,1,0)},tide:{value:new T.Vector4(1e5,1e5,0,0)},sidewind:{value:new T.Vector4(0,1,0,0)},windRead:{value:0},
- swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
+ trench:{value:new T.Vector4(1e5,0,0,0)},swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
  lee:{value:[new T.Vector4(0,0,1,0),new T.Vector4(0,0,1,0)]},
  swims:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,0))},fin:{value:new T.Vector2()},
  glass:{value:V()},climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
- guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
+ // Vector4 defaults to w=1. A boat must actually arrive before it casts a wake.
+ guest:{value:new T.Vector4(0,0,0,0)},guestDrift:{value:new T.Vector4(0,1,1,1)},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
 const common=`
-uniform vec4 swims[3];
+uniform vec4 swims[3],trench;
+varying vec3 seabed;
 uniform vec2 fin;
 uniform float windRead;
 uniform vec4 haven,sidewind,tide,guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9], lee[2];
@@ -195,6 +197,12 @@ const firstTile=surface(1,waterTile(0,0),`
  vec2 cell=position.xy+floor(cameraPosition.xz/scale);
  vec2 id=mod(cell,512.);
  vec2 p=(cell+.69*(vec2(hash(id),hash(id+73.))-.5))*scale;
+ // Bend the depth contour in the vertex pass. Cell IDs and reduced
+ // azimuths both survive a floating-origin correction.
+ vec2 azimuth=p.y*vec2(.00206,.00463)+trench.yz;
+ float floorX=p.x-trench.x-dot(vec2(151.,48.),sin(azimuth));
+ float run=p.y-trench.w;
+ seabed=vec3(floorX,cos(.009053754*run),sin(azimuth.y*5.+azimuth.x*2.));
  wp=vec3(p.x,wave(p),p.y)`,`
  vec2 p=wp.xz;
  float dist=length(wp-cameraPosition);
@@ -202,7 +210,8 @@ const firstTile=surface(1,waterTile(0,0),`
  float shoalDistance=distance(p,tide.xy);
  float shoal=1.-smoothstep(64.,96.,shoalDistance);
  float waveY=wp.y-shoal*tide.z;
- float l=clamp(.395+.176*waveY+.97*n.z+.59*n.x,0.,1.);
+ float detail=1.-smoothstep(63.,217.,dist);
+ float l=clamp(.395+(.176*waveY+.97*n.z+.59*n.x)*(.57+.43*detail),0.,1.);
  col=mix(vec3(.035,.088,.15),vec3(.326,.483,.557),l);
  col=mix(col,vec3(.026,.055,.095)+vec3(.13,.196,.248)*l,night);
  col=mix(col,vec3(.226,.294,.355)+vec3(.26,.31,.327)*l,flurry*.67);
@@ -216,9 +225,27 @@ const firstTile=surface(1,waterTile(0,0),`
   +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
  col+=vec3(.22,.115,.055)*climate.z*path*(.46+rippleLight);
  if(glass.z>.001){vec3 mirror=reflect(d,vec3(0.,1.,0.));vec3 tint=mix(horizon(mirror),skyTop(),1.-exp(-4.02*max(0.,mirror.y)));tint+=.66*pow(max(0.,dot(mirror,sun)),222.);col=mix(col,tint,.9*glass.z*(1.-smoothstep(28.,44.,distance(p,glass.xy))));}
+ // A cold fault, a chalk shoulder and alternating shelves. The paper
+ // breaks are part of the water and reveal no unexplored land or event.
+ if(abs(seabed.x)<300.&&dist<257.){
+  float grain=.75*(rippleLight-.5)+2.1*(l-.43);
+  float bend=seabed.x+grain+2.55*seabed.z;
+  float boundary=smoothstep(-10.,8.,bend);
+  float drop=boundary*(1.-smoothstep(64.,272.,bend));
+  float slope=smoothstep(-158.,-23.,bend)*(1.-boundary);
+  float shelf=(1.-smoothstep(6.,46.,abs(bend+45.)))*smoothstep(-.33,.72,seabed.z);
+  float fine=1.-smoothstep(.48,1.85,abs(bend+4.5+grain));
+  float flow=smoothstep(.75,.946,seabed.y)*(1.-smoothstep(14.,37.,abs(bend-13.)));
+  float mixDepth=(1.-.83*shoal)*(1.-.62*flurry)*(1.-.94*glass.z)*(1.-smoothstep(174.,252.,dist));
+  vec3 water=col*(1.-drop*vec3(.47,.36,.205));
+  water+=vec3(-.018,.096,.072)*slope*(1.-.43*night);
+  water+=vec3(.115,.083,.027)*shelf*(.52+.66*l)*(1.-.51*night);
+  water+=vec3(.028,.135,.162)*(fine*(.49+.65*l)*detail+flow*smoothstep(.5,.87,l));
+  col=mix(col,water,mixDepth);
+ }
  float edge=smoothstep(.72,.79,waveY+.091*rippleLight);
  float breaks=smoothstep(.53,.8,waveY+(.45*rippleLight)-.29);
- col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);
+ col+=vec3(.203,.238,.237)*(.48+.52*detail)*(1.-.57*night)*(.53*edge+.47*breaks);
  col+=vec3(.281,.29,.286)*smoothstep(.936,.985,waveY+.046*rippleLight);
  if(shoal>0.){
   vec2 b=p-tide.xy;

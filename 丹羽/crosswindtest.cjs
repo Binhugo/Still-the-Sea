@@ -7,7 +7,6 @@ run(async({p,snap,touch,width,assert,open,out})=>{
    const d=shelf.root.position
    pos.set(d.x+276,13,d.z-173);speed=18;tilt=terrainLift=aero.wind=aero.glide=reedWind.gain=0
    yaw=crossHeading(276,-173)+angle
-   updraft=V(pos.x+180,0,pos.z)
    keys.ShiftLeft=true
    const before=tripDistance
    advance(91)

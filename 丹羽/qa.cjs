@@ -9,12 +9,13 @@ const plan=[['build'],['test'],['stress'],['mouse'],['locktest'],['banktest'],['
 // The published TapTap artifact is built separately with private constants.
 const coastSuites=['tidetest','walkshoretest','movestonetest','emptyseatest','crosswindtest','seaguardtest','crossingtest']
 const currentSuites=['inlettest','historytest','bendtest','confluencetest','baytraveltest']
-const devices=['actionstest','hometest','returntest','windtest','mobileviewtest','mobilemaptest','fieldtest','friendtest','buildshoretest','stickrolltest','stonechargetest','echotest','cloudtest']
-const suites={base:plan,inlets:currentSuites.map(x=>[x,'sea']),sea:coastSuites.map(x=>[x,'sea']),devices:devices.map(x=>[x,'device']),history:[['compatibility','device']]}
+const deepSuites=['ridgewindtest','geesetest','deepwatertest','whaleroutetest','homecurrenttest','tidepooltest','voyageupgrade','oldwindtest']
+const devices=['speedhudtest','actionstest','hometest','returntest','windtest','mobileviewtest','mobilemaptest','fieldtest','friendtest','buildshoretest','stickrolltest','stonechargetest','echotest','cloudtest','joysticktest','tapinputtest','prologuetest']
+const suites={base:plan,far:deepSuites.map(x=>[x,'sea']),inlets:currentSuites.map(x=>[x,'sea']),sea:coastSuites.map(x=>[x,'sea']),devices:devices.map(x=>[x,'device']),history:[['compatibility','device']]}
 const names=process.argv.slice(2)
 const requested=names.length?names:['base']
 const selected=requested.flatMap(n=>suites[n]||Object.values(suites).flat().filter(v=>v[0]===n))
-if(!selected.length)throw Error('Choose base, sea, devices, history or a test name')
+if(!selected.length)throw Error('Choose base, sea, inlets, far, devices, history or a test name')
 const report={}
 let failed=0
 for(const [file,folder] of selected){

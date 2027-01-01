@@ -1,11 +1,11 @@
 const {run}=require('./crossingtest.cjs')
-function rigBay({seal=false,bx=0,bz=-378,angle=0,radius=10.8,number=14}={}){
+function rigBay({seal=false,bx=0,bz=-378,angle=0,radius=10.8,number=14,first=1}={}){
  window.bayRig={bx,bz,angle,number,radius}
  ocean.clock=120;pos.set(bx,10,bz+22);yaw=0;tilt=-.28
  seaMoment.nextScan=0;findWater()
  const at=i=>({x:bx+radius*sin(angle+2*Math.PI*i/number),z:bz+radius*cos(angle+2*Math.PI*i/number)})
  const rows=[]
- for(let i=1;i<number;i++)rows.push(!!pave(at(i),1))
+ for(let i=first;i<number;i++)rows.push(!!pave(at(i),1))
  if(seal)rows.push(!!pave(at(0),1))
  arrangeReefs(0)
  window.mouth=at(0)

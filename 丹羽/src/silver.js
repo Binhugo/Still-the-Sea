@@ -141,5 +141,6 @@ function drawInlets(dt){
  reflectedRail()
  showFisher(dt)
  bendFoam(dt)
+ liftLines(dt)
  silver.flush()
 }

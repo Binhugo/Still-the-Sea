@@ -326,4 +326,5 @@ body.title header{top:max(11%,56px)}
 
 #edition{display:none}.title #edition{display:block;position:fixed;bottom:max(14px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));font-size:12px;letter-spacing:.10em;opacity:.69;color:#e2e5de;pointer-events:none;text-shadow:0 1px 6px #092130}
 #strand{position:fixed;left:50%;bottom:4.6vh;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-size:clamp(13px,1.7vh,18px);letter-spacing:.12em;color:#fff4cf;text-shadow:0 1px 5px #031625,0 1px 12px #061a26}
+#closeToLand #strand{position:static;transform:none;margin-top:5px;bottom:auto}
 body:not(.flying) #strand,.observing #strand,.paused #strand,body:has(#strand:not([hidden])) #hint{display:none}

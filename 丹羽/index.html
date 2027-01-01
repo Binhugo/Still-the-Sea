@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
-<meta name="application-version" content="6.0.0-test.1">
+<meta name="application-version" content="7.0.0-test.1">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>海未平 · Still the Sea</title>
 <style>*{box-sizing:border-box;user-select:none;touch-action:none}
@@ -332,6 +332,7 @@ body.title header{top:max(11%,56px)}
 
 #edition{display:none}.title #edition{display:block;position:fixed;bottom:max(14px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));font-size:12px;letter-spacing:.10em;opacity:.69;color:#e2e5de;pointer-events:none;text-shadow:0 1px 6px #092130}
 #strand{position:fixed;left:50%;bottom:4.6vh;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font-size:clamp(13px,1.7vh,18px);letter-spacing:.12em;color:#fff4cf;text-shadow:0 1px 5px #031625,0 1px 12px #061a26}
+#closeToLand #strand{position:static;transform:none;margin-top:5px;bottom:auto}
 body:not(.flying) #strand,.observing #strand,.paused #strand,body:has(#strand:not([hidden])) #hint{display:none}
 
 @media(pointer:coarse) and (max-width:670px){
@@ -1274,7 +1275,7 @@ body:not(.flying) :is(#encounter,#eventPointer,#currentCharge),.observing :is(#e
  <div class="roman" lang="en">Still the Sea</div>
  <svg class="seal" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 2H34V34H2Z M6 8l10 11 1 9-5-4M16 19l8-11 5-1-6 8-4 2-2 11M16 19l-9-6M22 25h8m-9 4h6"/></svg>
 </header>
-<small id="edition">洄游　6.0.0-test.1</small>
+<small id="edition">远海　7.0.0-test.1</small>
 <nav aria-label="飞行选项">
  <button id="skyDial" aria-expanded="false" aria-controls="season" title="天色 (J / B)">
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1518,16 +1519,18 @@ function tuneResolution(dt,moving){
 }
 const uniforms={
  haven:{value:new T.Vector4(1e5,1e5,1,0)},tide:{value:new T.Vector4(1e5,1e5,0,0)},sidewind:{value:new T.Vector4(0,1,0,0)},windRead:{value:0},
- swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
+ trench:{value:new T.Vector4(1e5,0,0,0)},swellShift:{value:new T.Vector4(0,0,0,0)},seaOffset:{value:new T.Vector4(0,0,0,0)},
  wash:{value:Array.from({length:9},()=>new T.Vector4(0,0,-1,0))},
  lee:{value:[new T.Vector4(0,0,1,0),new T.Vector4(0,0,1,0)]},
  swims:{value:Array.from({length:3},()=>new T.Vector4(0,0,0,0))},fin:{value:new T.Vector2()},
  glass:{value:V()},climate:{value:V()},dawn:{value:0},air:{value:new T.Vector2(0,0)},
- guest:{value:new T.Vector4()},guestDrift:{value:new T.Vector4()},
+ // Vector4 defaults to w=1. A boat must actually arrive before it casts a wake.
+ guest:{value:new T.Vector4(0,0,0,0)},guestDrift:{value:new T.Vector4(0,1,1,1)},
  glide:{value:new T.Vector4(0,1,0,0)},ripple:{value:new T.Vector4(0,0,0,0)},
  t:{value:0},bird:{value:V()},sun:{value:V(.32,.136,-1).normalize()}}
 const common=`
-uniform vec4 swims[3];
+uniform vec4 swims[3],trench;
+varying vec3 seabed;
 uniform vec2 fin;
 uniform float windRead;
 uniform vec4 haven,sidewind,tide,guest,guestDrift,glide,ripple,swellShift,seaOffset, wash[9], lee[2];
@@ -1661,6 +1664,12 @@ const firstTile=surface(1,waterTile(0,0),`
  vec2 cell=position.xy+floor(cameraPosition.xz/scale);
  vec2 id=mod(cell,512.);
  vec2 p=(cell+.69*(vec2(hash(id),hash(id+73.))-.5))*scale;
+ // Bend the depth contour in the vertex pass. Cell IDs and reduced
+ // azimuths both survive a floating-origin correction.
+ vec2 azimuth=p.y*vec2(.00206,.00463)+trench.yz;
+ float floorX=p.x-trench.x-dot(vec2(151.,48.),sin(azimuth));
+ float run=p.y-trench.w;
+ seabed=vec3(floorX,cos(.009053754*run),sin(azimuth.y*5.+azimuth.x*2.));
  wp=vec3(p.x,wave(p),p.y)`,`
  vec2 p=wp.xz;
  float dist=length(wp-cameraPosition);
@@ -1668,7 +1677,8 @@ const firstTile=surface(1,waterTile(0,0),`
  float shoalDistance=distance(p,tide.xy);
  float shoal=1.-smoothstep(64.,96.,shoalDistance);
  float waveY=wp.y-shoal*tide.z;
- float l=clamp(.395+.176*waveY+.97*n.z+.59*n.x,0.,1.);
+ float detail=1.-smoothstep(63.,217.,dist);
+ float l=clamp(.395+(.176*waveY+.97*n.z+.59*n.x)*(.57+.43*detail),0.,1.);
  col=mix(vec3(.035,.088,.15),vec3(.326,.483,.557),l);
  col=mix(col,vec3(.026,.055,.095)+vec3(.13,.196,.248)*l,night);
  col=mix(col,vec3(.226,.294,.355)+vec3(.26,.31,.327)*l,flurry*.67);
@@ -1682,9 +1692,27 @@ const firstTile=surface(1,waterTile(0,0),`
   +vec3(.979,.491,.259)*(path*(.142+.224*rippleLight)+pow(shine,59.)*.68+smoothstep(.974,1.,shine)*.38),dawn);
  col+=vec3(.22,.115,.055)*climate.z*path*(.46+rippleLight);
  if(glass.z>.001){vec3 mirror=reflect(d,vec3(0.,1.,0.));vec3 tint=mix(horizon(mirror),skyTop(),1.-exp(-4.02*max(0.,mirror.y)));tint+=.66*pow(max(0.,dot(mirror,sun)),222.);col=mix(col,tint,.9*glass.z*(1.-smoothstep(28.,44.,distance(p,glass.xy))));}
+ // A cold fault, a chalk shoulder and alternating shelves. The paper
+ // breaks are part of the water and reveal no unexplored land or event.
+ if(abs(seabed.x)<300.&&dist<257.){
+  float grain=.75*(rippleLight-.5)+2.1*(l-.43);
+  float bend=seabed.x+grain+2.55*seabed.z;
+  float boundary=smoothstep(-10.,8.,bend);
+  float drop=boundary*(1.-smoothstep(64.,272.,bend));
+  float slope=smoothstep(-158.,-23.,bend)*(1.-boundary);
+  float shelf=(1.-smoothstep(6.,46.,abs(bend+45.)))*smoothstep(-.33,.72,seabed.z);
+  float fine=1.-smoothstep(.48,1.85,abs(bend+4.5+grain));
+  float flow=smoothstep(.75,.946,seabed.y)*(1.-smoothstep(14.,37.,abs(bend-13.)));
+  float mixDepth=(1.-.83*shoal)*(1.-.62*flurry)*(1.-.94*glass.z)*(1.-smoothstep(174.,252.,dist));
+  vec3 water=col*(1.-drop*vec3(.47,.36,.205));
+  water+=vec3(-.018,.096,.072)*slope*(1.-.43*night);
+  water+=vec3(.115,.083,.027)*shelf*(.52+.66*l)*(1.-.51*night);
+  water+=vec3(.028,.135,.162)*(fine*(.49+.65*l)*detail+flow*smoothstep(.5,.87,l));
+  col=mix(col,water,mixDepth);
+ }
  float edge=smoothstep(.72,.79,waveY+.091*rippleLight);
  float breaks=smoothstep(.53,.8,waveY+(.45*rippleLight)-.29);
- col+=vec3(.203,.238,.237)*(1.-.57*night)*(.53*edge+.47*breaks);
+ col+=vec3(.203,.238,.237)*(.48+.52*detail)*(1.-.57*night)*(.53*edge+.47*breaks);
  col+=vec3(.281,.29,.286)*smoothstep(.936,.985,waveY+.046*rippleLight);
  if(shoal>0.){
   vec2 b=p-tide.xy;
@@ -1994,7 +2022,14 @@ function pageMode(mode){
 }
 function play(){
  if(graphicsLost||!$('veil').hidden)return
- if(!flying){rememberStory();restoreSea()}
+ if(!flying){
+  const resume=!!saved||opening.prepared
+  rememberStory();restoreSea()
+  // Attaching the flight camera to an old island is not a new visit.
+  // Start autosave and exploration clocks at handoff, not at the title.
+  seaMoment.chartAfter=t+(resume?1.1:0)
+  seaMoment.saveAt=t+9
+ }
  wakeAir();homeLook();look=null;lastPointer=null
  hintUntil=t+(flying?1.5:7)
  flying=true;paused=false
@@ -2576,7 +2611,9 @@ function adjustSpeed(dt){
  speed=min(36,max(5,speed+12*dt*(Number(!!keys.KeyW)-Number(!!keys.KeyS))))
 }
 // Use the same along-track speed for movement and the HUD during glides.
-const travelSpeed=()=>speed+2.1*aero.wind+windTrip.bonus
+// Base airspeed is never overwritten by a gust. Use one bounded ground
+// speed for motion, the readout and the sound response in a free flight.
+const travelSpeed=()=>min(72,max(0,speed+2.1*aero.wind+windTrip.bonus))
 function flyFree(dt){
  // The terrain only adds temporary clearance. A level pass over the pines
  // returns to the same height instead of permanently raising the flight path.
@@ -3435,7 +3472,12 @@ function coastHud(){
  stoneButton(airborne)
  touchAction('landButton',landing&&c.mode!=='leave',settled()?'起飞':c.mode==='approach'?'取消':'栖息')
  touchAction('orbitButton',landing&&moving&&!reef?.wild&&!seaMoment.move,c.mode==='circle'?'离开':'绕岛')
- $('closeToLand').hidden=!active
+ const shorePanel=$('closeToLand'),stoneNote=$('strand')
+ shorePanel.hidden=!active
+ if(!stoneNote.hidden){
+  if(active&&stoneNote.parentNode!==shorePanel)shorePanel.append(stoneNote)
+  if(!active&&stoneNote.parentNode===shorePanel)shorePanel.before(stoneNote)
+ }
  document.body.classList.toggle('resting',settled())
  if(!active)return
  if(reef.wild&&reef.notice&&$('line').textContent===reef.notice)$('line').classList.remove('show')
@@ -4789,12 +4831,12 @@ function archiveLabel(data){
 // ocean
 // Sea coordinates follow the original shoal datum across world-origin shifts.
 // Persist facts only. Meshes, moving water, local hints and held input are transient.
-const voyageFormat=5, seaEdition='6.0.0-test.1', tidePeriod=240
+const voyageFormat=6, seaEdition='7.0.0-test.1', tidePeriod=240,seaSpan=1840
 function quietOcean(){
- return {clock:218,known:[],last:null,bays:[],spits:[],marks:[],flights:[0,0,0],herd:{met:0,away:false,level:0,miles:0,place:null},trace:0,revision:0}
+ return {clock:218,known:[],last:null,bays:[],spits:[],marks:[],flights:[0,0,0],herd:unmarkedPassage(),trace:0,revision:0}
 }
 let ocean=quietOcean()
-const seaMoment={nextScan:0,saveAt:9,near:null,cell:'',points:[],visit:null,move:null,trail:null,forecast:null,escape:null,
+const seaMoment={nextScan:0,saveAt:9,chartAfter:0,near:null,cell:'',points:[],visit:null,move:null,trail:null,forecast:null,escape:null,
  steer:0,gust:0,practice:0,breakTime:0,showWind:0,shoreCode:'',lastFeet:0,correction:0}
 function oceanRecord(v){
  if(v.version<4){
@@ -4839,7 +4881,7 @@ function oceanRecord(v){
  ok(a.herd.place==null||valid(a.herd.place,4)&&a.herd.place[3]>=0)
  ok(a.herd.miles==null||nat(a.herd.miles,Number.MAX_SAFE_INTEGER))
  return {clock:a.clock,known:a.known,last:a.last,bays:readBayRecord(v,ok,nat,valid),spits:a.spits,marks:a.marks,flights:a.flights,
-  herd:{met:a.herd.met,away:a.herd.away,level:a.herd.level,miles:a.herd.miles||0,place:a.herd.place||null},trace:a.trace,revision:a.revision}
+  herd:passageRecord(v,ok,nat,valid),trace:a.trace,revision:a.revision}
 }
 function oceanData(){
  const last=[pos.x-shelf.root.position.x,pos.z-shelf.root.position.z,wrapAngle(yaw)].map(x=>Math.round(x*1000)/1000)
@@ -4849,6 +4891,8 @@ function oceanPlayed(){return !!(ocean.known.length||ocean.herd.met||ocean.fligh
 function wakeOcean(record){
  ocean=record.ocean||quietOcean()
  resetInlets()
+ endPassage();family.odometer=tripDistance;family.probe=family.carry=0
+ restRidge();rising.whiskers.clear()
  seaMoment.cell=''
  seaMoment.nextScan=0
 }
@@ -4885,9 +4929,330 @@ function tickSea(dt){
  }
 }
 
+// ridge
+// Stable sea coordinates. The same spine is read by the wind, surface, chart
+// and travelling pod. Select the closest lane only where adjacent ones overlap
+// in featureless open water. Keep trig arguments small on distant voyages.
+const deepSpacing=2720,deepPeriod=2*PI
+const roadNumber=x=>Math.round(x/deepSpacing)
+const roadAngle=(z,i)=>(.00206*(z+885)+i*2.193)%deepPeriod
+const bankAngle=(z,i)=>(.00463*(z+885)-i*1.217)%deepPeriod
+function seaRoad(z,i=0){
+ return i*deepSpacing+151*sin(roadAngle(z,i))+48*sin(bankAngle(z,i))
+}
+function roadHeading(z,i=0){
+ return Math.atan(.31106*cos(roadAngle(z,i))+.22224*cos(bankAngle(z,i)))
+}
+function farWind(x,z){
+ const i=roadNumber(x),anchor=-896+209*sin(i*731.9)
+ const j=Math.round((z-anchor)/694),centre=anchor+694*j
+ const h=roadHeading(z,i),along=z-centre
+ const across=(x-seaRoad(z,i))*cos(h)-12
+ const strength=bell(Math.abs(along)-27,53)*bell(Math.abs(across)-8,33)
+ return {i,j,h,along,across,centre,strength}
+}
+// Sample the first rising edge *downwind* from a strip of sea. An island
+// behind us, a treetop and the leeward drop cannot give the same lift.
+// Inputs to the terrain sampler are local to the active THREE world.
+function windFace(x,z,dx,dz,water,range=26){
+ const dry=d=>max(0,groundSurface(x+dx*d,z+dz*d)-water)
+ const shield=max(dry(-5),dry(-2),dry(0))
+ if(shield>.69)return null
+ let behind=shield
+ for(let d=1.5;d<range;d+=1.8){
+  const height=dry(d)
+  if(height>.32&&height>shield+.25){
+   const crest=max(height,dry(d+1.6),dry(d+3.1))
+   const strength=ease01((crest-shield-.21)/1.24)*ease01((crest-behind-.11)/.79)*bell(shield,.69)
+   if(strength>.08)return {d,height:crest+water,strength}
+  }
+  behind=height
+ }
+ return null
+}
+function nearBank(x,z){
+ return nearReefs.length||shelf.chunks.size||seaMoment.near&&Math.hypot(x-seaMoment.near.x,z-seaMoment.near.z)<119
+}
+function slopeWind(x,z,heading){
+ if(!nearBank(x,z))return 0
+ const dx=-sin(heading),dz=-cos(heading)
+ let full=0,best=0
+ for(let j=-2;j<=2;j++){
+  const px=x-dz*j*3.35,pz=z+dx*j*3.35
+  const edge=windFace(px,pz,dx,dz,tideAt(px,pz))
+  if(!edge)continue
+  const strength=edge.strength*bell(edge.d-10,15)*bell(3-edge.d,3)
+  full+=strength*(j===0?.3:Math.abs(j)===1?.24:.11)
+  best=max(best,strength)
+ }
+ return full*(.75+.25*best)
+}
+const rising={value:0,shore:0,sea:0,aim:0,open:null,run:0,cool:0,scan:-1,terrain:-1,
+ lastX:1e5,lastZ:1e5,whiskers:new Map(),draw:-1}
+function restRidge(){
+ const a=rising
+ a.value=a.shore=a.sea=a.run=a.aim=aero.thermal=0
+ a.scan=-1
+}
+function riseOnWind(dt){
+ const a=rising,origin=shelf.root.position
+ const x=pos.x-origin.x,z=pos.z-origin.z
+ const h=reedWind.heading
+ const b=a.open=farWind(x,z)
+ const ready=!throttle.braking&&!keys.KeyS&&!shelf.mode&&!seaMoment.move&&!aero.roll
+ const active=ready&&(keys.ShiftLeft||keys.ShiftRight)
+ const keel=pos.y-max(tideAt(pos.x,pos.z),groundSurface(pos.x,pos.z))
+ const slope=bell(Math.abs(tilt)-.1,.29)
+ const pace=ease01((speed-4)/8)
+ const head=cos(yaw-h),along=cos(yaw-b.h)
+ if(t>=a.scan||estuary.changed!==a.terrain||Math.hypot(a.lastX-x,a.lastZ-z)>2.6){
+  a.scan=t+.074;a.terrain=estuary.changed;a.lastX=x;a.lastZ=z
+  a.aim=slopeWind(pos.x,pos.z,h)
+ }
+ // Let a glider follow the face across the wind. A good exit from an
+ // outside bend lengthens a current, without creating another speed bonus.
+ const link=ease01(headland.second/2.8)
+ const bank=a.aim*(.8+.2*ease01(head))*bell(-head-.28,.7)*bell(keel-12,14)*(1+.23*link)
+ const sea=b.strength*bell(keel-23,18)*(.39+.36*Math.abs(along)+.07*along)
+ const room=ease01((keel-.79)/1.05)*bell(pos.y-42,17)
+ a.shore+=((active?bank:0)-a.shore)*(1-exp(-dt*(active?5.9:9)))
+ a.sea+=((active?sea:0)-a.sea)*(1-exp(-dt*(active?3.6:9)))
+ // Keep automatic collision clearance distinct from the permanent altitude
+ // earned in a glide. Release the wind rapidly on a deliberate dive.
+ const request=min(1,max(a.shore,a.sea))*aero.glide*pace*room*slope
+ a.value+=(request-a.value)*(1-exp(-dt*(active?8:11)))
+ a.cool=max(0,a.cool-dt)
+ if(active&&request>.27){
+  a.run+=dt
+  if(a.run>.55&&a.cool<=0){
+   ocean.flights[2]=min(1e9,ocean.flights[2]+1)
+   a.cool=14
+  }
+ }else a.run=0
+ return a.value
+}
+// The threads start over the water at the actual edge, then separate and
+// climb. Old creases fade in place when a player lifts the corner stone.
+function locateThreads(){
+ const o=shelf.root.position,x=pos.x-o.x,z=pos.z-o.z,a=rising,threads=a.whiskers
+ for(const p of threads.values())p.to=0
+ if(nearBank(pos.x,pos.z)){
+  // Sample a square grid fixed to the earth. Rotating a distant grid
+  // around the origin would make the same shore flash on entering a cell.
+  const ax=Math.round(x/10),az=Math.round(z/10)
+  for(let i=ax-7;i<=ax+7;i++)for(let j=az-7;j<=az+7;j++){
+   const px=i*10+o.x,pz=j*10+o.z
+   if((px-pos.x)**2+(pz-pos.z)**2>76*76)continue
+   const angle=crossHeading(i*10,j*10)
+   const dx=-sin(angle),dz=-cos(angle)
+   const q=windFace(px,pz,dx,dz,tideAt(px,pz),16)
+   if(!q||q.d<2)continue
+   const u=px-o.x+dx*(q.d-6),v=pz-o.z+dz*(q.d-6)
+   const key=i+','+j
+   let p=threads.get(key)
+   if(p&&Math.hypot(u-p.x,v-p.z)>15){
+    threads.set(key+','+t,p)
+    p=null
+   }
+   if(!p){
+    p={x:u,z:v,n:(i*3.167+j*2.374)%1,alpha:0}
+    threads.set(key,p)
+   }
+   Object.assign(p,{u,v,dx,dz,h:q.height,to:q.strength})
+  }
+ }
+}
+function liftLines(dt){
+ const a=rising,b=a.open,origin=shelf.root.position
+ if(t>=a.draw||a.terrain!==estuary.changed){
+  a.draw=t+.34
+  if(nearBank(pos.x,pos.z)||a.whiskers.size)locateThreads()
+ }
+ const power=(first?.89:1)*(.43+.46*aero.glide)*(1-.5*coast.fold)
+ const stroke=(x,z,dx,dz,base,tall,strength,n,wide)=>{
+  if(strength<.04)return
+  const phase=(t*.33+n+9)%1
+  const alpha=sin(phase*PI)*power*strength
+  if(alpha<.024)return
+  const emit=(u,v)=>{
+   const s=phase*.69+.31*u
+   const side=Math.sin(s*3.15+n*3.1)+v
+   const f=wide*s
+   return [x+dx*f-dz*side,base+s*(tall*s+.51)+.22*v,z+dz*f+dx*side]
+  }
+  const f=emit(0,0),m=emit(.52,.077),w=emit(.54,-.045),g=emit(1,0)
+  silver.triangle(0xd0e8e9,.63*alpha,f,m,w)
+  silver.triangle(0xebf9f6,.86*alpha,m,w,g)
+ }
+ for(const [key,p] of a.whiskers){
+  const s=1-exp(-dt*4.7)
+  p.alpha+=(p.to-p.alpha)*s
+  if(!p.to&&p.alpha<.019){a.whiskers.delete(key);continue}
+  p.x+=(p.u-p.x)*s;p.z+=(p.v-p.z)*s
+  const x=p.x+origin.x,z=p.z+origin.z,d=Math.hypot(pos.x-x,pos.z-z)
+  stroke(x,z,p.dx,p.dz,max(tideAt(x,z)+.57,1.1),p.h+4.4,p.alpha*bell(d-34,31),p.n,8)
+ }
+ if(!b||Math.abs(b.along)>189||Math.abs(b.across)>155)return
+ for(let j=0;j<17;j++){
+  const gz=b.centre+109*sin(j*2.4)*.59,z=gz+origin.z
+  const x=seaRoad(gz,b.i)+12+25*sin(j*4.36+1.7)+origin.x
+  const d=Math.hypot(pos.x-x,pos.z-z),a=roadHeading(gz,b.i)
+  if(d>138)continue
+  stroke(x,z,-sin(a),-cos(a),1.08,5.4+3.43*sin(j*2.4)**2,bell(d-74,65),j*.64,16)
+ }
+}
+
+// A passing skein can find the same updraft as the player. Only the
+// flock steers. Its aim stays in sea coordinates across origin shifts.
+function flightOfGeese(a,dt){
+ const p=a.model.root,origin=shelf.root.position
+ const x=p.position.x-origin.x,z=p.position.z-origin.z
+ const current=farWind(x,z)
+ if(!a.skein){
+  const f=a.skein={route:null,turn:0,rise:0}
+  const centre=current.centre,angle=roadHeading(centre,current.i)
+  const gx=seaRoad(centre,current.i)+12/cos(angle)
+  const dx=gx-x,dz=centre-z,d=Math.hypot(dx,dz),h=Math.atan2(-dx,-dz)
+  if(d>38&&d<285&&Math.abs(wrapAngle(h-a.heading))<.52&&clearSeaLane(p.position.x,p.position.z,50,dx,dz)){
+   f.route={x:gx,z:centre}
+  }
+ }
+ const f=a.skein
+ let rate=0
+ if(f.route){
+  const dx=x-f.route.x,dz=z-f.route.z,d=Math.hypot(dx,dz)
+  if(d<22||dx*sin(a.heading)+dz*cos(a.heading)<0)f.route=null
+  else rate=.18*Math.tanh(wrapAngle(Math.atan2(dx,dz)-a.heading)*5)*ease01(a.age/1.4)
+ }
+ f.turn+=(rate-f.turn)*(1-exp(-4*dt))
+ a.heading=wrapAngle(a.heading+f.turn*dt)
+ p.rotation.y=a.heading
+ const up=current.strength*bell(a.altitude-31,24)
+ f.rise+=(up-f.rise)*(1-exp(-1.9*dt))
+ // Wings unfold a moment after the leader. Keep the V level so that
+ // banking on the way in never sweeps its outermost member through water.
+ return f.rise
+}
+
+// migration
+// Only this family carries the cream cut on the right fluke. Event whales,
+// general sighting totals and opened journal entries do not identify a family.
+function unmarkedPassage(){
+ return {met:0,away:false,level:0,miles:0,place:null,family:0,notch:0,seen:0,water:null,offshore:0,diverted:false}
+}
+function passageRecord(v,ok,nat,valid){
+ const h=v.ocean.herd
+ if(v.version<6){
+  const out=unmarkedPassage()
+  out.met=h.met;out.miles=h.miles||0
+  if(h.met&&h.place){
+   out.place=h.place;out.family=1;out.notch=1;out.seen=1
+   out.water=waterwayOf(h.place[0],h.place[1])
+  }
+  return out
+ }
+ ok(nat(h.family,1)&&h.notch===h.family&&nat(h.seen,15)&&nat(h.offshore,2200)&&typeof h.diverted==='boolean')
+ ok(h.water===null||valid(h.water,3)&&h.water.every(Number.isSafeInteger)&&nat(h.water[2],2))
+ if(!h.family)ok(!h.away&&!h.level&&!h.seen&&!h.offshore&&!h.diverted&&!h.water&&!h.place)
+ else{
+  ok(h.place&&h.water&&h.met>h.level&&h.seen===(1<<(h.level+1))-1)
+  ok(!h.away||h.offshore>=1410)
+ }
+ return {met:h.met,level:h.level,miles:h.miles,place:h.place,away:h.away,family:h.family,
+  notch:h.notch,seen:h.seen,water:h.water,offshore:h.offshore,diverted:h.diverted}
+}
+function waterwayOf(x,z){
+ const i=roadNumber(x),side=x-seaRoad(z,i)
+ return [i,Math.round((z+790)/seaSpan),side< -32?0:side>82?2:1]
+}
+function nextAge(){
+ const h=ocean.herd
+ return h.family&&h.away&&h.offshore>=1410?min(3,h.level+1):h.level
+}
+// Distance while out of sight. Do not charge time, inactive/offline sessions,
+// jumps to a restored island, or travel with encounters switched off.
+function apartAtSea(){
+ const h=ocean.herd
+ const dt=family.enabled?max(0,tripDistance-family.odometer):0
+ family.odometer=tripDistance;family.enabled=journal.eventsOn&&flying&&!opening.active
+ if(!journal.eventsOn||!flying||opening.active||paused||pending||boundToCoast()||!h.family||h.away||!h.place||family.pod)return
+ const root=shelf.root.position
+ const d=Math.hypot(h.place[0]+root.x-pos.x,h.place[1]+root.z-pos.z)
+ if(d<235){
+  h.offshore=0;family.carry=0
+  return
+ }
+ family.carry+=min(dt,8)
+ const whole=Math.floor(family.carry)
+ family.carry-=whole
+ h.offshore=min(2200,h.offshore+whole)
+ if(h.offshore>=1410&&d>1340){
+  h.away=true
+  ocean.revision++
+ }
+}
+const visibleFin=V()
+function witnessWhale(p,top){
+ // Use the player's actual lens, including a held or manual look.
+ cam.updateMatrixWorld()
+ visibleFin.set(p.x,top,p.y).project(cam)
+ if(Math.abs(visibleFin.x)>.945||Math.abs(visibleFin.y)>.92||visibleFin.z< -1||visibleFin.z>=1)return false
+ const eye=cam.position
+ if(!nearBank(eye.x,eye.z))return true
+ for(let j=1;j<17;j++){
+  const k=j/17,x=eye.x+(p.x-eye.x)*k,z=eye.z+(p.y-eye.z)*k
+  if(max(groundSurface(x,z),rockyHeight(x,z,.2))>eye.y+(top-eye.y)*k)return false
+ }
+ return true
+}
+function markPassage(a){
+ const h=ocean.herd
+ h.met=min(1e9,h.met+1)
+ h.family=h.notch=1;h.level=a.stage;h.seen|=1<<a.stage
+ h.miles=Math.floor(keptDistance+tripDistance)
+ h.away=false;h.offshore=0
+ a.seen=true;family.carry=0
+ ocean.revision++
+}
+function rememberPassage(a){
+ if(!a.seen)return
+ const h=ocean.herd,origin=shelf.root.position
+ const x=a.root.position.x-origin.x,z=a.root.position.z-origin.z
+ const round=n=>Math.round(n*100)/100
+ h.place=[round(x),round(z),round(wrapAngle(a.dir)),round(a.age)]
+ const course=waterwayOf(x,z)
+ if(!h.water||course.some((n,i)=>n!==h.water[i]))h.water=course
+ if(a.lastTurn&&!h.diverted){h.diverted=true;ocean.revision++}
+}
+function migrationTarget(x,z,dir){
+ const root=shelf.root.position,px=x-root.x,pz=z-root.z,i=roadNumber(px)
+ if(Math.abs(px-seaRoad(pz,i))>310)return dir
+ const north=cos(dir)>=0?1:-1
+ const ahead=seaRoad(pz-146*north,i)+51
+ return wrapAngle(Math.atan2(px-ahead,north*146))
+}
+// A migrating group stays close to the deep side. Its guide point is ahead
+// of the flight, so following a contour is enough to encounter it naturally.
+function alongFault(x,z){
+ const i=roadNumber(x),u=x-seaRoad(z,i)
+ if(Math.abs(u)>206)return false
+ const j=Math.round((z+817)/seaSpan)
+ const windowZ=j*seaSpan-817+128*sin(i*7+j*13)
+ if(Math.abs(z-windowZ)>204)return false
+ const dir=roadHeading(z,i)+(cos(yaw)<0?PI:0)
+ if(cos(yaw-dir)<.37)return false
+ const next=z-154*cos(yaw),far=seaRoad(next,i)+48
+ const px=far+shelf.root.position.x,pz=next+shelf.root.position.z
+ const d=Math.hypot(px-pos.x,pz-pos.z)
+ if(d<96||d>228||((px-pos.x)*sin(yaw)+(pz-pos.z)*cos(yaw))>-.65*d)return false
+ if(!familyLane(px,pz,dir,34,151))return false
+ newPassage(px,pz,dir,0,true)
+ return true
+}
+
 // voyage
 // Local free-flight progress. Never overwrite a save just for viewing the title.
-const legacyKey='danyu.reef.1',saveKey='danyu.reef.6',olderKeys=['danyu.reef.5','danyu.reef.3',legacyKey]
+const legacyKey='danyu.reef.1',saveKey='danyu.reef.7',olderKeys=['danyu.reef.6','danyu.reef.5','danyu.reef.3',legacyKey]
 const validSaveSize=s=>s.length<=2000000&&(s.length<=660000||new TextEncoder().encode(s).length<=2000000)
 let saved=null,maySave=true
 function readVoyage(raw){
@@ -5581,6 +5946,7 @@ function drawChart(){
  <rect width="${w}" height="${h}" fill="url(#seaGrid)"/>
  <circle r="${span*2}" cx="${x}" cy="${z}" fill="none" stroke="#b3d1de" stroke-opacity=".21"/>
  <polyline points="${path} ${x},${z}" stroke="#d7e9ef" stroke-linecap="round" stroke-width="1.5" stroke-opacity=".67" stroke-dasharray="3 6" fill="none"/>`]
+ chartDepth(track,X,Z,w,h,scale)
  mapTide(track,X,Z,w,h,scale)
  traceShoals(track,X,Z,scale)
  if(chosen){
@@ -7564,9 +7930,13 @@ function recenterSea(){
  if(stride.step)for(const p of [stride.step.from,stride.step.to,stride.step.heel,stride.step.target])shift(p)
  shift(shelf.root.position)
  shiftPatch(x,z)
- if(family.pod)shift(family.pod.root.position)
- if(updraft)shift(updraft)
- shift(pos);shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)
+ if(family.pod){
+  shift(family.pod.root.position)
+  for(const swim of uniforms.swims.value)if(swim.z>0){swim.x-=x;swim.y-=z}
+ }
+ const guest=uniforms.guest.value
+ if(guest.w>0){guest.x-=x;guest.y-=z}
+ shift(pos);depthOrigin();shift(cam.position);shift(coast.entry);shift(flock.position);shiftEncounter(shift);shiftMail(shift)
  for(const b of bits)shift(b)
  for(const f of falls)shift(f.o.position)
  for(const v of logPath)shift(v)
@@ -7696,36 +8066,20 @@ function approachPoint(c,u){
  const lift=max(0,high-c.crown)*(1-ease01(u/.83))
  pos.y=(min(high,c.crown)+lift)*(1-land)+floor*land+.27*sin(PI*u)**2
 }
-const windThreads=new T.Group()
-scene.add(windThreads)
-const cotton=new T.LineBasicMaterial({color:0xe1f4fc,opacity:.34,transparent:true,depthWrite:false})
-for(let i=0;i<6;i++){
- const points=[]
- for(let j=0;j<14;j++){
-  const a=i*2.4+j*.093,r=7+1.6*sin(i*2+j*.14)
-  points.push(V(r*sin(a),1.8+i*2.46+j*.24,r*cos(a)))
- }
- windThreads.add(new T.Line(new T.BufferGeometry().setFromPoints(points),cotton))
-}
-windThreads.visible=false
-let updraft=null
 function glideAir(dt){
  const sailing=keys.ShiftLeft||keys.ShiftRight
  aero.glide+=((sailing?1:0)-aero.glide)*(1-exp(-5.8*dt))
- if(!updraft||metersTo(updraft,pos)>225){
-  updraft=V(pos.x-130*sin(yaw+.11),0,pos.z-130*cos(yaw+.11))
- }
- const d=metersTo(pos,updraft)
- windThreads.visible=!!sailing&&d<180
- windThreads.position.copy(updraft);windThreads.rotation.y=t*.83
- cotton.opacity=.42*aero.glide*bell(d-106,64)
- aero.thermal=bell(d-5,15)*aero.glide*bell(pos.y-20,19)
+
  aero.wind=airBend(dt)+readWind(dt)+(.6+.4*sin(t*.19))*cos(yaw-.62)*aero.glide*(1+uniforms.climate.value.y*.67)
- if(!keys.KeyW&&!keys.KeyS&&throttle.cruise===null){
+ aero.thermal=riseOnWind(dt)
+ if(!keys.KeyW&&!keys.KeyS&&!throttle.braking&&!throttle.held&&throttle.cruise===null){
   speed=min(36,max(5,speed+dt*(max(0,-sin(tilt)-.12)*15-(.43+max(0,tilt)*3.8)*aero.glide)))
  }
  const climb=aero.thermal*(level('vaneWing')?11.6:7.8)-.43*aero.glide
  if(level('vaneWing'))aero.wind+=3.2*aero.glide
+ const brake=throttle.braking||keys.KeyS||shelf.mode||seaMoment.move
+ aero.drive=((aero.drive??1)-(brake?0:1))*exp(-dt*(brake?7:3.1))+(brake?0:1)
+ aero.wind*=aero.drive
  return climb*dt
 }
 function startRoll(side=bank<-.05||keys.KeyA?-1:1){
@@ -7738,7 +8092,7 @@ const reduceRoll=matchMedia('(prefers-reduced-motion:reduce)')
 function flightPose(dt){
  if(boundToCoast()){
   aero.left*=exp(-dt*6);aero.right*=exp(-dt*6)
-  windThreads.visible=false;aero.glide*=exp(-7*dt);aero.lean*=exp(-7*dt)
+  restRidge();aero.glide*=exp(-7*dt);aero.lean*=exp(-7*dt)
  }
  if(aero.roll){
   aero.roll+=dt/.86
@@ -7746,7 +8100,7 @@ function flightPose(dt){
   if(aero.roll>=1)aero.roll=0
  }
  const arrival=coast.mode==='approach'?ease01((coast.elapsed/coast.duration-.57)/.25)*(1-coast.fold):0
- body.rotation.x+=aero.lean*.71+arrival*.28
+ body.rotation.x+=.145*aero.thermal+aero.lean*.71+arrival*.28
  feet.rotation.x=-arrival*.64
  feet.visible=feet.visible||(!first&&arrival>.12)
  feet.scale.y=max(feet.scale.y,arrival*.99)
@@ -8861,6 +9215,7 @@ function wonderPass(dt){
  const a=wonder,kind=a.kind,{root,parts,inks}=a.model
  a.age+=dt
  const age=a.age,run=kind==='geese'?min(9,speed*.54):kind==='flotilla'?3.05:0
+ const lifted=kind==='geese'?flightOfGeese(a,dt):0
  root.position.x-=dt*run*sin(a.heading);root.position.z-=dt*run*cos(a.heading)
  if(kind==='liner'&&age<9){
   root.position.x+=dt*1.42*cos(a.heading);root.position.z-=dt*1.42*sin(a.heading)
@@ -8892,21 +9247,23 @@ function wonderPass(dt){
    markJournal()
   }
  }else if(kind==='geese'){
-  root.position.y=a.altitude
+  root.position.y=a.altitude+4.3*lifted
   const fan=bell(d-39,29)
   parts.forEach(({unit,wings},i)=>{
    const side=i>=6?1:-1
    unit.position.x=(i-6)*5.1+side*7*fan
-   unit.position.y=.85*sin(i*2.3+age)+fan*2.8
+   const span=ease01((lifted-.036*Math.abs(i-6))/.74)
+   unit.rotation.z=1.38*a.skein.turn
+   unit.position.y=.85*sin(i*2.3+age)*(1-.61*span)+fan*2.8
    const dx=pos.x-root.position.x,dz=pos.z-root.position.z
    const across=dx*cos(a.heading)-dz*sin(a.heading)-unit.position.x
    const depth=dz*cos(a.heading)+dx*sin(a.heading)-unit.position.z
    const room=bell(Math.hypot(across,depth)-7,15)
-   unit.position.y+=room*max(0,min(13,low-a.altitude+5.5-unit.position.y))
-   const lift=sin(age*5.8+i*.82)*.53
+   unit.position.y+=room*max(0,min(13,low-root.position.y+5.5-unit.position.y))
+   const lift=sin(age*5.8+i*.82)*.53*(1-.94*span)-.15*span
    wings[0].rotation.z=-lift;wings[1].rotation.z=lift
   })
-  win=d<28&&Math.abs(low-a.altitude)<8
+  win=d<28&&Math.abs(low-root.position.y)<8
  }else if(kind==='flotilla'){
   parts.forEach(({whale,swim},i)=>{
    const p=age*1.3+i*1.88
@@ -12063,6 +12420,8 @@ function storyFrame(){
   body.visible=true
  }
  pos.z=opening.landing+(66-sec)*speed
+ // Draw a returning shoreline under the dissolve before handing over input.
+ findWater()
  opening.layer.style.backgroundColor='rgba(6,20,34,'+(1-ease01((sec-62.45)/.54))+')'
  if(sec>=64.67)opening.film.hidden=true
  return false
@@ -12100,7 +12459,7 @@ function revealBird(){
 // tideland
 // Each patch has a stable coordinate, even when travelling for thousands of kilometres.
 // Empty cells are intentional. One permanent island lies far to the north-west.
-const seaSpan=1840, chartTitles=['雾汀','墨礁','长岬','深蓝水道']
+const chartTitles=['雾汀','墨礁','长岬','深蓝水道']
 function seaPatch(i,j){
  const key=i+','+j,rand=seeded((Math.imul(i,773777)^Math.imul(j,145079)^31647)>>>0)
  const first=!i&&!j
@@ -12259,6 +12618,7 @@ function findWater(){
  const level=tidalLevel(),d=metersTo(pos,q)
  uniforms.tide.value.set(q.x,q.z,level,q.kind+1)
  if(q.wet)q.wet.value=level
+ if(t<seaMoment.chartAfter)return
  if(flying&&!opening.active&&d<119&&!q.visited){
   q.visited=true
   if(!ocean.known.some(m=>m[0]===q.i&&m[1]===q.j)&&ocean.known.length<11000){
@@ -12968,29 +13328,39 @@ function paperVisitor(dt){
 // passage
 // A family that can be met repeatedly. No event marker, prompt or collectible.
 // Location is saved in sea coordinates. Only a close sighting updates its story.
-const family={pod:null,probe:0,quiet:0}
+const family={pod:null,probe:0,quiet:0,odometer:0,carry:0}
 function whaleWind(parent){
  const faces=[]
  for(let i=0;i<12;i++){
   const a=i*2.4,r=.32+i*.067
   const x=r*sin(a),z=r*cos(a),h=2.75+1.31*sin(i*5.4)
-  faces.push([0xd8e9e6,[.16*x,0,.16*z],[x,h,z],[x+.23*cos(a),h-.58,z-.23*sin(a)]])
+  const vx=cos(a),vz=-sin(a)
+  faces.push([0xd8e9e6,[.13*x,0,.13*z],[x,h,z],[x+.28*vx,h-.58,z+.28*vz]])
+  // Fine paper flecks condense at the top of each exhalation.
+  for(let j=0;j<2;j++){
+   const k=1.25+.65*j,y=h+.16+j*.52,d=.11+.08*sin(i*49+j*5)
+   const u=x*k,v=z*k
+   faces.push([j?0xb0d1d7:0xe5f2ed,[u-vx*d,y-.46,v-vz*d],[u*.91,y+d,v*.91],[u+vx*d,y-.15,v+vz*d]])
+  }
  }
- const mat=paperStock.clone();mat.transparent=true;mat.depthWrite=false
+ const mat=signalStock.clone();mat.transparent=true;mat.depthWrite=false
  const mist=folded(parent,faces,mat)
  mist.visible=false
  return mist
 }
-function newPassage(x,z,dir,age=0){
+function newPassage(x,z,dir,age=0,migrating=false){
+ if(family.pod)return family.pod
+ const stage=nextAge()
  const root=group(scene,x,0,z)
- const members=[0,1].map(i=>{
+ const members=(stage===3?[0,1,2]:[0,1]).map(i=>{
   const part=blueWhale(root,i===1)
   const spray=whaleWind(root)
-  part.whale.scale.setScalar(i?.49:.94)
-  return {...part,spray}
+  const size=i===0?.94:i===1?[.49,.71,.89,.94][stage]:.385
+  part.whale.scale.setScalar(size)
+  return {...part,spray,notched:i===1}
  })
  root.rotation.y=dir
- family.pod={root,members,age,bearing:dir,dir,dive:1,seen:false,pause:0,probe:0,
+ family.pod={root,members,age,stage,migrating,bearing:dir,dir,dive:1,seen:false,pause:0,probe:0,
   width:26,lastTurn:0,exposure:0,turn:0,shy:0,rate:1,chart:estuary.changed,anchor:[x-shelf.root.position.x,z-shelf.root.position.z]}
  return family.pod
 }
@@ -13018,6 +13388,7 @@ function whaleBodySpace(x,z){
  return y
 }
 function familyLane(x,z,a,pad=19,length=86){
+ if((family.pod?.stage??nextAge())===3)pad=max(pad,31)
  const dx=-length*sin(a),dz=-length*cos(a)
  if(!clearSeaLane(x,z,pad,dx,dz))return false
  // A safe line also needs a turning pocket for the calf and a deep exit.
@@ -13042,14 +13413,21 @@ function pickPassage(){
  const log=h.place
  if(log&&!h.away){
   if(Math.hypot(log[0]-x,log[1]-z)<214){
-   if(!familyLane(log[0]+datum.x,log[1]+datum.z,log[2],22,26))return
-   const a=newPassage(log[0]+datum.x,log[1]+datum.z,log[2],log[3])
-   a.seen=true;a.dive=.67
+   // Reopening a save after the player closed the channel must not trap
+   // the family inside a new bank. Look for a safe exit further outside it.
+   const px=log[0]+datum.x,pz=log[1]+datum.z
+   for(const r of [0,62,102,146])for(const d of (r?[0,1.34,-1.34,2.87]:[0])){
+    const dir=log[2]+d,xx=px-r*sin(dir),zz=pz-r*cos(dir)
+    if(metersTo(pos,{x:xx,z:zz})>235||!familyLane(xx,zz,dir,27,54))continue
+    const a=newPassage(xx,zz,dir,log[3],true)
+    a.seen=true;a.dive=r?1:.67;a.lastTurn=r?1:0
+    return
+   }
    return
   }
-  if(Math.hypot(log[0]-x,log[1]-z)>1340&&keptDistance+tripDistance-h.miles>1600)h.away=true
-  else return
+  return
  }
+ if((h.away||Math.abs(x)>248||z< -1300)&&alongFault(x,z))return
  // A first open-water lane beyond the shoal. Other sections are very quiet.
  const i=Math.round(x/seaSpan),j=Math.round((z+744)/seaSpan)
  const first=!i&&!j,random=seeded(i*8311^j*29821^578933)
@@ -13059,9 +13437,11 @@ function pickPassage(){
  const dir=first?-.84:(random()-.5)*PI
  const px=pos.x-157*sin(yaw)-22*cos(yaw),pz=pos.z-157*cos(yaw)+22*sin(yaw)
  if(!familyLane(px,pz,dir,32,175))return
- newPassage(px,pz,dir)
+ newPassage(px,pz,dir,0,true)
 }
 function trackPassage(dt){
+ apartAtSea()
+ if(paused||pending)return
  if(!journal.eventsOn||!flying||opening.active){endPassage();return}
  let a=family.pod
  if(!a){
@@ -13077,7 +13457,12 @@ function trackPassage(dt){
  if(t>=a.probe||a.chart!==estuary.changed){
   a.chart=estuary.changed
   a.probe=t+.38
-  const blocked=!familyLane(p.x,p.z,a.dir,24,42)
+  if(a.migrating&&t>a.shy){
+   const goal=migrationTarget(p.x,p.z,a.dir)
+   const seek=a.dir+clamp(wrapAngle(goal-a.dir))*.68
+   if(familyLane(p.x,p.z,seek,29,135))a.bearing=seek
+  }
+  const blocked=!familyLane(p.x,p.z,a.dir,a.stage>=2?30:24,42)
   const danger=blocked||!familyLane(p.x,p.z,a.bearing,26,104)
   if(danger){
    const side=a.lastTurn||1
@@ -13096,20 +13481,22 @@ function trackPassage(dt){
  a.rate+=((a.blocked?.53:1)-a.rate)*(1-exp(-dt*1.65))
  const step=dt*4.14*a.rate
  a.root.rotation.y=a.dir
- const sink=a.blocked||encounter||wonder||smallFold.visible
+ const sink=a.blocked||encounter||wonder||mail||smallFold.visible
  a.dive+=((sink?1:0)-a.dive)*(1-exp(-dt*(sink?1.2:.88)))
  p.x-=step*sin(a.dir);p.z-=step*cos(a.dir)
  const dx=sin(a.dir),dz=cos(a.dir)
  uniforms.fin.value.set(dx,dz)
  let visible=false
+ const looking=!a.seen&&dist<119&&!sink&&a.dive<.17
  for(const [i,unit] of a.members.entries()){
   const {whale,swim,spray}=unit
-  const clock=a.age-(i?4.51:3.02)
+  const delay=i===0?3.02:i===1?[4.51,3.48,2.39,2.16][a.stage]:3.79
+  const clock=a.age-delay
   const phase=clock*.73
   const size=whale.scale.x
   const y=(-1.29+1.87*sin(phase)-1.04*cos(phase*2+.2))*size-11*a.dive
-  const side=(i?9.62:-6.23)+1.6*sin(.42*clock+.35*i)
-  const front=(i?10:-3)+1.92*sin(.33*clock)
+  const side=(i===0?-8.65:i===1?(a.stage===3?5.35:9.62):19.35)+1.36*sin(.42*clock+.35*i)
+  const front=(i===0?-3:i===1?[10,-7,-12,-12][a.stage]:2.8)+1.92*sin(.33*clock)
   whale.position.set(side,y,front)
   uniforms.swims.value[i].set(p.x+dz*side+dx*front,p.z-dx*side+dz*front,size,ease01((y/size+5.7)/4.1))
   whale.rotation.set(.14*cos(phase),.072*sin(.27*clock),.11*sin(phase))
@@ -13119,24 +13506,20 @@ function trackPassage(dt){
   if(spray.visible){
    spray.position.set(side+1.42*puff,y+2.86*size+1.35*puff,front-5.4*size)
    spray.rotation.z=-.16-.23*puff
-   spray.scale.set((.17+1.66*puff)*size,(.19+1.32*ease01(puff*2))*size,size*(.14+puff))
-   spray.material.opacity=.84*ease01(puff/.16)*bell(puff-.4,.6)
+   const mist=Math.sqrt(size)
+   spray.scale.set((.17+1.82*puff)*mist,(.19+1.4*ease01(puff*2.4))*mist,mist*(.14+puff))
+   spray.material.opacity=.88*ease01(puff/.14)*bell(puff-.39,.61)*(1-uniforms.air.value.x*.46)
   }
-  if(y+2.6*size>.1)visible=true
+  const top=y+2.65*size
+  if(looking&&i===a.members.length-1&&top>.05){
+   visible=witnessWhale(uniforms.swims.value[i],top)
+  }
  }
- const h=ocean.herd
- const ahead=(p.x-pos.x)*sin(yaw+az)+(p.z-pos.z)*cos(yaw+az)
- if(visible&&!sink&&dist<108&&(ahead<-.42*dist||dist<22)){
+ if(visible){
   a.exposure+=dt
-  if(!a.seen&&a.exposure>.26){
-   h.met=min(1e9,h.met+1);h.away=false;a.seen=true
-   h.miles=Math.floor(keptDistance+tripDistance)
-   ocean.revision++
-  }
- }
- if(a.seen){
-  h.place=[p.x-shelf.root.position.x,p.z-shelf.root.position.z,wrapAngle(a.dir),a.age].map(x=>Math.round(x*100)/100)
- }
+  if(a.exposure>=.28)markPassage(a)
+ }else a.exposure=max(0,a.exposure-1.65*dt)
+ rememberPassage(a)
 }
 
 // inlet
@@ -13628,6 +14011,7 @@ function drawInlets(dt){
  reflectedRail()
  showFisher(dt)
  bendFoam(dt)
+ liftLines(dt)
  silver.flush()
 }
 
@@ -14028,6 +14412,145 @@ function reflectedRail(){
  return opacity
 }
 
+// pool
+// A patch of water between the two central outcrops of the slate shore.
+// Nothing here owns a story flag, clock, control or prompt. Its image comes
+// apart again with the viewing angle, even while composing a paused photo.
+const waterglass=tideInk(1140)
+function poolCentre(q){
+ return {x:q.x-1.16*q.ca+1.72*q.sa,z:q.z-1.16*q.sa-1.72*q.ca}
+}
+function poolImage(){
+ const q=seaMoment.near
+ if(q?.kind!==1||!flying||opening.active||!journal.eventsOn||encounter||wonder||mail||
+    family.pod||smallFold.visible||bowEcho.visible||redFragments.visible||
+    (quietSince!=null&&t-quietSince>4.3&&!perchSeen))return 0
+ const level=tidalLevel()
+ if(!atEbb()||level<.14||level>.52)return 0
+ const {x,z}=poolCentre(q),eye=cam.position
+ const dx=eye.x-x,dz=eye.z-z,h=eye.y-level,r=Math.hypot(dx,dz),d=Math.hypot(r,h)
+ if(d>31||r<.6||h<.76)return 0
+ const facing=V(0,0,-1).applyQuaternion(cam.quaternion)
+ const sight=-(dx*facing.x+h*facing.y+dz*facing.z)/d
+ const visible=bell(.93-sight,.23)*bell(d-15,16)*ease01((d-2)/2.4)
+ if(visible<.006||groundSurface(x,z)>level-.06)return 0
+ const phase=bell(Math.abs(level-.32)-.042,.14)
+ const angle=(-dx*q.sa+dz*q.ca)/r
+ const light=bell(Math.abs(almanac-313)-32,55)
+ // The crests arrive together on only one of three ordinary ebb tides.
+ const join=phase*light*ease01((angle-.55)/.4)*bell(Math.abs(h/d-.68)-.14,.32)*ease01((sight-.82)/.13)
+ const wet=visible*ease01((level-.14)/.073)*ease01((.52-level)/.1)
+ const gleam=join*wet, shade=.34+.66*(1-uniforms.air.value.x)
+ const add=waterglass.triangle
+ function point(a,b){
+  const row=Math.floor(b*13)
+  const u=1.93*a+.029*sin(row*.83-t*2.31)+.032*sin(15*b+t*1.4),v=2.72*b+.036*cos(5*a+t*1.1)
+  const X=x+q.ca*u-q.sa*v,Z=z+q.sa*u+q.ca*v
+  return [X,swell(X,Z)+.028,Z]
+ }
+ function band(color,alpha,a,b,c,d){
+  add(color,alpha,a,b,c);add(color,alpha,a,c,d)
+ }
+ // Softly tilted horizon seen through the water. Broken highlights run
+ // along the folds, leaving the underlying wave texture visible.
+ if(gleam>.009){
+  const horizon=a=>a*.115-.045
+  const sky=point(0,horizon(0)),sea=sky
+  for(let k=0;k<18;k++){
+   const rim=(i,s)=>{const w=PI*i/18;return point(cos(w)*.946,s*sin(w)*.946+horizon(cos(w)))}
+   add(k%3?0xd9e8e0:0xf3f0d6,.51*gleam*shade,sky,rim(k,-1),rim(k+1,-1))
+   add(k%4?0x224966:0x31617b,.54*gleam,sea,rim(k,1),rim(k+1,1))
+  }
+  const thin=(a,b,y,h,col,alpha)=>add(col,gleam*shade*alpha,point(a,horizon(a)+y),point(b,horizon(b)+y),point(a+.03,horizon(a)+y+h))
+  thin(-.928,.855,0,-.026,0xeffbdb,.94)
+  thin(.937,-.88,.009,.039,0x143147,.86)
+  for(let i=0;i<10;i++){
+   const b=(i+1)*.067-.36,a=.43+.08*sin(i*3.49+t*.79)
+   thin(a-.28+.1*cos(i*2.7),a+.28,b,.019,0xffedb3,.79-.041*i)
+  }
+ }
+ // These two shadows are fixed in the world, never screen-aligned.
+ for(const s of [-1,1]){
+  for(let j=0;j<8;j++){
+   const a=(j-4)*.184+.025*sin(j*2+t),b=.76+.22*cos(a*1.6)
+   add(j%3?0x0c354a:0x345b6b,wet*(.13+.053*sin(j*2.38+t)),point(s*b,a),point(s*(b+.1),a+.24),point(s*(2.62+j*.08),a+.4*s))
+  }
+  const arc=(i,width)=>{
+   const w=(i/15-.5)*(PI-.68*(1-join)),edge=1-.036*sin(i*7.71+s*.72+t*.76)
+   return point(s*(cos(w)*edge*width+.33*(1-join)),sin(w)*edge*width+s*.17*(1-join))
+  }
+  for(let i=0;i<15;i++){
+   const w=(.29+.71*sin((i+.5)*PI/15))*(1-join)+join
+   band(i%4===2?0x28435a:0x0b2b44,(.34+.18*join+.09*sin(t*1.7+i*1.47))*w*wet,arc(i,.91),arc(i+1,.91),arc(i+1,1.067),arc(i,1.067))
+   if(i%6!==2)band(i%3===1?0xabc3bf:0xf8eac2,gleam*shade*(.45+.225*sin(t*1.3+i*1.46)),arc(i,.919),arc(i+1,.919),arc(i+1,.954),arc(i,.954))
+   if(i%3===1)add(0xffefd4,gleam*.65*shade,arc(i+.31,.979),arc(i+.52,.988),arc(i+.38,1.011))
+  }
+ }
+ // Swaying, torn silhouettes on the near left lip.
+ for(let i=0;i<4;i++){
+  const blade=(j,w)=>{
+   const a=j/6,k=sin(t*1.19+i*.73+a*2.7)
+   return point(-.92+.072*i+(.085*i+.21)*a+.15*k*a+w*sin(a*PI),.88-.064*i-a*(.42+.084*i)+.076*k)
+  }
+  for(let j=0;j<6;j++)band(j%3===2?0x49736e:0x163c47,wet*.79,blade(j,0),blade(j+1,0),blade(j+1,.072),blade(j,.072))
+ }
+ return gleam
+}
+function reflectedPort(){
+ const f=poolImage()
+ waterglass.flush()
+ return f
+}
+
+// deep
+// Phase offsets, never unbounded world coordinates, enter the shader.
+function depthOrigin(){
+ const o=shelf.root.position,i=roadNumber(pos.x-o.x)
+ const col=uniforms.trench.value
+ const datum=-896+209*sin(i*731.9)
+ col.set(i*deepSpacing+o.x,roadAngle(-o.z,i),bankAngle(-o.z,i),(datum+o.z)%694)
+}
+// Local bathymetric ink uses the very same centre line as the water.
+// Plot it underneath a travelled route, with no numbered POIs or event pins.
+function chartDepth(track,X,Z,w,h,scale){
+ if(chartView.mode==='all'||scale<.115)return
+ const root=shelf.root.position
+ const gx=chartView.x-root.x,gz=chartView.z-root.z
+ const limit=.5*w/scale,low=gz-(h*.5+23)/scale,high=gz+(h*.5+36)/scale
+ const left=Math.ceil((gx-limit-368)/deepSpacing),right=Math.floor((gx+limit+368)/deepSpacing)
+ for(let i=left;i<=right;i++){
+  const curve=[]
+  const n=min(124,max(16,Math.ceil((high-low)/28)))
+  for(let j=0;j<=n;j++){
+   const z=low+j*(high-low)/n
+   curve.push([X(root.x+seaRoad(z,i)),Z(root.z+z)])
+  }
+  if(curve.every(a=>a[0]<-179*scale)||curve.every(a=>a[0]>w+117*scale))continue
+  const path=(dx,reverse=false)=>{
+   let line=''
+   for(let j=0;j<curve.length;j++){
+    const [x,y]=curve[reverse?curve.length-j-1:j]
+    line+=' '+(x+dx*scale).toFixed(1)+','+y.toFixed(1)
+   }
+   return line
+  }
+  let ink='<g data-depth="'+i+'" pointer-events="none">'
+  for(const [u,v,c] of [[-106,-51,'#469c9a21'],[-51,-15,'#5eafa939'],[-15,0,'#9edac74a'],[0,44,'#020e27a5'],[44,93,'#03152e70'],[93,174,'#02153135']]){
+   ink+='<path d="M'+path(u)+path(v,true)+'Z" fill="'+c+'"/>'
+  }
+  ink+='<path d="M'+path(0)+'" fill="none" stroke="#a5e5dc" stroke-opacity=".74" stroke-width="1.3"/>'
+  for(const d of [-38,62])ink+='<path d="M'+path(d)+'" fill="none" stroke="#86c3cb" stroke-opacity=".35" stroke-width=".85"/>'
+  const mid=farWind(i*deepSpacing,gz).centre
+  for(let z=mid-694*Math.ceil((mid-low)/694);z<=high;z+=694){
+   const a=roadHeading(z,i)
+   const x=X(root.x+seaRoad(z,i)+12/cos(a)),y=Z(root.z+z)
+   if(x<16||y<15||x>w-16||y>h-15)continue
+   ink+='<g transform="translate('+x+' '+y+') rotate('+(-a*180/PI)+')"><path d="M-6 14 Q-2 4 -5 -9 M-1 8 Q3 1 1 -12 M4 12 Q8 3 6 -6" stroke="#c4ebe7" stroke-width="1.5" stroke-linecap="round" fill="none"/></g>'
+  }
+  track.push(ink+'</g>')
+ }
+}
+
 // guide
 // The guide is local to this screen. Do not import hints into another player's voyage.
 const windKey='danyu.flight.hints.1'
@@ -14088,6 +14611,9 @@ function teachFlight(dt){
   key='bend';text=touch?'按住滑翔，沿两道碎浪转弯，出弯借风':'按住 Shift，沿两道碎浪转弯，出弯借风'
  }else if(estuary.look?.d<38&&!seen.has('bay')){
   key='bay';text='退潮衔起堤石，给鱼群留个水口。也可以让海湾静下来。'
+ }else if(!seen.has('lift')&&tripDistance>465&&!ocean.flights[2]&&!boundToCoast()&&pos.y<24&&
+    (rising.aim>.35||rising.open?.strength>.29||h.active==='lift'&&h.seconds<5.5)){
+  key='lift';text=touch?'风丝向上弯起时，按住滑翔，让风托起双翼':'风丝向上弯起时，按住 Shift 乘风升高'
  }else if(!count&&pebble.visible&&!seen.has('cast')){
   key='cast';text=touch?'点右下方的投石，给自己留一处落脚的礁':'按空格投下第一石，给自己留一处落脚的礁'
  }else if(count&&!$('closeToLand').hidden&&!seen.has('land')){
@@ -14134,6 +14660,10 @@ function fieldChapters(){
    ['开口','把石头围成一弯岸，在两端之间留一道缝。碎浪会顺水而来，小鱼能穿窄口，鲸群还得有足够的水深和转身余地。'],
    ['重访','高水时依旧合拢的湾，会在你远行回来后长出芦苇。退潮衔回堤石，水会重新流动，旧巢和芦根留在岸边。'],
    ['转弯',(touch?'按住「滑翔」，用左手摇杆转向':'按住 Shift，用鼠标或方向键转向')+'。贴低沿弧堤外侧的双浪纹入弯。内翼稍收，展翼时能接住第二股风。无需伙伴，也随时可以飞开。']]],
+  ['远海','越过最后一点陆地',[
+   ['升高','飞到长堤或岬角迎风的一面。'+(touch?'按住「滑翔」，沿着白色风丝飞。':'按住 Shift，沿着白色风丝飞。')+'翅膀抬起时，顺势越过岛脊。海上归雁也会借风升高。俯冲可以离开风带。'],
+   ['辨向','深蓝的水道在浅色浪纹旁延伸。海图的「附近」能看清它的走向。在远海想回家，切到「全图」找红结。'],
+   ['重逢','水面有时会升起两道水雾。看看尾鳍的边缘。隔了几片海，也许还能认出老朋友。']]],
   ['潮痕','留一段岸，也留一道水口',[
    ['识风',(touch?'按住滑翔':'按住 Shift')+'，顺着斜向移动的白色浪纹飞。翼尖微抬时，沿风滑行会更快。'],
    ['看潮','海图标出低潮、涨潮、满潮和退潮。沙洲和暗礁会露出，天然的长岬只供歇脚。点已见过的海域，再点左上角的「指向」就能沿航标返回。'],
@@ -14274,9 +14804,11 @@ function windAssist(dt){
   const aligned=-(sin(yaw)*dx+cos(yaw)*dz)/max(.1,d)
   const gap=d-reefRadius(to)
   const bypass=nearestReef&&nearestReef!==to?metersTo(pos,nearestReef)-reefRadius(nearestReef):1e6
-  const margin=ease01((min(gap,bypass)-32)/106)
+  const natural=seaMoment.near
+  const cape=natural?.kind===2?metersTo(pos,natural)-48:1e6
+  const margin=ease01((min(gap,bypass,cape)-32)/106)
   const head=ease01((aligned-.61)/.36)*ease01((1.03-Math.abs(tilt))/.68)
-  if(!throttle.braking&&!keys.KeyS)target=margin*head*(18+18*lanePower(w.from,to))
+  if(!throttle.braking&&!keys.KeyS&&!seaMoment.move&&!shelf.mode&&!mail&&!guide)target=margin*head*(18+18*lanePower(w.from,to))
   if(shelf.mode||mail||guide||gap<5||coast.mode==='approach')endBreeze()
  }
  w.bonus+=(target-w.bonus)*(1-exp(-dt*(target>w.bonus?1.65:4.6)))
@@ -14342,7 +14874,7 @@ function traceBreeze(dt){
  mark.classList.toggle('away',behind||norm>-p.z)
  mark.classList.toggle('ribbon',to===namedHome())
  mark.style.setProperty('--gleam',String(.24+.75*bell(gap-95,390)))
- const text=(to===namedHome()?'家':'驿')+' · '+distanceText(gap)
+ const text=(to===namedHome()?'家':legacyStation(shoreIndex(to))?'旧家':'驿')+' · '+distanceText(gap)
  if(mark.lastChild.textContent!==text)mark.lastChild.textContent=text
 }
 function mapPortSymbols(track,X,Z){
@@ -15014,6 +15546,7 @@ function frame(now){
  if(paused||(pending&&!opening.active)){
   updateCamera(dt)
   if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
+  reflectedPort()
   plotGoal()
   traceBreeze(0)
   const a=uniforms.air.value
@@ -15028,6 +15561,7 @@ function frame(now){
  t+=dt;uniforms.t.value=t
  if(flying)fly(dt)
  else if(!opening.active){pos.z-=dt*3.4;recenterSea()}
+ depthOrigin()
  uniforms.bird.value.copy(pos)
  uniforms.glide.value.set(sin(yaw),cos(yaw),max(0,1-(pos.y-1.55)/2.9),min(1,speed/21))
  if(flying){sampleWake();drawCrossWind(dt);paperVisitor(dt);drawInlets(dt);animateRushes(dt)}
@@ -15069,7 +15603,8 @@ function frame(now){
   }
   const tuck=max(s<0?aero.left:aero.right,.51*(s<0?headland.left:headland.right))
   tip.rotation.y=-s*max(.49*sweep+.19*effort*recovery,1.05*tuck,.87*rollTuck)
-  wing.rotation.z+=s*tuck*.19
+  wing.rotation.z+=s*(tuck*.19+aero.thermal*.125)
+  tip.rotation.z-=s*aero.thermal*.158
   tip.rotation.x=.15*effort*cos(phase-.5)
   tip.rotation.z+=s*.14*reedWind.lead*max(0,s*reedWind.side)*(1-coast.fold)
   if(coast.fold===0)flexWings(w,phase,sweep,wingLoad,beat,t)
@@ -15090,6 +15625,7 @@ function frame(now){
  afterword()
  if(opening.active)storyCamera()
  else updateCamera(dt)
+ reflectedPort()
  traceBreeze(dt)
  // Flight and collision use the precise heading. Keep the visible plumage
  // and the wingtip trails with the camera through a coalesced mouse burst.

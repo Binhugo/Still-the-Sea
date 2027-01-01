@@ -75,11 +75,13 @@ const html=fs.readFileSync(process.argv[3]||path.resolve(__dirname,'../海未平
       if(x.left<y.right&&x.right>y.left&&x.top<y.bottom&&x.bottom>y.top)overlaps.push([a.id,b.id])
      }
     }
-    return {touch:controls.filter(b=>b.parentElement===$('touch')).length,overlaps,charging:$('chargeBtn').offsetHeight>=40}
+    return {touch:controls.filter(b=>b.parentElement===$('touch')).map(b=>b.id).sort(),overlaps,charging:$('chargeBtn').offsetHeight>=40}
    })
    // The cast is still airborne. Preselect landing or orbit, but no shore
    // exists yet for a scatter, and empty hands cannot make another cast.
-   assert.deepEqual(result,{touch:6,overlaps:[],charging:false},width+'×'+height)
+   // The gliding finger keeps its own target when the shore actions appear.
+   const touch=['drop','touchBank','touchSpeed','touchBrake','touchSail','landButton','orbitButton'].sort()
+   assert.deepEqual(result,{touch,overlaps:[],charging:false},width+'×'+height)
   }
   await phone.close()
   assert.deepEqual(errors,[])

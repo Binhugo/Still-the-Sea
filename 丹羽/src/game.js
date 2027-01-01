@@ -16,7 +16,14 @@ function pageMode(mode){
 }
 function play(){
  if(graphicsLost||!$('veil').hidden)return
- if(!flying){rememberStory();restoreSea()}
+ if(!flying){
+  const resume=!!saved||opening.prepared
+  rememberStory();restoreSea()
+  // Attaching the flight camera to an old island is not a new visit.
+  // Start autosave and exploration clocks at handoff, not at the title.
+  seaMoment.chartAfter=t+(resume?1.1:0)
+  seaMoment.saveAt=t+9
+ }
  wakeAir();homeLook();look=null;lastPointer=null
  hintUntil=t+(flying?1.5:7)
  flying=true;paused=false

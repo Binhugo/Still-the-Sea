@@ -254,7 +254,12 @@ function coastHud(){
  stoneButton(airborne)
  touchAction('landButton',landing&&c.mode!=='leave',settled()?'起飞':c.mode==='approach'?'取消':'栖息')
  touchAction('orbitButton',landing&&moving&&!reef?.wild&&!seaMoment.move,c.mode==='circle'?'离开':'绕岛')
- $('closeToLand').hidden=!active
+ const shorePanel=$('closeToLand'),stoneNote=$('strand')
+ shorePanel.hidden=!active
+ if(!stoneNote.hidden){
+  if(active&&stoneNote.parentNode!==shorePanel)shorePanel.append(stoneNote)
+  if(!active&&stoneNote.parentNode===shorePanel)shorePanel.before(stoneNote)
+ }
  document.body.classList.toggle('resting',settled())
  if(!active)return
  if(reef.wild&&reef.notice&&$('line').textContent===reef.notice)$('line').classList.remove('show')

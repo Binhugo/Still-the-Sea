@@ -56,9 +56,11 @@ function windAssist(dt){
   const aligned=-(sin(yaw)*dx+cos(yaw)*dz)/max(.1,d)
   const gap=d-reefRadius(to)
   const bypass=nearestReef&&nearestReef!==to?metersTo(pos,nearestReef)-reefRadius(nearestReef):1e6
-  const margin=ease01((min(gap,bypass)-32)/106)
+  const natural=seaMoment.near
+  const cape=natural?.kind===2?metersTo(pos,natural)-48:1e6
+  const margin=ease01((min(gap,bypass,cape)-32)/106)
   const head=ease01((aligned-.61)/.36)*ease01((1.03-Math.abs(tilt))/.68)
-  if(!throttle.braking&&!keys.KeyS)target=margin*head*(18+18*lanePower(w.from,to))
+  if(!throttle.braking&&!keys.KeyS&&!seaMoment.move&&!shelf.mode&&!mail&&!guide)target=margin*head*(18+18*lanePower(w.from,to))
   if(shelf.mode||mail||guide||gap<5||coast.mode==='approach')endBreeze()
  }
  w.bonus+=(target-w.bonus)*(1-exp(-dt*(target>w.bonus?1.65:4.6)))
@@ -124,7 +126,7 @@ function traceBreeze(dt){
  mark.classList.toggle('away',behind||norm>-p.z)
  mark.classList.toggle('ribbon',to===namedHome())
  mark.style.setProperty('--gleam',String(.24+.75*bell(gap-95,390)))
- const text=(to===namedHome()?'家':'驿')+' · '+distanceText(gap)
+ const text=(to===namedHome()?'家':legacyStation(shoreIndex(to))?'旧家':'驿')+' · '+distanceText(gap)
  if(mark.lastChild.textContent!==text)mark.lastChild.textContent=text
 }
 function mapPortSymbols(track,X,Z){
