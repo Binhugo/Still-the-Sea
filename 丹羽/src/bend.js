@@ -136,10 +136,10 @@ function bendFoam(dt){
   const p=sweepAt(b,u,width),x=p.x+root.x,z=p.z+root.z
   const d=Math.hypot(x-pos.x,z-pos.z)
   if(d>111||groundSurface(x,z)>tideAt(x,z)+.08)continue
-  const intensity=(.31+.29*aero.glide)*s*bell(d-56,53)
+  const intensity=(.31+.29*aero.glide+.28*windFlight.foam)*s*bell(d-56,53)
   // Each tapered pair straddles the outside of the bend.
   const point=(v,w=0)=>{
-   const q=sweepAt(b,u+v/(b.span*b.r),width+w*b.turn)
+   const q=sweepAt(b,u+v/(b.span*b.r),width+w*b.turn*(1+windFlight.foam*.65))
    const x=q.x+root.x,z=q.z+root.z
    return [x,swell(x,z)+.092,z]
   }

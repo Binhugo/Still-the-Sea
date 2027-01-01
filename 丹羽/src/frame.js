@@ -43,7 +43,12 @@ function frame(now){
  frozenImage=''
  t+=dt;uniforms.t.value=t
  if(flying)fly(dt)
- else if(!opening.active){pos.z-=dt*3.4;recenterSea()}
+ else if(!opening.active){
+  pos.z-=dt*3.4;recenterSea()
+  // Scenery drifts behind the title. Time spent reading the book should
+  // not carry a new voyage past the first shoal before the player takes off.
+  if(!saved&&!isles.length&&!shelf.edits.length)shelf.root.position.z=pos.z
+ }
  depthOrigin()
  uniforms.bird.value.copy(pos)
  uniforms.glide.value.set(sin(yaw),cos(yaw),max(0,1-(pos.y-1.55)/2.9),min(1,speed/21))
@@ -115,7 +120,7 @@ function frame(now){
  if(!boundToCoast())rig.rotation.y=yaw-lens.turnLag
  leaveTrails()
  drawSounding()
- if(flying){hud();teachFlight(dt)}
+ if(flying){passingGeese(dt);hud();teachFlight(dt)}
  if(opening.active&&opening.elapsed<64.67)revealBird()
  else r.render(scene,cam)
 }

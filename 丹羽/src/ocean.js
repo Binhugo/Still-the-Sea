@@ -1,6 +1,6 @@
 // Sea coordinates follow the original shoal datum across world-origin shifts.
 // Persist facts only. Meshes, moving water, local hints and held input are transient.
-const voyageFormat=6, seaEdition='7.0.0-test.1', tidePeriod=240,seaSpan=1840
+const voyageFormat=6, seaEdition='7.1.0-test.1', tidePeriod=240,seaSpan=1840
 function quietOcean(){
  return {clock:218,known:[],last:null,bays:[],spits:[],marks:[],flights:[0,0,0],herd:unmarkedPassage(),trace:0,revision:0}
 }

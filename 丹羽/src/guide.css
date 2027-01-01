@@ -52,3 +52,42 @@
  #fieldBook .fieldTop,#fieldBook .fieldFoot{padding:2px 0}
  #fieldBook .fieldTop button,#fieldBook .fieldFoot button{padding-block:5px}
 }
+/* A single passing line, light enough to see the wing and its wake. */
+#firstWind[data-wind]{
+ width:max-content;max-width:76vw;top:16%;background:linear-gradient(95deg,#10283800,#0b2338b8 12%,#0b2338b8 85%,#10283800);
+ border:none;padding:0 28px;color:#fff9e7;letter-spacing:.07em;text-shadow:0 1px 5px #031625;
+}
+#firstWind[data-wind] #windNote{display:flex;align-items:center;gap:1em;animation:windIn .5s ease-out}
+#windNote b{font-weight:400;white-space:nowrap;color:#ffe7ae;border:1px solid #f8e4b173;padding:.18em .6em;border-radius:3px;font-family:inherit}
+#firstWind[data-wind=felt] #windNote{color:#faebc2}
+#firstWind[data-wind] #windSkip{min-width:32px}
+.flying #touch #touchSail.windReady{border-color:#ffe6ac;color:#ffedc4;background:#34465494;box-shadow:0 0 12px #ffdfa64a}
+#touchSail.windReady::before{content:"";position:absolute;inset:-2px;border-radius:50%;pointer-events:none;border:1px solid #ffe4a5;animation:sailBreeze 1.84s ease-out 2 both}
+@keyframes windIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sailBreeze{from{transform:scale(.99);opacity:.85}to{transform:scale(1.38);opacity:0}}
+@media(pointer:coarse),(max-height:480px){
+ #firstWind[data-wind]{top:max(18%,53px);font-size:clamp(13px,3.6vh,16px);padding-inline:12px;letter-spacing:.018em}
+ #firstWind[data-wind] #windNote{gap:.55em}
+ #firstWind[data-wind] #windSkip{font-size:18px}
+}
+@media(max-width:520px){
+ #firstWind[data-wind]{max-width:92vw}
+}
+@media(prefers-reduced-motion:reduce){
+ #touchSail.windReady::before,#firstWind[data-wind] #windNote{animation:none}
+}
+@media(pointer:coarse){
+ html[data-taptap] #firstWind{top:max(21vh,74px)}
+ body.flying:not(.locked) #firstWind:not([hidden])~#closeToLand{opacity:0}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ html[data-taptap] #firstWind{top:max(19vh,132px)}
+}
+#alternate{display:flex;justify-content:center;align-items:center}
+#alternate #quickField{color:#f7edcf;gap:.45em;white-space:nowrap}
+.title #alternate #quickField{order:2}
+.title #alternate #quickField:before{content:"";display:block;height:1em;width:1px;background:#e2ecf26b;margin-right:.7em}
+.paused #alternate #quickField{font-size:clamp(15px,1.3vw,20px)}
+#alternate #quickField:focus-visible{outline:1px solid #ffe6a3;outline-offset:2px}
+#alternate #quickField:hover{color:#fff}
+@media(max-height:470px){#alternate button{min-height:33px}}

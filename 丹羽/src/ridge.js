@@ -136,7 +136,7 @@ function liftLines(dt){
   a.draw=t+.34
   if(nearBank(pos.x,pos.z)||a.whiskers.size)locateThreads()
  }
- const power=(first?.89:1)*(.43+.46*aero.glide)*(1-.5*coast.fold)
+ const power=(first?.89:1)*(.43+.46*aero.glide+.28*windFlight.plume)*(1-.5*coast.fold)
  const stroke=(x,z,dx,dz,base,tall,strength,n,wide)=>{
   if(strength<.04)return
   const phase=(t*.33+n+9)%1

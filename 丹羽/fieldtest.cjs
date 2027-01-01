@@ -1,7 +1,7 @@
 // Offline, disposable profiles. Render the guide as well as the sea below it.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url')
-const out=path.resolve('测试记录/v360/guide')
+const out=path.resolve('测试记录/v710/guide')
 fs.mkdirSync(out,{recursive:true})
 ;(async()=>{
  const browser=await chromium.launch({channel:process.argv[2]||'msedge',args:['--enable-unsafe-swiftshader']})
@@ -20,6 +20,21 @@ fs.mkdirSync(out,{recursive:true})
    const snap=async id=>{await p.waitForTimeout(440);await p.screenshot({path:path.join(out,id+'-'+width+'.jpg'),quality:90})}
    await p.goto(pathToFileURL(path.resolve(touch?'.taptap/h5/index.html':'../海未平.html')).href)
    await p.evaluate(()=>{
+    // Wait on the title for a minute before opening the book.
+    const draw=r.render;r.render=()=>{}
+    for(let i=0;i<750;i++)frame(last+80)
+    r.render=draw
+    frame(last+16)
+   })
+   assert.equal(await p.evaluate(()=>Math.round(pos.z-shelf.root.position.z)),0)
+   await click('#quickField')
+   assert(await p.isVisible('#fieldBook'))
+   assert((await p.textContent('#fieldPage')).includes('纸鸥'))
+   await click('#fieldExit')
+   assert(await p.isVisible('#quickField'))
+   assert(!await p.evaluate(()=>flying))
+   await snap('launch')
+   await p.evaluate(()=>{
     manual=true;play();frame(last+16);window.drawFrame=r.render.bind(r);r.render=()=>{}
     window.advanceBy=n=>{for(let i=0;i<n;i++)frame(last+50)}
     advanceBy(48)
@@ -30,6 +45,11 @@ fs.mkdirSync(out,{recursive:true})
    await snap('hint')
    await click('#windSkip')
    assert(await p.isHidden('#firstWind'))
+   await p.evaluate(()=>pause())
+   await click('#quickField')
+   await snap('pause-guide')
+   await click('#fieldExit')
+   assert(await p.evaluate(()=>paused))
    await click('#settings')
    await click('#openField')
    await snap('book')

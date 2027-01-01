@@ -69,14 +69,79 @@ function drawCrossWind(dt){
 }
 // A visiting bird alights on a real fill, then takes the prevailing wind.
 // The resident flock and hired companions own separate places and poses.
-const coastGull={actor:null,home:null,next:7,age:0,lift:0}
+const coastGull={actor:null,home:null,next:7,age:0,lift:0,flight:null}
+// A passing gull can cross empty water before the first stone. Only its
+// entry point is relative to Jingwei. It keeps its course if we turn away.
+function passingGull(a){
+ const root=shelf.root.position,delta=wrapAngle(reedWind.heading-yaw)
+ if(Math.abs(delta)>.82||pos.y>26||Math.abs(tilt)>.21||Math.abs(bank)>.33||
+    speed<8||speed>30||boundToCoast()||throttle.braking||keys.KeyS||
+    shelf.mode||seaMoment.move||aero.roll||family.pod||!canShowBird('slip'))return
+ const side=delta<0?-1:1,dx=sin(yaw),dz=cos(yaw)
+ const x=pos.x+side*10.5*dz+5*dx,z=pos.z-side*10.5*dx+5*dz
+ if(overflight(x,z)>pos.y)return
+ a.actor??=littleBird('gull',scene)
+ a.flight={age:0,x:x-root.x,z:z-root.z,y:pos.y+2.3,base:pos.y,
+  side,heading:yaw+side*.08,entry:yaw,pace:travelSpeed(),bank:0,pitch:0}
+ noteBird('slip')
+}
+function rideSlant(a,dt){
+ const f=a.flight,{bird,leftRight}=a.actor
+ f.age+=dt
+ const age=f.age
+ if(age>6.65){
+  a.flight=null;a.next=t+22;bird.visible=false
+  return
+ }
+ const root=shelf.root.position,wind=crossHeading(f.x,f.z)
+ const glide=ease01((age-.58)/1.39),depart=ease01((age-5.13)/1.15)
+ // Take the near edge of the slipstream, leaving room on the inside to
+ // copy the turn. This is the same high-gain range readWind samples.
+ const diff=wrapAngle(wind-f.entry),line=wind-clamp(diff/.32)*.155
+ const enter=f.entry+f.side*(.08+.19*bell(Math.abs(diff)-.06,.3))
+ const change=wrapAngle(enter+wrapAngle(line-enter)*glide+f.side*.69*depart-f.heading)
+ f.heading+=change*(1-exp(-5.8*dt))
+ f.bank+=(clamp(3.6*change)*.64-f.bank)*(1-exp(-5*dt))
+ const pace=f.pace+8.4-2.85*glide+depart*5
+ const sx=sin(f.heading),sz=cos(f.heading)
+ f.x-=sx*pace*dt;f.z-=sz*pace*dt
+ const x=f.x+root.x,z=f.z+root.z
+ const above=max(2.85,f.base+2.3-4.3*ease01((age-1.69)/3.51)+11.3*depart)
+ const gap=Math.hypot(x-pos.x,z-pos.z)
+ const floor=overflight(x,z)+2.33
+ const target=max(above,overflight(x-sx*7,z-sz*7)+2.33,(pos.y+3.45)*bell(gap-6.3,5))
+ const old=f.y
+ f.y=max(floor,f.y+(target-f.y)*(1-exp(-dt*(target>f.y?7:4))))
+ f.pitch+=(Math.atan2(f.y-old,max(.001,pace*dt))-f.pitch)*(1-exp(-7*dt))
+ bird.visible=true
+ bird.position.set(x,f.y,z)
+ bird.scale.setScalar(1.12*ease01(age/.43)*bell(age-5.66,.99))
+ bird.rotation.set(f.pitch,f.heading,f.bank,'YXZ')
+ flapCompanion(a.actor,age*8.1,.76*(1-glide)+.72*depart)
+ for(const {w,hand,side} of leftRight){
+  w.rotation.y=hand.rotation.y=0
+  if(side===f.side)hand.rotation.z+=side*.23*glide*(1-depart)
+ }
+ nearLens(a.actor,bird.position)
+ // Broken crests under the glide follow the water's wind, not the camera.
+ const shine=glide*(1-depart)*bell(gap-44,21)
+ if(shine>.02){
+  const dx=sin(wind),dz=cos(wind)
+  for(let i=0;i<7;i++){
+   const u=(i*.382+age*.72)%1,back=u*18-3,side=2.28*sin(i*11)
+   tideDash(x+dx*back+dz*side,z+dz*back-dx*side,-dx,-dz,2.8,.16,.51*shine*sin(u*PI))
+  }
+ }
+}
 function paperVisitor(dt){
  const a=coastGull
  if(!journal.eventsOn||encounter||wonder||smallFold.visible){
   if(a.actor)a.actor.bird.visible=false
-  a.home=null;a.next=t+5;return
+  a.home=a.flight=null;a.next=t+5;return
  }
- if(!a.home&&t>a.next){
+ if(!a.home&&!a.flight)passingGull(a)
+ if(a.flight)return rideSlant(a,dt)
+ if(!a.home&&!riverBird.pass&&!passingV.active&&t>a.next){
   a.next=t+8
   let best=68
   for(const m of ocean.marks){

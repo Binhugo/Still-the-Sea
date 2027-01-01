@@ -1,6 +1,7 @@
 // The guide is local to this screen. Do not import hints into another player's voyage.
 const windKey='danyu.flight.hints.1'
-const windHints={on:!saved?.reefs?.length,seen:new Set(),active:'',seconds:0,quiet:.8}
+// Existing voyagers can still discover the new wind signs. An explicit opt-out always wins.
+const windHints={on:true,seen:new Set(saved?.reefs?.length?['fly','cast','land','map','fill','pack','help','tie','build','walk','ring','bank']:[]),active:'',seconds:0,quiet:.8}
 try{
  const savedHints=JSON.parse(localStorage.getItem(windKey))
  if(typeof savedHints?.on==='boolean'&&Array.isArray(savedHints.seen)){
@@ -16,11 +17,13 @@ function writeWind(save=true){
 function chooseWind(on,replay=false){
  Object.assign(windHints,{on,seconds:0,active:'',quiet:.6})
  if(replay)windHints.seen.clear()
+ clearWindWord(replay)
  $('firstWind').hidden=true
  writeWind()
 }
 function teachFlight(dt){
  const h=windHints,strip=$('firstWind')
+ if(windWord(dt))return
  if(!h.on)return
  if(t<lineEnd+.4||encounter||wonder||family.pod||mail||pending||lens.held||opening.active||
    document.body.classList.contains('hide')||coast.mode==='approach'||coast.mode==='leave'){
@@ -51,15 +54,12 @@ function teachFlight(dt){
   if(!seen.has('ring')){key='ring';text=touch?'按住投石沿岸扩岛，点离开结束绕岛':'按住空格沿岸扩岛，按 Q 结束绕岛'}
  }else if(!seen.has('fly')&&(!count||!seen.size)){
   key='fly';text=touch?'左摇杆上推爬升，下拉俯冲，右侧滑动环视':'移动鼠标改变航向，按住左键环视，W / S 调速'
+ }else if(headland.started||headland.second>.3||riverBird.pass&&windFlight.glance==='bend'){
+  // Leave the approach clear so a shore action cannot cover the turn.
  }else if(seaMoment.near&&metersTo(seaMoment.near,pos)<110&&!seen.has('shoals')&&seaMoment.near.kind!==2){
   key='shoals';text=isTouch()?'靠近浅滩可栖息，点筑堤选择想留下的位置':'F 在浅滩歇脚　·　T 筑堤选择落点'
- }else if(headland.line&&!seen.has('bend')&&headland.fit>.42&&headland.progress<.36&&!ocean.flights[1]){
-  key='bend';text=touch?'按住滑翔，沿两道碎浪转弯，出弯借风':'按住 Shift，沿两道碎浪转弯，出弯借风'
  }else if(estuary.look?.d<38&&!seen.has('bay')){
   key='bay';text='退潮衔起堤石，给鱼群留个水口。也可以让海湾静下来。'
- }else if(!seen.has('lift')&&tripDistance>465&&!ocean.flights[2]&&!boundToCoast()&&pos.y<24&&
-    (rising.aim>.35||rising.open?.strength>.29||h.active==='lift'&&h.seconds<5.5)){
-  key='lift';text=touch?'风丝向上弯起时，按住滑翔，让风托起双翼':'风丝向上弯起时，按住 Shift 乘风升高'
  }else if(!count&&pebble.visible&&!seen.has('cast')){
   key='cast';text=touch?'点右下方的投石，给自己留一处落脚的礁':'按空格投下第一石，给自己留一处落脚的礁'
  }else if(count&&!$('closeToLand').hidden&&!seen.has('land')){
@@ -70,14 +70,14 @@ function teachFlight(dt){
   key='map';text=touch?'点寻礁，顺着白菱飞回刚筑的岛':'按 G 寻礁，顺着白菱飞回刚筑的岛'
  }else if(journal.shells>=8&&!seen.has('pack')){
   key='pack';text=touch?'行囊里可用海贝添置器具、邀请同伴':'按 E 打开行囊，用海贝添置器具、邀请同伴'
- }else if(!seen.has('help')){
-  key='help';text=touch?'打开顶部操作设置，在飞行指南里查阅玩法':'随时按 / 查阅飞行指南，或关闭新手提示'
+ }else if(!seen.has('help')&&t-windFlight.start>54&&t-windFlight.last>15){
+  key='help';text=touch?'暂停后可直接翻阅飞行指南':'按 / 查阅飞行指南，也可以关闭新手提示'
  }
  if(h.active!==key){h.active=key;h.seconds=0;$('windNote').textContent=text}
  if(strip.hidden!==!key)strip.hidden=!key
  if(!key)return
  h.seconds+=dt
- if(h.seconds>5.5){
+ if(h.seconds>(key==='fly'?3.95:key==='cast'?2.86:key==='shoals'?3.2:5.5)){
   seen.add(key);h.active='';h.seconds=0;h.quiet=1.4;strip.hidden=true
   writeWind()
  }
@@ -93,7 +93,8 @@ function fieldChapters(){
   ['控向','先飞稳，再看远处',[
    ['航向',touch?'左摇杆左右转弯，上推爬升，下拉俯冲。松开摇杆就沿当前方向直飞。可在操作里改成动态摇杆。':'鼠标指向要飞的方向，停手就直飞。也可用 A、D 转弯，上下方向键升降。W 加速，S 减速。'],
    ['观察',touch?'右半屏滑动环视。默认松手回正，选「手动回正」后，点右侧「回正」才回到前方。':'按住左键环视，松开回正。滚轮调整距离，R 复位镜头。V 切换第一视角，右键或 P 暂停。'],
-   ['借风',touch?'按住加速或减速，松开恢复巡航。开阔海面按住滑翔，循风丝借力。离地 7 米以上，沿摇杆外圈快速画一圈翻滚。':'按住 Shift 滑翔，顺着白色风丝寻找上升气流。离地 7 米以上按 Z 翻滚。按 / 可以随时翻阅本册。']]],
+   ['跟飞',(touch?'按住「滑翔」，左摇杆轻转。':'按住 Shift 滑翔，移动鼠标或轻按 A、D 转向。')+'斜浪上，像纸鸥那样顺风滑。两道碎浪拐弯处，跟翠鸟贴低转弯。风丝上扬时，像归雁那样平飞，等风托起你。独飞也一样。'],
+   ['翻滚',touch?'按住加速或减速，松开恢复巡航。离地 7 米以上，沿摇杆外圈快速画一圈翻滚。':'离地 7 米以上按 Z 翻滚。按 / 可以随时翻阅本册。']]],
   ['投石','从第一颗石头开始',[
    ['落石',touch?'亮圈充满就能投石，按住可连投。空中也会慢慢补，贴海或靠岸更快。':'按空格投一石，按住连投。石头耗尽时，把高度降到 2.85 米以下，或飞近岛岸。'],
    ['扩岛','投中的石头会长成礁。靠近已有岛屿，飞得再高也能补石、扩岛。'+(touch?'点「绕岛」再按住投石':'按 Q 绕岛，再按住空格')+'，就能绕着同一处岸线筑岛。'],
@@ -105,13 +106,13 @@ function fieldChapters(){
   ['洄游','听一听水从哪里来',[
    ['开口','把石头围成一弯岸，在两端之间留一道缝。碎浪会顺水而来，小鱼能穿窄口，鲸群还得有足够的水深和转身余地。'],
    ['重访','高水时依旧合拢的湾，会在你远行回来后长出芦苇。退潮衔回堤石，水会重新流动，旧巢和芦根留在岸边。'],
-   ['转弯',(touch?'按住「滑翔」，用左手摇杆转向':'按住 Shift，用鼠标或方向键转向')+'。贴低沿弧堤外侧的双浪纹入弯。内翼稍收，展翼时能接住第二股风。无需伙伴，也随时可以飞开。']]],
+   ['转弯','翠鸟从弯岸掠过时，'+(touch?'按住「滑翔」，用左手摇杆转向':'按住 Shift，用鼠标或方向键转向')+'。贴低沿弧堤外侧的双浪纹入弯。内翼稍收，展翼时能接住第二股风。无需伙伴，也随时可以飞开。']]],
   ['远海','越过最后一点陆地',[
    ['升高','飞到长堤或岬角迎风的一面。'+(touch?'按住「滑翔」，沿着白色风丝飞。':'按住 Shift，沿着白色风丝飞。')+'翅膀抬起时，顺势越过岛脊。海上归雁也会借风升高。俯冲可以离开风带。'],
    ['辨向','深蓝的水道在浅色浪纹旁延伸。海图的「附近」能看清它的走向。在远海想回家，切到「全图」找红结。'],
    ['重逢','水面有时会升起两道水雾。看看尾鳍的边缘。隔了几片海，也许还能认出老朋友。']]],
   ['潮痕','留一段岸，也留一道水口',[
-   ['识风',(touch?'按住滑翔':'按住 Shift')+'，顺着斜向移动的白色浪纹飞。翼尖微抬时，沿风滑行会更快。'],
+   ['识风','纸鸥展翼时，'+(touch?'按住滑翔':'按住 Shift')+'，顺着斜向移动的白色浪纹飞。翼尖微抬时，沿风滑行会更快。'],
    ['看潮','海图标出低潮、涨潮、满潮和退潮。沙洲和暗礁会露出，天然的长岬只供歇脚。点已见过的海域，再点左上角的「指向」就能沿航标返回。'],
    ['留岸','在浅滩上选一处落点。涨潮后，石头仍能站。两石之间留一段距离，水就能从中流过。原有石门、孤岛和建筑需要留出空间。'],
    ['移石',(touch?'退潮靠近石头，轻点「衔起」。点米数调距，选「放下」或「放回」。':'退潮靠近石头，Y 衔起。滚轮调距，Y 放下，O 放回。')+'归家的绳结和营造需要地基。旧岸只有记下落点的堤石可以搬动。']]],
@@ -183,9 +184,14 @@ function enterField(){
 }
 function leaveField(){
  $('fieldBook').hidden=true
- if(!fieldFromOptions){closePanel();return}
+ if(!fieldFromOptions){closePanel();if(!flying||paused)$('quickField').focus({preventScroll:true});return}
  $('options').hidden=false
  $('openField').focus({preventScroll:true})
+}
+$('quickField').onclick=()=>{
+ // The book is available without taking off, and from pause without resuming.
+ fieldPageIndex=0
+ enterField()
 }
 $('openField').onclick=enterField
 $('fieldExit').onclick=leaveField

@@ -19,6 +19,7 @@ function play(){
  if(!flying){
   const resume=!!saved||opening.prepared
   rememberStory();restoreSea()
+  windFlight.start=t
   // Attaching the flight camera to an old island is not a new visit.
   // Start autosave and exploration clocks at handoff, not at the title.
   seaMoment.chartAfter=t+(resume?1.1:0)
@@ -111,7 +112,7 @@ onkeydown=e=>{
   if(e.target===start||e.target===$('beginStory'))return
   if(e.target===document.body||e.target===canvas){e.preventDefault();depart();return}
  }
- if(e.target===$('music')&&(!flying||paused)&&(e.code==='Enter'||e.code==='Space'))return
+ if((e.target===$('music')||e.target===$('quickField'))&&(!flying||paused)&&(e.code==='Enter'||e.code==='Space'))return
  if(!$('veil').hidden){
   if((e.code==='KeyE'||e.code==='KeyI')&&!$('pack').hidden&&!e.repeat){
    e.preventDefault()

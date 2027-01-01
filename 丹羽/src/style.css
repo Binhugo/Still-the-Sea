@@ -285,7 +285,7 @@ nav #skyDial{gap:7px;white-space:nowrap;color:#ffefd2;flex:none}
 #alternate{margin:7px auto -2px}
 #alternate button{font-size:clamp(15px,1.1vw,19px);letter-spacing:.18em;padding:6px 16px}
 #alternate button:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg)}
-body:not(.title) #alternate,.inStory>*:not(#opening):not(canvas){display:none!important}
+body.flying #alternate,.inStory>*:not(#opening):not(canvas){display:none!important}
 #opening{position:fixed;inset:0;background:#061422;z-index:10;display:grid;place-items:center}
 #opening canvas{position:static;z-index:auto;display:block;width:min(100vw,177.77778vh);height:auto;grid-area:1/1}
 #skipStory{position:absolute;right:max(3vw,env(safe-area-inset-right));bottom:max(4vh,env(safe-area-inset-bottom));padding:8px 13px;gap:8px;background:#07192c52;border:1px solid #ecf5ef45;font-size:clamp(15px,1.04vw,19px);transition:opacity .3s}

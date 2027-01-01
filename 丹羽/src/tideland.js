@@ -165,7 +165,7 @@ function findWater(){
   if(!ocean.known.some(m=>m[0]===q.i&&m[1]===q.j)&&ocean.known.length<11000){
    ocean.known.push([q.i,q.j,1]);ocean.revision++
    q.notice=q.name+'　·　'+(q.kind===2?'可在岬角歇脚':tidalPhase())
-   if(!guide&&!mail&&!wonder&&!encounter&&!windTrip.to&&d>68)showLine(q.notice,2.25)
+   if(!guide&&!mail&&!wonder&&!encounter&&!windTrip.to&&d>68)showLine(q.notice,riverBird.pass&&windHints.on?1.02:2.25)
    saveSea()
   }
  }
